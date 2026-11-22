@@ -354,23 +354,7 @@ async def _cmd_run_stage(args: argparse.Namespace) -> None:
             await engine.execute_run(items=ab_items, cfg=ab_cfg, item_concurrency=ic)
 
     elif stage == "batch5":
-        # Counterfactual Persona-Swap, Seed/K/R/Effort Sensitivity Sweeps (R10) + Swap-Controlled Track B Audit (R11)
-        sens_items = select_stratified(track_a, min(len(track_a), args.n_sens_a))
-        print(f"[batch5] Running R10 Counterfactual Swap & Sensitivity Sweeps (N={len(sens_items)})...")
-        sweeps = [
-            ProtocolConfig(run_id="R10_persona_swap", condition="GFD-PersonaSwap", protocol_family="gfd", panel_size=5, rounds=2, swap_personas=True, itt_decoy_count=1),
-            ProtocolConfig(run_id="R10_seed_1", condition="GFD-Seed1", protocol_family="gfd", panel_size=5, rounds=2, seed_idx=1, itt_decoy_count=1),
-            ProtocolConfig(run_id="R10_seed_2", condition="GFD-Seed2", protocol_family="gfd", panel_size=5, rounds=2, seed_idx=2, itt_decoy_count=1),
-            ProtocolConfig(run_id="R10_panel_k3", condition="GFD-K3", protocol_family="gfd", panel_size=3, rounds=2, itt_decoy_count=1),
-            ProtocolConfig(run_id="R10_panel_k7", condition="GFD-K7", protocol_family="gfd", panel_size=7, rounds=2, itt_decoy_count=1),
-            ProtocolConfig(run_id="R10_rounds_r1", condition="GFD-R1", protocol_family="gfd", panel_size=5, rounds=1, enable_itt_verify=False),
-            ProtocolConfig(run_id="R10_effort_medium", condition="GFD-EffortMedium", protocol_family="gfd", panel_size=5, rounds=2, effort="medium", itt_decoy_count=1),
-        ]
-        for sw in sweeps:
-            print(f"  -> {sw.run_id} ({sw.condition})...")
-            await engine.execute_run(items=sens_items, cfg=sw, item_concurrency=ic)
-
-        # R11 Swap-Controlled Pairwise Audit on Track B
+        # First run R11 Swap-Controlled Pairwise Audit on Track B (~$0.08, high value!)
         print(f"[batch5] Running R11 Swap-Controlled Track B Audit (N={len(track_b)})...")
         gfd_map = {r["item_id"]: r for r in load_run_items(RUNS_DIR / "R04_gfd_full") if r.get("track") == "B"}
         for other_rid, other_lbl in [
@@ -388,6 +372,22 @@ async def _cmd_run_stage(args: argparse.Namespace) -> None:
                     label_a="GFD-Full",
                     label_b=other_lbl,
                 )
+
+        # Counterfactual Persona-Swap, Seed/K/R/Effort Sensitivity Sweeps (R10)
+        sens_items = select_stratified(track_a, min(len(track_a), args.n_sens_a))
+        print(f"[batch5] Running R10 Counterfactual Swap & Sensitivity Sweeps (N={len(sens_items)})...")
+        sweeps = [
+            ProtocolConfig(run_id="R10_persona_swap", condition="GFD-PersonaSwap", protocol_family="gfd", panel_size=5, rounds=2, swap_personas=True, enable_itt_verify=False),
+            ProtocolConfig(run_id="R10_seed_1", condition="GFD-Seed1", protocol_family="gfd", panel_size=5, rounds=2, seed_idx=1, enable_itt_verify=False),
+            ProtocolConfig(run_id="R10_seed_2", condition="GFD-Seed2", protocol_family="gfd", panel_size=5, rounds=2, seed_idx=2, enable_itt_verify=False),
+            ProtocolConfig(run_id="R10_panel_k3", condition="GFD-K3", protocol_family="gfd", panel_size=3, rounds=2, enable_itt_verify=False),
+            ProtocolConfig(run_id="R10_panel_k7", condition="GFD-K7", protocol_family="gfd", panel_size=7, rounds=2, enable_itt_verify=False),
+            ProtocolConfig(run_id="R10_rounds_r1", condition="GFD-R1", protocol_family="gfd", panel_size=5, rounds=1, enable_itt_verify=False),
+            ProtocolConfig(run_id="R10_effort_medium", condition="GFD-EffortMedium", protocol_family="gfd", panel_size=5, rounds=2, effort="medium", enable_itt_verify=False),
+        ]
+        for sw in sweeps:
+            print(f"  -> {sw.run_id} ({sw.condition})...")
+            await engine.execute_run(items=sens_items, cfg=sw, item_concurrency=ic)
     else:
         raise ValueError(f"Unknown stage: {stage}")
 

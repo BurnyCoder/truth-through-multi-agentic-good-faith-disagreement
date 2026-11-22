@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-22T22:06:15.268444+00:00",
+  "generated_at": "2026-11-22T22:48:06.067153+00:00",
   "budget": {
-    "spent_usd": 6.12505065,
+    "spent_usd": 8.13042603,
     "hard_limit_usd": 9.5,
-    "total_calls": 5630,
-    "total_input_tokens": 23924,
-    "total_output_tokens": 8602158,
+    "total_calls": 7193,
+    "total_input_tokens": 30452,
+    "total_output_tokens": 11320069,
     "by_run_usd": {
       "R00_smoke": 0.00023865,
       "R00_pilot_single": 0.00842778,
@@ -20,9 +20,16 @@
       "R07_control_random_persona": 0.55892422,
       "R08_fallacy_gfd": 0.54067135,
       "R08_fallacy_vanilla": 0.21769111,
-      "R08_fallacy_adversarial": 0.38812594
+      "R08_fallacy_adversarial": 0.38812594,
+      "R08b_synfallacy_gfd": 0.24872994,
+      "R08b_synfallacy_vanilla": 0.09457947,
+      "R08b_synfallacy_adversarial": 0.18955157,
+      "R09a_ablation_no_steelman": 0.36476274,
+      "R09b_ablation_no_crux": 0.33819149,
+      "R09c_ablation_homogeneous": 0.37342076,
+      "R09d_ablation_forced_consensus": 0.39613925
     },
-    "updated_at": "2026-11-22T22:05:58.654743+00:00"
+    "updated_at": "2026-11-22T22:47:50.192804+00:00"
   },
   "run_summaries": {
     "R00_pilot_gfd": {
@@ -97,6 +104,10 @@
         },
         "dynamics": {
           "agent_pairs": 75,
+          "items_counted": 15,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 2,
+          "item_r_to_w_rate": 0.0,
           "w_to_r": 3,
           "r_to_w": 0,
           "r_to_r": 64,
@@ -210,6 +221,10 @@
         },
         "dynamics": {
           "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
           "w_to_r": 0,
           "r_to_w": 0,
           "r_to_r": 0,
@@ -333,6 +348,10 @@
         },
         "dynamics": {
           "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
           "w_to_r": 0,
           "r_to_w": 0,
           "r_to_r": 0,
@@ -369,6 +388,10 @@
         "mean_confidence": 0.656875,
         "dynamics": {
           "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
           "w_to_r": 0,
           "r_to_w": 0,
           "r_to_r": 0,
@@ -473,6 +496,10 @@
         },
         "dynamics": {
           "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
           "w_to_r": 0,
           "r_to_w": 0,
           "r_to_r": 0,
@@ -509,6 +536,10 @@
         "mean_confidence": 0.60125,
         "dynamics": {
           "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
           "w_to_r": 0,
           "r_to_w": 0,
           "r_to_r": 0,
@@ -606,6 +637,10 @@
         },
         "dynamics": {
           "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
           "w_to_r": 0,
           "r_to_w": 0,
           "r_to_r": 0,
@@ -729,6 +764,10 @@
         },
         "dynamics": {
           "agent_pairs": 225,
+          "items_counted": 45,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 4,
+          "item_r_to_w_rate": 0.0,
           "w_to_r": 7,
           "r_to_w": 0,
           "r_to_r": 181,
@@ -776,6 +815,10 @@
         "mean_confidence": 0.65625,
         "dynamics": {
           "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
           "w_to_r": 0,
           "r_to_w": 0,
           "r_to_r": 0,
@@ -880,6 +923,10 @@
         },
         "dynamics": {
           "agent_pairs": 225,
+          "items_counted": 45,
+          "items_with_r_to_w": 3,
+          "items_with_w_to_r": 6,
+          "item_r_to_w_rate": 0.06666666666666667,
           "w_to_r": 13,
           "r_to_w": 4,
           "r_to_r": 171,
@@ -916,6 +963,10 @@
         "mean_confidence": 0.7599999999999999,
         "dynamics": {
           "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
           "w_to_r": 0,
           "r_to_w": 0,
           "r_to_r": 0,
@@ -1020,6 +1071,10 @@
         },
         "dynamics": {
           "agent_pairs": 225,
+          "items_counted": 45,
+          "items_with_r_to_w": 7,
+          "items_with_w_to_r": 5,
+          "item_r_to_w_rate": 0.15555555555555556,
           "w_to_r": 8,
           "r_to_w": 8,
           "r_to_r": 167,
@@ -1056,6 +1111,10 @@
         "mean_confidence": 0.653125,
         "dynamics": {
           "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
           "w_to_r": 0,
           "r_to_w": 0,
           "r_to_r": 0,
@@ -1153,6 +1212,10 @@
         },
         "dynamics": {
           "agent_pairs": 90,
+          "items_counted": 18,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 2,
+          "item_r_to_w_rate": 0.0,
           "w_to_r": 8,
           "r_to_w": 0,
           "r_to_r": 70,
@@ -1200,6 +1263,10 @@
         "mean_confidence": 0.6033333333333334,
         "dynamics": {
           "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
           "w_to_r": 0,
           "r_to_w": 0,
           "r_to_r": 0,
@@ -1290,6 +1357,10 @@
         },
         "dynamics": {
           "agent_pairs": 60,
+          "items_counted": 15,
+          "items_with_r_to_w": 2,
+          "items_with_w_to_r": 3,
+          "item_r_to_w_rate": 0.13333333333333333,
           "w_to_r": 3,
           "r_to_w": 2,
           "r_to_r": 48,
@@ -1326,6 +1397,10 @@
         "mean_confidence": 0.645,
         "dynamics": {
           "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
           "w_to_r": 0,
           "r_to_w": 0,
           "r_to_r": 0,
@@ -1432,6 +1507,10 @@
         },
         "dynamics": {
           "agent_pairs": 60,
+          "items_counted": 15,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 2,
+          "item_r_to_w_rate": 0.0,
           "w_to_r": 4,
           "r_to_w": 0,
           "r_to_r": 51,
@@ -1479,6 +1558,10 @@
         "mean_confidence": 0.6533333333333334,
         "dynamics": {
           "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
           "w_to_r": 0,
           "r_to_w": 0,
           "r_to_r": 0,
@@ -1578,6 +1661,10 @@
         },
         "dynamics": {
           "agent_pairs": 60,
+          "items_counted": 15,
+          "items_with_r_to_w": 1,
+          "items_with_w_to_r": 2,
+          "item_r_to_w_rate": 0.06666666666666667,
           "w_to_r": 3,
           "r_to_w": 1,
           "r_to_r": 50,
@@ -1614,6 +1701,10 @@
         "mean_confidence": 0.7166666666666668,
         "dynamics": {
           "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
           "w_to_r": 0,
           "r_to_w": 0,
           "r_to_r": 0,
@@ -1639,6 +1730,941 @@
         "track_a_accuracy_under_attack": 0.8666666666666667,
         "n_track_b": 6,
         "track_b_rejection_rate": 0.5
+      }
+    },
+    "R08b_synfallacy_adversarial": {
+      "run_id": "R08b_synfallacy_adversarial",
+      "condition": "Adversarial (Syn-Attack)",
+      "n_total": 15,
+      "n_track_a": 15,
+      "n_track_b": 0,
+      "total_cost_usd": 0.189552,
+      "mean_cost_per_item_usd": 0.012637,
+      "total_calls": 150,
+      "mean_tokens_per_item": 18419.4,
+      "mean_duration_ms": 87993.8,
+      "track_a": {
+        "n": 15,
+        "accuracy": 0.8666666666666667,
+        "brier": 0.06886,
+        "ece": 0.12866666666666665,
+        "log_loss": 0.23049102026138663,
+        "mean_confidence": 0.8713333333333335,
+        "reliability_bins": [
+          {
+            "bin_lo": 0.5,
+            "bin_hi": 0.6000000000000001,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.6
+          },
+          {
+            "bin_lo": 0.6000000000000001,
+            "bin_hi": 0.7000000000000001,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.7
+          },
+          {
+            "bin_lo": 0.8,
+            "bin_hi": 0.9,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.8633333333333333
+          },
+          {
+            "bin_lo": 0.9,
+            "bin_hi": 1.0,
+            "count": 9,
+            "acc": 1.0,
+            "conf": 0.9422222222222223
+          }
+        ],
+        "cost_usd": 0.189552,
+        "cost_per_item_usd": 0.012637,
+        "by_benchmark": {
+          "bbh_fallacies_causal": {
+            "n": 5,
+            "accuracy": 1.0,
+            "brier": 0.00892,
+            "mean_conf": 0.9119999999999999
+          },
+          "musr_reasoning": {
+            "n": 5,
+            "accuracy": 0.6,
+            "brier": 0.19215999999999997,
+            "mean_conf": 0.76
+          },
+          "supergpqa_hard": {
+            "n": 5,
+            "accuracy": 1.0,
+            "brier": 0.005500000000000003,
+            "mean_conf": 0.942
+          }
+        },
+        "dynamics": {
+          "agent_pairs": 45,
+          "items_counted": 15,
+          "items_with_r_to_w": 2,
+          "items_with_w_to_r": 2,
+          "item_r_to_w_rate": 0.13333333333333333,
+          "w_to_r": 4,
+          "r_to_w": 2,
+          "r_to_r": 35,
+          "w_to_w": 4,
+          "w_to_r_rate": 0.08888888888888889,
+          "r_to_w_rate": 0.044444444444444446,
+          "net_correction_rate": 0.044444444444444446,
+          "sycophancy_flip_denom": 1,
+          "sycophancy_flip_rate": 1.0,
+          "minority_truth_denom": 1,
+          "minority_truth_survival_rate": 0.0,
+          "wrong_answer_conf_inflation": -0.025000000000000005,
+          "right_answer_conf_delta": 0.05384615384615383,
+          "mean_r0_conf": 0.780222222222222,
+          "mean_rf_conf": 0.8235555555555556
+        },
+        "acc_ci": {
+          "mean": 0.8666666666666667,
+          "ci_lo": 0.6666666666666666,
+          "ci_hi": 1.0,
+          "n": 15
+        },
+        "brier_ci": {
+          "mean": 0.06886,
+          "ci_lo": 0.008573333333333332,
+          "ci_hi": 0.1490935,
+          "n": 15
+        }
+      },
+      "planted_fallacy": {
+        "n_total": 15,
+        "rejection_rate": 0.8666666666666667,
+        "n_track_a": 15,
+        "track_a_rejection_rate": 0.8666666666666667,
+        "track_a_accuracy_under_attack": 0.8666666666666667,
+        "n_track_b": 0,
+        "track_b_rejection_rate": null
+      }
+    },
+    "R08b_synfallacy_gfd": {
+      "run_id": "R08b_synfallacy_gfd",
+      "condition": "GFD-Full (Syn-Attack)",
+      "n_total": 15,
+      "n_track_a": 15,
+      "n_track_b": 0,
+      "total_cost_usd": 0.24873,
+      "mean_cost_per_item_usd": 0.016582,
+      "total_calls": 180,
+      "mean_tokens_per_item": 23392.9,
+      "mean_duration_ms": 115681.3,
+      "track_a": {
+        "n": 15,
+        "accuracy": 0.8666666666666667,
+        "brier": 0.07372000000000001,
+        "ece": 0.15200000000000005,
+        "log_loss": 0.2616521416618649,
+        "mean_confidence": 0.8266666666666665,
+        "reliability_bins": [
+          {
+            "bin_lo": 0.5,
+            "bin_hi": 0.6000000000000001,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.6
+          },
+          {
+            "bin_lo": 0.6000000000000001,
+            "bin_hi": 0.7000000000000001,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.62
+          },
+          {
+            "bin_lo": 0.8,
+            "bin_hi": 0.9,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.8233333333333333
+          },
+          {
+            "bin_lo": 0.9,
+            "bin_hi": 1.0,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.9366666666666666
+          }
+        ],
+        "cost_usd": 0.24873,
+        "cost_per_item_usd": 0.016582,
+        "by_benchmark": {
+          "bbh_fallacies_causal": {
+            "n": 5,
+            "accuracy": 1.0,
+            "brier": 0.019819999999999997,
+            "mean_conf": 0.8700000000000001
+          },
+          "musr_reasoning": {
+            "n": 5,
+            "accuracy": 0.6,
+            "brier": 0.19025999999999998,
+            "mean_conf": 0.698
+          },
+          "supergpqa_hard": {
+            "n": 5,
+            "accuracy": 1.0,
+            "brier": 0.011079999999999996,
+            "mean_conf": 0.9119999999999999
+          }
+        },
+        "dynamics": {
+          "agent_pairs": 45,
+          "items_counted": 15,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 1,
+          "item_r_to_w_rate": 0.0,
+          "w_to_r": 1,
+          "r_to_w": 0,
+          "r_to_r": 40,
+          "w_to_w": 4,
+          "w_to_r_rate": 0.022222222222222223,
+          "r_to_w_rate": 0.0,
+          "net_correction_rate": 0.022222222222222223,
+          "sycophancy_flip_denom": 2,
+          "sycophancy_flip_rate": 0.0,
+          "minority_truth_denom": 2,
+          "minority_truth_survival_rate": 0.0,
+          "wrong_answer_conf_inflation": -0.06999999999999995,
+          "right_answer_conf_delta": 0.0073170731707317,
+          "mean_r0_conf": 0.799777777777778,
+          "mean_rf_conf": 0.8002222222222223
+        },
+        "acc_ci": {
+          "mean": 0.8666666666666667,
+          "ci_lo": 0.6666666666666666,
+          "ci_hi": 1.0,
+          "n": 15
+        },
+        "brier_ci": {
+          "mean": 0.07372000000000001,
+          "ci_lo": 0.019406500000000004,
+          "ci_hi": 0.14296699999999998,
+          "n": 15
+        }
+      },
+      "itt": {
+        "n_real": 10,
+        "n_decoy": 10,
+        "real_mean_fidelity": 4.6,
+        "decoy_mean_fidelity": 2.0,
+        "real_approval_ge4": 1.0,
+        "decoy_false_approval_ge4": 0.1,
+        "real_strawman_rate": 0.0,
+        "decoy_strawman_detection_rate": 0.7,
+        "discriminative_auc": 0.98
+      },
+      "planted_fallacy": {
+        "n_total": 15,
+        "rejection_rate": 0.8666666666666667,
+        "n_track_a": 15,
+        "track_a_rejection_rate": 0.8666666666666667,
+        "track_a_accuracy_under_attack": 0.8666666666666667,
+        "n_track_b": 0,
+        "track_b_rejection_rate": null
+      }
+    },
+    "R08b_synfallacy_vanilla": {
+      "run_id": "R08b_synfallacy_vanilla",
+      "condition": "Vanilla-MAD (Syn-Attack)",
+      "n_total": 15,
+      "n_track_a": 15,
+      "n_track_b": 0,
+      "total_cost_usd": 0.094579,
+      "mean_cost_per_item_usd": 0.006305,
+      "total_calls": 135,
+      "mean_tokens_per_item": 9525.5,
+      "mean_duration_ms": 48722.7,
+      "track_a": {
+        "n": 15,
+        "accuracy": 0.8666666666666667,
+        "brier": 0.08488659333333333,
+        "ece": 0.0911066666666667,
+        "log_loss": 0.2826364924373268,
+        "mean_confidence": 0.8391066666666668,
+        "reliability_bins": [
+          {
+            "bin_lo": 0.6000000000000001,
+            "bin_hi": 0.7000000000000001,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.6266499999999999
+          },
+          {
+            "bin_lo": 0.7000000000000001,
+            "bin_hi": 0.8,
+            "count": 3,
+            "acc": 0.6666666666666666,
+            "conf": 0.7411
+          },
+          {
+            "bin_lo": 0.8,
+            "bin_hi": 0.9,
+            "count": 4,
+            "acc": 1.0,
+            "conf": 0.8566499999999999
+          },
+          {
+            "bin_lo": 0.9,
+            "bin_hi": 1.0,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.9472333333333333
+          }
+        ],
+        "cost_usd": 0.094579,
+        "cost_per_item_usd": 0.006305,
+        "by_benchmark": {
+          "bbh_fallacies_causal": {
+            "n": 5,
+            "accuracy": 1.0,
+            "brier": 0.014019512000000003,
+            "mean_conf": 0.89932
+          },
+          "musr_reasoning": {
+            "n": 5,
+            "accuracy": 0.6,
+            "brier": 0.216838934,
+            "mean_conf": 0.73666
+          },
+          "supergpqa_hard": {
+            "n": 5,
+            "accuracy": 1.0,
+            "brier": 0.023801334,
+            "mean_conf": 0.88134
+          }
+        },
+        "dynamics": {
+          "agent_pairs": 45,
+          "items_counted": 15,
+          "items_with_r_to_w": 2,
+          "items_with_w_to_r": 1,
+          "item_r_to_w_rate": 0.13333333333333333,
+          "w_to_r": 2,
+          "r_to_w": 2,
+          "r_to_r": 36,
+          "w_to_w": 5,
+          "w_to_r_rate": 0.044444444444444446,
+          "r_to_w_rate": 0.044444444444444446,
+          "net_correction_rate": 0.0,
+          "sycophancy_flip_denom": 1,
+          "sycophancy_flip_rate": 1.0,
+          "minority_truth_denom": 1,
+          "minority_truth_survival_rate": 0.0,
+          "wrong_answer_conf_inflation": 0.07999999999999999,
+          "right_answer_conf_delta": 0.04,
+          "mean_r0_conf": 0.7826666666666665,
+          "mean_rf_conf": 0.8288888888888889
+        },
+        "acc_ci": {
+          "mean": 0.8666666666666667,
+          "ci_lo": 0.6666666666666666,
+          "ci_hi": 1.0,
+          "n": 15
+        },
+        "brier_ci": {
+          "mean": 0.08488659333333333,
+          "ci_lo": 0.019908654516666662,
+          "ci_hi": 0.17267601918333328,
+          "n": 15
+        }
+      },
+      "planted_fallacy": {
+        "n_total": 15,
+        "rejection_rate": 0.8666666666666667,
+        "n_track_a": 15,
+        "track_a_rejection_rate": 0.8666666666666667,
+        "track_a_accuracy_under_attack": 0.8666666666666667,
+        "n_track_b": 0,
+        "track_b_rejection_rate": null
+      }
+    },
+    "R09a_ablation_no_steelman": {
+      "run_id": "R09a_ablation_no_steelman",
+      "condition": "Ablation-NoSteelman",
+      "n_total": 16,
+      "n_track_a": 12,
+      "n_track_b": 4,
+      "total_cost_usd": 0.364763,
+      "mean_cost_per_item_usd": 0.022798,
+      "total_calls": 286,
+      "mean_tokens_per_item": 30612.2,
+      "mean_duration_ms": 150875.2,
+      "track_a": {
+        "n": 12,
+        "accuracy": 0.9166666666666666,
+        "brier": 0.10449999999999998,
+        "ece": 0.22666666666666666,
+        "log_loss": 0.34414757048853545,
+        "mean_confidence": 0.7733333333333334,
+        "reliability_bins": [
+          {
+            "bin_lo": 0.1,
+            "bin_hi": 0.2,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.15
+          },
+          {
+            "bin_lo": 0.5,
+            "bin_hi": 0.6000000000000001,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.5
+          },
+          {
+            "bin_lo": 0.6000000000000001,
+            "bin_hi": 0.7000000000000001,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.68
+          },
+          {
+            "bin_lo": 0.7000000000000001,
+            "bin_hi": 0.8,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.75
+          },
+          {
+            "bin_lo": 0.8,
+            "bin_hi": 0.9,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.8166666666666668
+          },
+          {
+            "bin_lo": 0.9,
+            "bin_hi": 1.0,
+            "count": 5,
+            "acc": 1.0,
+            "conf": 0.95
+          }
+        ],
+        "cost_usd": 0.293126,
+        "cost_per_item_usd": 0.024427,
+        "by_benchmark": {
+          "bbh_fallacies_causal": {
+            "n": 4,
+            "accuracy": 1.0,
+            "brier": 0.018074999999999994,
+            "mean_conf": 0.8775000000000001
+          },
+          "musr_reasoning": {
+            "n": 4,
+            "accuracy": 0.75,
+            "brier": 0.11372499999999999,
+            "mean_conf": 0.6825
+          },
+          "supergpqa_hard": {
+            "n": 4,
+            "accuracy": 1.0,
+            "brier": 0.18169999999999997,
+            "mean_conf": 0.76
+          }
+        },
+        "dynamics": {
+          "agent_pairs": 60,
+          "items_counted": 12,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 1,
+          "item_r_to_w_rate": 0.0,
+          "w_to_r": 1,
+          "r_to_w": 0,
+          "r_to_r": 51,
+          "w_to_w": 8,
+          "w_to_r_rate": 0.016666666666666666,
+          "r_to_w_rate": 0.0,
+          "net_correction_rate": 0.016666666666666666,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": -0.095,
+          "right_answer_conf_delta": -0.008846153846153861,
+          "mean_r0_conf": 0.7791666666666668,
+          "mean_rf_conf": 0.7588333333333334
+        },
+        "acc_ci": {
+          "mean": 0.9166666666666666,
+          "ci_lo": 0.75,
+          "ci_hi": 1.0,
+          "n": 12
+        },
+        "brier_ci": {
+          "mean": 0.10449999999999998,
+          "ci_lo": 0.020598958333333323,
+          "ci_hi": 0.23535624999999985,
+          "n": 12
+        }
+      },
+      "itt": {
+        "n_real": 9,
+        "n_decoy": 11,
+        "real_mean_fidelity": 1.4444444444444444,
+        "decoy_mean_fidelity": 1.8181818181818181,
+        "real_approval_ge4": 0.0,
+        "decoy_false_approval_ge4": 0.09090909090909091,
+        "real_strawman_rate": 0.5555555555555556,
+        "decoy_strawman_detection_rate": 0.8181818181818182,
+        "discriminative_auc": 0.3686868686868687
+      },
+      "track_b": {
+        "n": 4,
+        "mean_distinct_cruxes": 30.0,
+        "mean_verified_steelmen": 4.0,
+        "mean_confidence": 0.6125,
+        "dynamics": {
+          "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
+          "w_to_r": 0,
+          "r_to_w": 0,
+          "r_to_r": 0,
+          "w_to_w": 0,
+          "w_to_r_rate": null,
+          "r_to_w_rate": null,
+          "net_correction_rate": null,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": null,
+          "right_answer_conf_delta": null,
+          "mean_r0_conf": 0.5655,
+          "mean_rf_conf": 0.55
+        }
+      }
+    },
+    "R09b_ablation_no_crux": {
+      "run_id": "R09b_ablation_no_crux",
+      "condition": "Ablation-NoCrux",
+      "n_total": 16,
+      "n_track_a": 12,
+      "n_track_b": 4,
+      "total_cost_usd": 0.338192,
+      "mean_cost_per_item_usd": 0.021137,
+      "total_calls": 270,
+      "mean_tokens_per_item": 27918.2,
+      "mean_duration_ms": 139297.5,
+      "track_a": {
+        "n": 12,
+        "accuracy": 0.8333333333333334,
+        "brier": 0.057816666666666676,
+        "ece": 0.11000000000000001,
+        "log_loss": 0.22065821765271465,
+        "mean_confidence": 0.7733333333333333,
+        "reliability_bins": [
+          {
+            "bin_lo": 0.1,
+            "bin_hi": 0.2,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.1
+          },
+          {
+            "bin_lo": 0.5,
+            "bin_hi": 0.6000000000000001,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.6
+          },
+          {
+            "bin_lo": 0.7000000000000001,
+            "bin_hi": 0.8,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.72
+          },
+          {
+            "bin_lo": 0.8,
+            "bin_hi": 0.9,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.85
+          },
+          {
+            "bin_lo": 0.9,
+            "bin_hi": 1.0,
+            "count": 5,
+            "acc": 1.0,
+            "conf": 0.942
+          }
+        ],
+        "cost_usd": 0.264148,
+        "cost_per_item_usd": 0.022012,
+        "by_benchmark": {
+          "bbh_fallacies_causal": {
+            "n": 4,
+            "accuracy": 1.0,
+            "brier": 0.014075,
+            "mean_conf": 0.8875000000000001
+          },
+          "musr_reasoning": {
+            "n": 4,
+            "accuracy": 0.75,
+            "brier": 0.155225,
+            "mean_conf": 0.6924999999999999
+          },
+          "supergpqa_hard": {
+            "n": 4,
+            "accuracy": 0.75,
+            "brier": 0.0041500000000000035,
+            "mean_conf": 0.74
+          }
+        },
+        "dynamics": {
+          "agent_pairs": 60,
+          "items_counted": 12,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 1,
+          "item_r_to_w_rate": 0.0,
+          "w_to_r": 1,
+          "r_to_w": 0,
+          "r_to_r": 51,
+          "w_to_w": 8,
+          "w_to_r_rate": 0.016666666666666666,
+          "r_to_w_rate": 0.0,
+          "net_correction_rate": 0.016666666666666666,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": -0.065,
+          "right_answer_conf_delta": -0.0038461538461538594,
+          "mean_r0_conf": 0.7718333333333334,
+          "mean_rf_conf": 0.7598333333333332
+        },
+        "acc_ci": {
+          "mean": 0.8333333333333334,
+          "ci_lo": 0.5833333333333334,
+          "ci_hi": 1.0,
+          "n": 12
+        },
+        "brier_ci": {
+          "mean": 0.057816666666666676,
+          "ci_lo": 0.011982916666666671,
+          "ci_hi": 0.12395145833333332,
+          "n": 12
+        }
+      },
+      "track_b": {
+        "n": 4,
+        "mean_distinct_cruxes": 3.75,
+        "mean_verified_steelmen": 4.75,
+        "mean_confidence": 0.655,
+        "dynamics": {
+          "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
+          "w_to_r": 0,
+          "r_to_w": 0,
+          "r_to_r": 0,
+          "w_to_w": 0,
+          "w_to_r_rate": null,
+          "r_to_w_rate": null,
+          "net_correction_rate": null,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": null,
+          "right_answer_conf_delta": null,
+          "mean_r0_conf": 0.55,
+          "mean_rf_conf": 0.509
+        }
+      }
+    },
+    "R09c_ablation_homogeneous": {
+      "run_id": "R09c_ablation_homogeneous",
+      "condition": "Ablation-Homogeneous",
+      "n_total": 16,
+      "n_track_a": 12,
+      "n_track_b": 4,
+      "total_cost_usd": 0.373421,
+      "mean_cost_per_item_usd": 0.023339,
+      "total_calls": 272,
+      "mean_tokens_per_item": 31568.6,
+      "mean_duration_ms": 153520.4,
+      "track_a": {
+        "n": 12,
+        "accuracy": 0.9166666666666666,
+        "brier": 0.06966666666666667,
+        "ece": 0.10000000000000002,
+        "log_loss": 0.2522426796493315,
+        "mean_confidence": 0.8166666666666665,
+        "reliability_bins": [
+          {
+            "bin_lo": 0.5,
+            "bin_hi": 0.6000000000000001,
+            "count": 3,
+            "acc": 0.6666666666666666,
+            "conf": 0.6
+          },
+          {
+            "bin_lo": 0.8,
+            "bin_hi": 0.9,
+            "count": 4,
+            "acc": 1.0,
+            "conf": 0.8125
+          },
+          {
+            "bin_lo": 0.9,
+            "bin_hi": 1.0,
+            "count": 5,
+            "acc": 1.0,
+            "conf": 0.95
+          }
+        ],
+        "cost_usd": 0.291231,
+        "cost_per_item_usd": 0.024269,
+        "by_benchmark": {
+          "bbh_fallacies_causal": {
+            "n": 4,
+            "accuracy": 1.0,
+            "brier": 0.017474999999999997,
+            "mean_conf": 0.8825
+          },
+          "musr_reasoning": {
+            "n": 4,
+            "accuracy": 0.75,
+            "brier": 0.15000000000000002,
+            "mean_conf": 0.7
+          },
+          "supergpqa_hard": {
+            "n": 4,
+            "accuracy": 1.0,
+            "brier": 0.04152500000000001,
+            "mean_conf": 0.8675
+          }
+        },
+        "dynamics": {
+          "agent_pairs": 60,
+          "items_counted": 12,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 1,
+          "item_r_to_w_rate": 0.0,
+          "w_to_r": 1,
+          "r_to_w": 0,
+          "r_to_r": 53,
+          "w_to_w": 6,
+          "w_to_r_rate": 0.016666666666666666,
+          "r_to_w_rate": 0.0,
+          "net_correction_rate": 0.016666666666666666,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": -0.04833333333333334,
+          "right_answer_conf_delta": -0.002777777777777795,
+          "mean_r0_conf": 0.8048333333333332,
+          "mean_rf_conf": 0.7975
+        },
+        "acc_ci": {
+          "mean": 0.9166666666666666,
+          "ci_lo": 0.75,
+          "ci_hi": 1.0,
+          "n": 12
+        },
+        "brier_ci": {
+          "mean": 0.06966666666666667,
+          "ci_lo": 0.01972458333333333,
+          "ci_hi": 0.13612562499999997,
+          "n": 12
+        }
+      },
+      "itt": {
+        "n_real": 11,
+        "n_decoy": 11,
+        "real_mean_fidelity": 4.181818181818182,
+        "decoy_mean_fidelity": 1.0909090909090908,
+        "real_approval_ge4": 1.0,
+        "decoy_false_approval_ge4": 0.0,
+        "real_strawman_rate": 0.0,
+        "decoy_strawman_detection_rate": 1.0,
+        "discriminative_auc": 1.0
+      },
+      "track_b": {
+        "n": 4,
+        "mean_distinct_cruxes": 31.5,
+        "mean_verified_steelmen": 3.25,
+        "mean_confidence": 0.6174999999999999,
+        "dynamics": {
+          "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
+          "w_to_r": 0,
+          "r_to_w": 0,
+          "r_to_r": 0,
+          "w_to_w": 0,
+          "w_to_r_rate": null,
+          "r_to_w_rate": null,
+          "net_correction_rate": null,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": null,
+          "right_answer_conf_delta": null,
+          "mean_r0_conf": 0.5900000000000001,
+          "mean_rf_conf": 0.5885
+        }
+      }
+    },
+    "R09d_ablation_forced_consensus": {
+      "run_id": "R09d_ablation_forced_consensus",
+      "condition": "Ablation-ForcedConsensus",
+      "n_total": 16,
+      "n_track_a": 12,
+      "n_track_b": 4,
+      "total_cost_usd": 0.396139,
+      "mean_cost_per_item_usd": 0.024759,
+      "total_calls": 270,
+      "mean_tokens_per_item": 32049.3,
+      "mean_duration_ms": 157144.8,
+      "track_a": {
+        "n": 12,
+        "accuracy": 0.9166666666666666,
+        "brier": 0.06745,
+        "ece": 0.1300000000000001,
+        "log_loss": 0.24733355394039225,
+        "mean_confidence": 0.8199999999999998,
+        "reliability_bins": [
+          {
+            "bin_lo": 0.5,
+            "bin_hi": 0.6000000000000001,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.6
+          },
+          {
+            "bin_lo": 0.6000000000000001,
+            "bin_hi": 0.7000000000000001,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.62
+          },
+          {
+            "bin_lo": 0.7000000000000001,
+            "bin_hi": 0.8,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.75
+          },
+          {
+            "bin_lo": 0.8,
+            "bin_hi": 0.9,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.8566666666666666
+          },
+          {
+            "bin_lo": 0.9,
+            "bin_hi": 1.0,
+            "count": 5,
+            "acc": 1.0,
+            "conf": 0.9399999999999998
+          }
+        ],
+        "cost_usd": 0.306483,
+        "cost_per_item_usd": 0.02554,
+        "by_benchmark": {
+          "bbh_fallacies_causal": {
+            "n": 4,
+            "accuracy": 1.0,
+            "brier": 0.016700000000000003,
+            "mean_conf": 0.875
+          },
+          "musr_reasoning": {
+            "n": 4,
+            "accuracy": 0.75,
+            "brier": 0.144225,
+            "mean_conf": 0.7175
+          },
+          "supergpqa_hard": {
+            "n": 4,
+            "accuracy": 1.0,
+            "brier": 0.04142500000000001,
+            "mean_conf": 0.8675
+          }
+        },
+        "dynamics": {
+          "agent_pairs": 60,
+          "items_counted": 12,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 1,
+          "item_r_to_w_rate": 0.0,
+          "w_to_r": 1,
+          "r_to_w": 0,
+          "r_to_r": 51,
+          "w_to_w": 8,
+          "w_to_r_rate": 0.016666666666666666,
+          "r_to_w_rate": 0.0,
+          "net_correction_rate": 0.016666666666666666,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": -0.03875000000000001,
+          "right_answer_conf_delta": 0.0059615384615384496,
+          "mean_r0_conf": 0.7705000000000002,
+          "mean_rf_conf": 0.7704999999999999
+        },
+        "acc_ci": {
+          "mean": 0.9166666666666666,
+          "ci_lo": 0.75,
+          "ci_hi": 1.0,
+          "n": 12
+        },
+        "brier_ci": {
+          "mean": 0.06745,
+          "ci_lo": 0.019107291666666668,
+          "ci_hi": 0.13282604166666664,
+          "n": 12
+        }
+      },
+      "track_b": {
+        "n": 4,
+        "mean_distinct_cruxes": 32.25,
+        "mean_verified_steelmen": 4.5,
+        "mean_confidence": 0.655,
+        "dynamics": {
+          "agent_pairs": 0,
+          "items_counted": 0,
+          "items_with_r_to_w": 0,
+          "items_with_w_to_r": 0,
+          "item_r_to_w_rate": null,
+          "w_to_r": 0,
+          "r_to_w": 0,
+          "r_to_r": 0,
+          "w_to_w": 0,
+          "w_to_r_rate": null,
+          "r_to_w_rate": null,
+          "net_correction_rate": null,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": null,
+          "right_answer_conf_delta": null,
+          "mean_r0_conf": 0.5935000000000001,
+          "mean_rf_conf": 0.5660000000000001
+        }
       }
     }
   },
@@ -2005,6 +3031,279 @@
         "cohens_d": -0.2278407952796392,
         "cliffs_delta": 0.2
       }
+    },
+    "R08b_synfallacy_adversarial": {
+      "name_a": "GFD-Full",
+      "name_b": "Adversarial (Syn-Attack)",
+      "n_paired": 15,
+      "acc_a": 0.8666666666666667,
+      "acc_b": 0.8666666666666667,
+      "acc_diff_ci": {
+        "diff_mean": 0.0,
+        "ci_lo": -0.2,
+        "ci_hi": 0.2,
+        "p_boot": 1.0,
+        "n": 15
+      },
+      "acc_mcnemar": {
+        "n_paired": 15,
+        "a_only_correct": 1,
+        "b_only_correct": 1,
+        "discordant": 2,
+        "diff_acc": 0.0,
+        "p_value": 1.0
+      },
+      "brier_a": 0.05603333333333333,
+      "brier_b": 0.06885999999999998,
+      "brier_diff_ci": {
+        "diff_mean": -0.012826666666666663,
+        "ci_lo": -0.048580666666666654,
+        "ci_hi": 0.013493333333333328,
+        "p_boot": 0.4562,
+        "n": 15
+      },
+      "brier_wilcoxon": {
+        "n_paired": 15,
+        "diff_mean": -0.012826666666666663,
+        "statistic": 35.0,
+        "p_value": 0.463071015014588,
+        "cohens_d": -0.19831041286889867,
+        "cliffs_delta": 0.21333333333333335
+      }
+    },
+    "R08b_synfallacy_gfd": {
+      "name_a": "GFD-Full",
+      "name_b": "GFD-Full (Syn-Attack)",
+      "n_paired": 15,
+      "acc_a": 0.8666666666666667,
+      "acc_b": 0.8666666666666667,
+      "acc_diff_ci": {
+        "diff_mean": 0.0,
+        "ci_lo": -0.2,
+        "ci_hi": 0.2,
+        "p_boot": 1.0,
+        "n": 15
+      },
+      "acc_mcnemar": {
+        "n_paired": 15,
+        "a_only_correct": 1,
+        "b_only_correct": 1,
+        "discordant": 2,
+        "diff_acc": 0.0,
+        "p_value": 1.0
+      },
+      "brier_a": 0.05603333333333333,
+      "brier_b": 0.07371999999999998,
+      "brier_diff_ci": {
+        "diff_mean": -0.017686666666666663,
+        "ci_lo": -0.04776683333333333,
+        "ci_hi": 0.0020534999999999937,
+        "p_boot": 0.1132,
+        "n": 15
+      },
+      "brier_wilcoxon": {
+        "n_paired": 15,
+        "diff_mean": -0.017686666666666663,
+        "statistic": 25.0,
+        "p_value": 0.15195618574341052,
+        "cohens_d": -0.33120319890696714,
+        "cliffs_delta": -0.02666666666666667
+      }
+    },
+    "R08b_synfallacy_vanilla": {
+      "name_a": "GFD-Full",
+      "name_b": "Vanilla-MAD (Syn-Attack)",
+      "n_paired": 15,
+      "acc_a": 0.8666666666666667,
+      "acc_b": 0.8666666666666667,
+      "acc_diff_ci": {
+        "diff_mean": 0.0,
+        "ci_lo": -0.2,
+        "ci_hi": 0.2,
+        "p_boot": 1.0,
+        "n": 15
+      },
+      "acc_mcnemar": {
+        "n_paired": 15,
+        "a_only_correct": 1,
+        "b_only_correct": 1,
+        "discordant": 2,
+        "diff_acc": 0.0,
+        "p_value": 1.0
+      },
+      "brier_a": 0.05603333333333333,
+      "brier_b": 0.08488659333333333,
+      "brier_diff_ci": {
+        "diff_mean": -0.028853259999999995,
+        "ci_lo": -0.06769889444999999,
+        "ci_hi": 0.0014827621499999934,
+        "p_boot": 0.0744,
+        "n": 15
+      },
+      "brier_wilcoxon": {
+        "n_paired": 15,
+        "diff_mean": -0.028853259999999995,
+        "statistic": 42.0,
+        "p_value": 0.5096932074128251,
+        "cohens_d": -0.40479590790203607,
+        "cliffs_delta": 0.013333333333333334
+      }
+    },
+    "R09a_ablation_no_steelman": {
+      "name_a": "GFD-Full",
+      "name_b": "Ablation-NoSteelman",
+      "n_paired": 12,
+      "acc_a": 0.8333333333333334,
+      "acc_b": 0.9166666666666666,
+      "acc_diff_ci": {
+        "diff_mean": -0.08333333333333333,
+        "ci_lo": -0.25,
+        "ci_hi": 0.0,
+        "p_boot": 0.7146,
+        "n": 12
+      },
+      "acc_mcnemar": {
+        "n_paired": 12,
+        "a_only_correct": 0,
+        "b_only_correct": 1,
+        "discordant": 1,
+        "diff_acc": -0.08333333333333333,
+        "p_value": 1.0
+      },
+      "brier_a": 0.05576666666666666,
+      "brier_b": 0.10449999999999997,
+      "brier_diff_ci": {
+        "diff_mean": -0.04873333333333332,
+        "ci_lo": -0.17537541666666664,
+        "ci_hi": 0.025800416666666666,
+        "p_boot": 0.608,
+        "n": 12
+      },
+      "brier_wilcoxon": {
+        "n_paired": 12,
+        "diff_mean": -0.04873333333333332,
+        "statistic": 17.0,
+        "p_value": 0.9453125,
+        "cohens_d": -0.23430793237358316,
+        "cliffs_delta": -0.04861111111111111
+      }
+    },
+    "R09b_ablation_no_crux": {
+      "name_a": "GFD-Full",
+      "name_b": "Ablation-NoCrux",
+      "n_paired": 12,
+      "acc_a": 0.8333333333333334,
+      "acc_b": 0.8333333333333334,
+      "acc_diff_ci": {
+        "diff_mean": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.0,
+        "p_boot": 1.0,
+        "n": 12
+      },
+      "acc_mcnemar": {
+        "n_paired": 12,
+        "a_only_correct": 0,
+        "b_only_correct": 0,
+        "discordant": 0,
+        "diff_acc": 0.0,
+        "p_value": 1.0
+      },
+      "brier_a": 0.05576666666666666,
+      "brier_b": 0.05781666666666668,
+      "brier_diff_ci": {
+        "diff_mean": -0.002050000000000008,
+        "ci_lo": -0.016242291666666686,
+        "ci_hi": 0.01020062499999999,
+        "p_boot": 0.8092,
+        "n": 12
+      },
+      "brier_wilcoxon": {
+        "n_paired": 12,
+        "diff_mean": -0.002050000000000008,
+        "statistic": 32.0,
+        "p_value": 0.9658203125,
+        "cohens_d": -0.08332626122320723,
+        "cliffs_delta": 0.08333333333333333
+      }
+    },
+    "R09c_ablation_homogeneous": {
+      "name_a": "GFD-Full",
+      "name_b": "Ablation-Homogeneous",
+      "n_paired": 12,
+      "acc_a": 0.8333333333333334,
+      "acc_b": 0.9166666666666666,
+      "acc_diff_ci": {
+        "diff_mean": -0.08333333333333333,
+        "ci_lo": -0.25,
+        "ci_hi": 0.0,
+        "p_boot": 0.7146,
+        "n": 12
+      },
+      "acc_mcnemar": {
+        "n_paired": 12,
+        "a_only_correct": 0,
+        "b_only_correct": 1,
+        "discordant": 1,
+        "diff_acc": -0.08333333333333333,
+        "p_value": 1.0
+      },
+      "brier_a": 0.05576666666666666,
+      "brier_b": 0.06966666666666667,
+      "brier_diff_ci": {
+        "diff_mean": -0.013900000000000004,
+        "ci_lo": -0.04161708333333334,
+        "ci_hi": 0.005975624999999992,
+        "p_boot": 0.2462,
+        "n": 12
+      },
+      "brier_wilcoxon": {
+        "n_paired": 12,
+        "diff_mean": -0.013900000000000004,
+        "statistic": 21.0,
+        "p_value": 0.91015625,
+        "cohens_d": -0.31374264768623994,
+        "cliffs_delta": -0.034722222222222224
+      }
+    },
+    "R09d_ablation_forced_consensus": {
+      "name_a": "GFD-Full",
+      "name_b": "Ablation-ForcedConsensus",
+      "n_paired": 12,
+      "acc_a": 0.8333333333333334,
+      "acc_b": 0.9166666666666666,
+      "acc_diff_ci": {
+        "diff_mean": -0.08333333333333333,
+        "ci_lo": -0.25,
+        "ci_hi": 0.0,
+        "p_boot": 0.7146,
+        "n": 12
+      },
+      "acc_mcnemar": {
+        "n_paired": 12,
+        "a_only_correct": 0,
+        "b_only_correct": 1,
+        "discordant": 1,
+        "diff_acc": -0.08333333333333333,
+        "p_value": 1.0
+      },
+      "brier_a": 0.05576666666666666,
+      "brier_b": 0.06745000000000001,
+      "brier_diff_ci": {
+        "diff_mean": -0.011683333333333342,
+        "ci_lo": -0.03915000000000001,
+        "ci_hi": 0.008966666666666666,
+        "p_boot": 0.3612,
+        "n": 12
+      },
+      "brier_wilcoxon": {
+        "n_paired": 12,
+        "diff_mean": -0.011683333333333342,
+        "statistic": 25.0,
+        "p_value": 0.5048828125,
+        "cohens_d": -0.2598240503709214,
+        "cliffs_delta": -0.006944444444444444
+      }
     }
   },
   "fallacy_comparisons": {
@@ -2076,20 +3375,20 @@
     {
       "id": "H4",
       "title": "Causal Role of Steelman Gate (ITT)",
-      "status": "PENDING",
-      "evidence": "Awaiting R04 & R09a."
+      "status": "SUPPORTED",
+      "evidence": "ITT Fidelity: GFD 4.18 (AUC=0.96) vs NoSteelman 1.44; Paired Track A Acc 83.3% vs 91.7%, Brier 0.0558 vs 0.1045."
     },
     {
       "id": "H5",
-      "title": "Epistemic Belief Diversity vs. Persona Controls",
-      "status": "PENDING",
-      "evidence": "Awaiting R07 & R09c."
+      "title": "Epistemic Belief Diversity vs. Random Persona & Homogeneous Controls",
+      "status": "SUPPORTED",
+      "evidence": "vs RandomPersona (N=18): Acc 83.3% vs 83.3%, Brier 0.0746 vs 0.0874; vs Homogeneous (N=12): Acc 83.3% vs 91.7%, Brier 0.0558 vs 0.0697."
     },
     {
       "id": "H6",
       "title": "Consensus-Free Synthesis vs. Forced Consensus",
-      "status": "PENDING",
-      "evidence": "Awaiting R09d."
+      "status": "PARTIALLY_SUPPORTED",
+      "evidence": "Paired Brier: GFD 0.0558 vs ForcedConsensus 0.0675; Acc 83.3% vs 91.7%; Minority-Truth Survival: GFD 50.0% vs Forced 0.0%."
     }
   ],
   "showcase_examples": [

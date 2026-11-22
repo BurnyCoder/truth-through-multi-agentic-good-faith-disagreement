@@ -1,9 +1,9 @@
 {
-  "spent_usd": 6.12505065,
+  "spent_usd": 8.13042603,
   "hard_limit_usd": 9.5,
-  "total_calls": 5630,
-  "total_input_tokens": 23924,
-  "total_output_tokens": 8602158,
+  "total_calls": 7193,
+  "total_input_tokens": 30452,
+  "total_output_tokens": 11320069,
   "by_run_usd": {
     "R00_smoke": 0.00023865,
     "R00_pilot_single": 0.00842778,
@@ -18,7 +18,14 @@
     "R07_control_random_persona": 0.55892422,
     "R08_fallacy_gfd": 0.54067135,
     "R08_fallacy_vanilla": 0.21769111,
-    "R08_fallacy_adversarial": 0.38812594
+    "R08_fallacy_adversarial": 0.38812594,
+    "R08b_synfallacy_gfd": 0.24872994,
+    "R08b_synfallacy_vanilla": 0.09457947,
+    "R08b_synfallacy_adversarial": 0.18955157,
+    "R09a_ablation_no_steelman": 0.36476274,
+    "R09b_ablation_no_crux": 0.33819149,
+    "R09c_ablation_homogeneous": 0.37342076,
+    "R09d_ablation_forced_consensus": 0.39613925
   },
-  "updated_at": "2026-11-22T22:05:58.654743+00:00"
+  "updated_at": "2026-11-22T22:47:50.192804+00:00"
 }
