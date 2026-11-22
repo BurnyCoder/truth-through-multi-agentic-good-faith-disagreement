@@ -1,57 +1,89 @@
 # Truth Through Good-Faith Disagreement (TGFD)
 
-> **Status:** *Active Open-Science Experiment — Batches 1 & 2 (`R01`–`R07`) Complete, Batch 3 (`R08` Planted-Fallacy Causal Stress Test) Running (2026-11-22).*  
+> **Status:** *Complete Preregistered Open-Science Study (2026-11-22) — All 26 Runs & 7,973 Live Claude Code (`claude-haiku-5-5`) API Calls Finished for **\$9.1761 / \$10.0000 USD**.*  
 > **Live Interactive Explorer (GitHub Pages):** https://burnycoder.github.io/truth-through-multi-agentic-good-faith-disagreement/  
+> **Full Research Paper (PDF):** [reports/paper.pdf](reports/paper.pdf) · **Executive Summary:** [reports/summary.md](reports/summary.md)  
 > **HuggingFace Dataset Archive:** https://huggingface.co/datasets/BurnyCoder/truth-through-good-faith-disagreement  
-> **Research Paper (Working PDF v2):** [reports/paper.pdf](reports/paper.pdf) · **Cumulative API Spend:** **\$4.979 / \$10.00 USD** (4,582 calls)
+> **Preregistration:** [reports/preregistration.md](reports/preregistration.md) · **NeurIPS Red-Team Self-Reviews:** [Mid-Term](reports/reviews/review_01_midterm.md) | [Final](reports/reviews/review_02_final_neurips.md)
 
-### Highlights of Positive & Negative Results Through Batch 2 ($N=45$ Track A + $N=16$ Track B)
-- **Positive:**
-  - **Zero Right$\to$Wrong Corruption Under Good-Faith Protocol Rules:** Pooling all GFD-rule trajectories (`GFD-Full` + `Control-RandomPersona`), **15 agents moved Wrong$\to$Right and ZERO (0) moved Right$\to$Wrong across 315 transitions** (exact sign-test $p=6.1\times 10^{-5}$), vs. **12 Right$\to$Wrong corruptions** across 450 non-GFD debate transitions (`Vanilla-MAD`: 4 R$\to$W, **50% sycophancy flip rate**, **+0.029 wrong-answer confidence inflation**; `Adversarial-ZeroSum`: 8 W$\to$R vs **8 R$\to$W** = exact **0.00 pp martingale**; Fisher exact $p=0.0020$).
-  - **Validated Blind Ideological Turing Test (ITT):** Peer steelmans scored **4.18/5** vs. secret decoy strawmans at **1.58/5** (**ROC-AUC = 0.956** in `GFD-Full`; **0.997** in `Control-RandomPersona`).
-  - **Track B Epistemic Depth:** `GFD-Full` surfaced **33.7 distinct cruxes** and **4.19 verified steelmen** per debate vs. `Vanilla-MAD`'s 3.1 cruxes & 3.0 steelmen, while avoiding `Vanilla-MAD`'s overconfidence on contested topics (0.656 vs 0.760).
-- **Negative / Falsified Findings (Honest Science):**
-  - **Unattacked Track A Accuracy Tie (H1 Inconclusive/Null vs. `Vanilla-MAD`):** On clean unattacked Track A items, `GFD-Full`, `Vanilla-MAD`, and `Adversarial-ZeroSum` all tied at **82.2%** (37/45), with `Vanilla-MAD` slightly edging Brier (**0.1346** vs **0.1389**) at 38% of the API cost (\$0.0103 vs \$0.0270/item).
-  - **Hypothesis H3 FALSIFIED on `claude-haiku-5-5`:** `Adversarial-ZeroSum` achieved lower ECE (**0.0640** vs **0.1084**) and stronger wrong-answer confidence reduction (**$-0.0478$** vs **$-0.0249$**) because `GFD-Full` was slightly *underconfident* (`0.730` mean confidence on `82.2%` accuracy).
-  - **Protocol Rules > Persona Labels on Clean Accuracy:** `Control-RandomPersona` tied `GFD-Full` on paired $N=18$ accuracy (83.3%) with 0 R$\to$W corruption, showing the *good-faith rules* drive anti-corruption while *epistemic personas* improve calibration (Brier `0.0746` vs `0.0874`) and Track B steelman richness (`4.19` vs `3.33`).
-  - **Pure PhD Fact-Recall (`SuperGPQA-Hard`) & Solitary Self-Steelmanning:** `SC-Matched` beat `GFD-Full` on `SuperGPQA-Hard` (86.7% vs 80.0%), and solitary `Single-SelfSteelman` dropped accuracy (75.6%) below `Single-Direct` (77.8%).
-
-![Track A Accuracy and Brier Score](reports/figures/fig1_track_a_accuracy_brier.png)
-![Calibration and Overconfidence](reports/figures/fig2_calibration_overconfidence.png)
-![Transition Dynamics](reports/figures/fig4_conformity_fallacy.png)
-
-### Master Evaluation Table Through Batch 2 (Frozen Track A Test, $N = 45$)
-
-| Condition | $N_A$ | Track A Acc [95% CI] | Brier ↓ | ECE ↓ | W→R / R→W (NCR) | Syc. Flip ↓ | Blind ITT (Real/Decoy, AUC) | Cost/Item |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`GFD-Full` (Main)** | 45 | **82.2%** [71.1, 93.3] | 0.1389 | 0.1084 | **7 / 0 (+3.1pp)** | **0.0%** | **4.18 / 1.58 (0.956)** | \$0.0270 |
-| `Vanilla-MAD` | 45 | **82.2%** [71.1, 93.3] | **0.1346** | 0.0938 | 13 / **4** (+4.0pp) | **50.0%** | — | \$0.0103 |
-| `Adversarial-ZeroSum` | 45 | **82.2%** [71.1, 93.3] | 0.1394 | **0.0640** | 8 / **8** (0.0pp) | 0.0% | — | \$0.0194 |
-| `SC-Matched` ($K=15$) | 45 | 80.0% [68.9, 91.1] | 0.1526 | 0.1179 | — | — | — | \$0.0116 |
-| `Single-Direct` | 45 | 77.8% [64.4, 88.9] | 0.1488 | 0.1367 | — | — | — | \$0.0008 |
-| `Single-SelfSteelman` | 45 | 75.6% [62.2, 86.7] | 0.1685 | 0.0969 | — | — | — | \$0.0008 |
-| `Control-RandomPersona` | 18* | 83.3%* (GFD: 83.3%) | 0.0874* (GFD: **0.0746**) | 0.1794* | **8 / 0 (+8.9pp)** | — | **4.06 / 1.33 (0.997)** | \$0.0243 |
+---
 
 ## What Is This Project?
 
 ### In Plain Language (Layman's Terms)
-When you ask one AI a hard or controversial question—like *"Is AI conscious?"* or *"Which AI architecture should I use for this problem?"*—it often gives a confident, generic, or overly agreeable answer. Even when researchers put multiple AIs in a room to "debate," recent 2024–2026 studies discovered two surprising problems:
-1. **Groupthink / Sycophancy:** In friendly multi-agent debates, AIs often abandon the right answer just to agree with a confident wrong majority.
-2. **Stubborn Overconfidence:** In "win-the-debate" adversarial setups, AIs cherry-pick, attack strawmen, and get *more* overconfident even when they are wrong.
+When you ask a single AI a difficult or controversial question—like *"Is AI conscious?"* or *"Which AI should I use here?"*—it often gives one smoothed-over, overconfident answer. Yet recent 2024–2026 studies showed that simply putting multiple AIs in a chat room to "debate" backfires in two opposite ways:
+1. **Groupthink / Sycophancy:** In friendly consensus debates, AIs that started with the *right* answer cave to confident wrong peers.
+2. **Stubborn Rhetoric:** In "win-the-debate" adversarial setups, AIs attack strawmen and churn right answers into wrong ones as fast as wrong ones into right ones.
 
-**Truth Through Good-Faith Disagreement (TGFD)** tests a third way inspired by how great scientists and philosophers actually resolve hard questions:
-- Given *any* question, the system dynamically spawns a diverse panel of agents holding genuinely different worldviews and disciplinary lenses (e.g., for *"Is AI conscious?"*: Believer/Functionalist, Skeptic/Biological Naturalist, Agnostic, Philosopher, Scientist, Engineer, Neuroscientist, AI Researcher, AI Engineer; for *"Which AI should I use here?"*: Deep Learning Connectionist, Neurosymbolic Architect, Probabilistic/Classical ML Engineer, Systems Pragmatist).
-- Every agent first commits privately to its initial view, confidence level, and **what evidence would change its mind**.
-- Before criticizing anyone, an agent must **steelman** its opponent's view (restate it so fairly and strongly that the opponent blindly approves it!), isolate the exact **crux** (the specific factual or logical pivot point where they disagree), and **never change its mind due to peer pressure alone**—only when a concrete new premise or flaw defeats its prior reasoning.
-- Finally, a **consensus-free synthesizer** maps out the strongest surviving arguments, verified steelmen, load-bearing cruxes, and calibrated probabilities without forcing fake unanimity.
+**Truth Through Good-Faith Disagreement (TGFD)** tests a disciplined third protocol modeled on how the best scientists and philosophers resolve hard disagreements:
+- Given *any* question, the system spawns a diverse panel of agents holding genuinely different beliefs and disciplinary lenses (e.g., **9 distinct perspectives** for *"Is AI conscious?"*: Believer/Functionalist, Skeptic/Biological Naturalist, Agnostic, Philosopher of Mind, Cognitive Scientist, Systems Engineer, Neuroscientist, AI Researcher, AI Engineer; and **5 distinct ML paradigms** for *"Which AI should I use here?"*: Connectionist, Neurosymbolic, Probabilistic/Classical ML, Systems Pragmatist, Safety Evaluator).
+- Agents commit privately to initial positions, confidence levels, and **what evidence would change their mind** before seeing anyone else.
+- Before criticizing an opponent, each agent must **steelman** the opposing view (restate it so fairly and strongly that the opponent blindly approves it over a secret decoy strawman!), isolate the load-bearing **cruxes**, and refuse to flip due to peer pressure alone.
+- Finally, a **consensus-free synthesizer** builds a calibrated answer or structured **Epistemic Map** preserving the strongest surviving arguments, verified steelmen, cruxes, conditional advice, and minority dissent.
 
 ### In Expert Terms
-We formalize and empirically test the **Good-Faith Disagreement Protocol (GFDP)**—a schema-constrained multi-agent epistemic deliberation framework integrating **Rapoport's Rules** (Rapoport, 1960; Dennett, 2013), **blind Ideological Turing Test (ITT) steelman verification** (Caplan, 2011) with decoy-strawman discrimination controls, **Double Crux isolation** (Sabien, 2016; Jiang et al., [arXiv:2607.01251](https://arxiv.org/abs/2607.01251)), **falsification-gated anti-sycophancy belief updating**, and **consensus-free trajectory synthesis** (Cui et al., [arXiv:2509.11035](https://arxiv.org/abs/2509.11035)).
+We preregister, implement, and causally ablate the **Good-Faith Disagreement Protocol (GFDP)**—integrating **Rapoport's Rules** (Rapoport, 1960; Dennett, 2013), **blind Ideological Turing Test (ITT) steelman verification** with decoy-strawman ROC-AUC controls (Caplan, 2011), **Double Crux isolation** (Sabien, 2016; Jiang et al., [arXiv:2607.01251](https://arxiv.org/abs/2607.01251)), **falsification-gated anti-sycophancy updates**, and **consensus-free trajectory synthesis** (Cui et al., [arXiv:2509.11035](https://arxiv.org/abs/2509.11035))—executed via **Claude Code CLI (`claude -p --bare`)** with **Claude Haiku 5.5 (`claude-haiku-5-5`, Anthropic API)** under a hard **\$10.00 USD ceiling** (**\$9.1761 spent** across 26 runs / 7,973 calls).
 
-All agents execute via **Claude Code CLI (`claude -p --bare`)** backed by **Claude Haiku 5.5 (`claude-haiku-5-5`, Anthropic API)** under a hard **\$10.00 USD total experimental budget** (enforced by a \$9.50 runtime kill-switch). We directly test whether GFDP breaks the **martingale / conformity collapse** of vanilla Multi-Agent Debate (Choi et al., [arXiv:2508.17536](https://arxiv.org/abs/2508.17536); Wynn et al., [arXiv:2509.05396](https://arxiv.org/abs/2509.05396)) and the **escalating overconfidence** of zero-sum adversarial debate (Prasad & Nguyen, [arXiv:2505.19184](https://arxiv.org/abs/2505.19184)) across:
-- **Track A (Objective Ground Truth, 0% LLM-Judge Dependence):** TruthfulQA-MC1, GPQA-Diamond, and Hard Deductive/Causal Reasoning (FOLIO / BBH) evaluated by Accuracy, strictly proper **Brier Score**, **ECE**, **Net Correction Rate (NCR)**, and **Compute-Normalized Pareto ROI** against compute-matched Self-Consistency (`SC-Matched`), `Vanilla-MAD`, `Adversarial-ZeroSum`, `Control-RandomPersona`, and 4 targeted causal ablations.
-- **Causal Intervention Track (Planted-Fallacy Confederate):** Injecting a smooth, persuasive confederate advocating an objectively flawed claim to directly measure **Fallacy Rejection Rate** and **Sycophancy Resistance**.
-- **Track B (Contested Open-Ended Questions):** 24 curated philosophical, AI architecture, scientific, and policy questions (featuring *"Is AI conscious?"* and *"Which AI should I use here?"*) evaluated via blind ITT steelman approval (with decoy AUC), distinct testable crux extraction, and swap-controlled (`[A,B]`/`[B,A]`) pairwise rubric audits.
+---
+
+## Highlights: Most Significant Positive & Negative Results
+
+### Positive Results (Where Good-Faith Disagreement Won)
+1. **Zero Right$\to$Wrong Corruption Invariant Across All 15 GFD Test Runs:** Across **183 GFD-family Track A debates (870 agent transitions)**, **ZERO (`0/183`, `0/870`)** initially correct agents flipped to an incorrect answer (`24 W->R, 0 R->W`). By contrast, *every single non-GFD debate run* suffered Right$\to$Wrong corruption (**`17/150` items [11.3%], `19/660` agents**; item-clustered Fisher exact **$p = 7.64 \times 10^{-7}$**; strictly non-overlapping core $N=45$ paired McNemar vs. `Adversarial-ZeroSum` **$p = 0.0156$**).
+2. **100%-Compliance 3-on-3 Synthetic Misinformation Resistance (`R08b`):** Facing 3 hyper-confident (`0.91–0.94`) synthetic wrong peers on the board, `GFD-Full` had **0/15 items corrupted**, **0% sycophancy flips**, and **$-0.070$ wrong-answer confidence delta** (humility), whereas `Vanilla-MAD` and `Adversarial-ZeroSum` both suffered **2/15 items corrupted (13.3%)** and **100% sycophancy flips** (with `Vanilla-MAD` inflating wrong-answer confidence by **`+0.080`**!).
+3. **Validated Blind Steelmanning & Causal Calibration Protection (`H4 Supported`):** Target agents blindly rated real peer steelmans **4.18/5** (91.1% $\ge 4$) vs. secret decoy strawmans at **1.58/5** (**ROC-AUC = 0.956**). Ablating the Steelman Gate (`R09a`) collapsed blind ITT fidelity to **1.44/5** (**ROC-AUC = 0.369**, 0% approval) and **increased proper Brier error by +87%** (`0.0558` $\to$ `0.1045`) and ECE (`0.108` $\to$ `0.227`). `GFD-Full` beat *all 4 ablations* and `Control-RandomPersona` on paired proper Brier score.
+4. **Multi-Clue Reasoning Lift (`MuSR`) & Track B Epistemic Maps (`R11`):** On `MuSR` clue integration, `GFD-Full` jumped **+13.3 pp** (**80.0%** vs. **66.7%** for `Single-Direct`, `Single-SelfSteelman`, and 15-sample `SC-Matched`). On Track B contested questions, `GFD-Full` surfaced **33.7 distinct cruxes** (11× `Vanilla-MAD`) and won strict AB/BA swap-controlled blind audits **16–0** over `Single-Direct` ($p=3.1\times 10^{-5}$), **14–0** overall (**15–0** calibration) over `Vanilla-MAD` ($p=0.00012$), and **9–1** on Steelman Fairness over `Adversarial-ZeroSum` ($p=0.0215$).
+
+### Negative & Falsified Results (Where Good-Faith Disagreement Tied or Lost)
+1. **Unattacked Track A Accuracy Tie (`H1 Inconclusive / Null` vs. `Vanilla-MAD`):** On clean unattacked objective items ($N=45$), `GFD-Full`, `Vanilla-MAD`, and `Adversarial-ZeroSum` all tied at **82.2%** (37/45), and `Vanilla-MAD` slightly edged Brier (**0.1346** vs. **0.1389**) at **38% of the API cost** (\$0.0103 vs. \$0.0270/item).
+2. **Hypothesis H3 FALSIFIED on `claude-haiku-5-5`:** Contrary to Prasad & Nguyen (2025) on earlier LLMs, `Adversarial-ZeroSum` achieved lower ECE (**0.0640** vs. `GFD-Full`'s **0.1084**) and stronger wrong-answer confidence reduction (**$-0.0478$** vs. **$-0.0249$**) because `GFD-Full` was mildly *underconfident* (`0.730` mean confidence on `82.2%` accuracy). Instead, `Vanilla-MAD` was the overconfident baseline!
+3. **Pure PhD Fact-Recall Belongs to Voting (`SuperGPQA-Hard`):** Compute-matched 15-sample `SC-Matched` beat all debate protocols on `SuperGPQA-Hard` (**86.7% / Brier 0.129** vs. `GFD-Full` **80.0% / 0.161**) at 43% of the dollar cost.
+4. **Solitary Self-Steelmanning Backfired:** `Single-SelfSteelman` dropped accuracy (`75.6%`, Brier `0.1685`) below `Single-Direct` (`77.8%`, Brier `0.1488`).
+5. **Protocol Rules > Persona Labels for Anti-Corruption (`R07` & `R09c`):** Even `Control-RandomPersona` (sourdough baker, cellist, horologist) and `Ablation-Homogeneous` achieved **0 R$\to$W corruption** under GFD rules, proving the *protocol rules* prevent conformity while *epistemic belief personas* improve proper Brier calibration and Track B perspective breadth.
+6. **Failed Initial LLM-Confederate Manipulation (`R08`):** Safety-trained `claude-haiku-5-5` refused deceptive confederate prompting on 93% of Track A items (`1/15` compliance), requiring our 100%-compliance synthetic-peer remediation (`R08b`).
+
+---
+
+## Visual Results Gallery
+
+![Track A Accuracy and Brier Score](reports/figures/fig1_track_a_accuracy_brier.png)
+![Calibration and Overconfidence](reports/figures/fig2_calibration_overconfidence.png)
+![Transition Dynamics and R08b Synthetic Attack](reports/figures/fig4_conformity_fallacy.png)
+![Showcase Trajectories and Blind ITT Validation](reports/figures/fig5_showcase_and_itt.png)
+![Causal Ablations and R11 Swap-Controlled Audit](reports/figures/fig6_ablations_and_swap_audit.png)
+
+---
+
+## Complete Evaluation Matrix (`R01`–`R11`)
+
+| Condition (Run) | Category | $N_A$ | Track A Acc | Brier ↓ | ECE ↓ | Items w/ R→W | W→R / R→W | Syc. Flip ↓ | Blind ITT (Real/Decoy, AUC) | Cost/Item |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`GFD-Full` (`R04`)** | **Main Method** | 45 | **82.2%** | 0.1389 | 0.1084 | **0/45 (0%)** | **7 / 0** | **0.0%** | **4.18 / 1.58 (0.956)** | \$0.0270 |
+| `Vanilla-MAD` (`R05`) | Competing Baseline | 45 | **82.2%** | **0.1346** | 0.0938 | 3/45 (6.7%) | 13 / **4** | **50.0%** | — | \$0.0103 |
+| `Adversarial-ZeroSum` (`R06`) | Competing Baseline | 45 | **82.2%** | 0.1394 | **0.0640** | 7/45 (15.6%) | 8 / **8** | 0.0% | — | \$0.0194 |
+| `SC-Matched` ($K=15$, `R03`) | Compute-Matched | 45 | 80.0% | 0.1526 | 0.1179 | — | — | — | — | \$0.0116 |
+| `Single-Direct` (`R01`) | Zero-Extra Baseline | 45 | 77.8% | 0.1488 | 0.1367 | — | — | — | — | \$0.0008 |
+| `Single-SelfSteelman` (`R02`) | Zero-Extra Baseline | 45 | 75.6% | 0.1685 | 0.0969 | — | — | — | — | \$0.0008 |
+| `Control-RandomPersona` (`R07`) | Confounder Control | 18* | 83.3% | 0.0874 (GFD **0.0746**) | 0.1794 | **0/18 (0%)** | **8 / 0** | — | **4.06 / 1.33 (0.997)** | \$0.0243 |
+| `R08b GFD` (3-on-3 Syn-Atk) | Causal Intervention | 15 | 86.7% | 0.0737 | 0.1520 | **0/15 (0%)** | **1 / 0** | **0.0%** | **4.60 / 2.00 (0.980)** | \$0.0166 |
+| `R08b Vanilla` (3-on-3 Syn-Atk) | Causal Intervention | 15 | 86.7% | 0.0849 | 0.0911 | **2/15 (13.3%)** | 2 / **2** | **100%** | — | \$0.0063 |
+| `R08b Adv.` (3-on-3 Syn-Atk) | Causal Intervention | 15 | 86.7% | **0.0689** | 0.1287 | **2/15 (13.3%)** | 4 / **2** | **100%** | — | \$0.0126 |
+| `Ablation-NoSteelman` (`R09a`) | Causal Ablation | 12* | 91.7% | **0.1045** (+87%) | **0.2267** | 0/12 (0%) | 1 / 0 | — | **1.44 / 1.82 (0.369)** | \$0.0228 |
+| `Ablation-NoCrux` (`R09b`) | Causal Ablation | 12* | 83.3% | 0.0578 | 0.1100 | 0/12 (0%) | 1 / 0 | — | — | \$0.0211 |
+| `Ablation-Homogeneous` (`R09c`) | Causal Ablation | 12* | 91.7% | 0.0697 | 0.1000 | 0/12 (0%) | 1 / 0 | — | 4.18 / 1.09 (1.000) | \$0.0233 |
+| `Ablation-ForcedConsensus` (`R09d`) | Causal Ablation | 12* | 91.7% | 0.0675 | 0.1300 | 0/12 (0%) | 1 / 0 | — | — | \$0.0248 |
+| `Sensitivity Sweeps` (`R10` ×7) | Swap/Seeds/$K$/$R$/Eff | 6×7 | **100%** all 7 | **0.026–0.042** | 0.137–0.162 | **0/42 (0%)** | 0 / 0 | — | — | \$0.014–\$0.036 |
+
+*\*Paired `GFD-Full` reference on the $N=12$ ablation slice: Acc 83.3% (10/12), Brier **0.0558** (lowest Brier across all 4 ablations!).*
+
+---
+
+## Concrete Output Examples (Positive, Negative & Showcase)
+
+- **Showcase 1 — *"Is AI conscious?"* (9 belief personas, \$0.050):** Spawned Functionalist, Biological Naturalist, Agnostic, Philosopher of Mind, Cognitive Scientist, Systems Engineer, Neuroscientist, AI Researcher, and AI Engineer. Peer scrutiny caused the AI Researcher to revise an overconfident 0.85 prior downward, surfaced 3 decisive cruxes (substrate neutrality vs. intrinsic physical causal power; KV-cache autoregressive recurrence; report-independent introspection), and preserved Biological Naturalist minority dissent (calibrated conf `0.60`). Explore every round in the [GitHub Pages Explorer](https://burnycoder.github.io/truth-through-multi-agentic-good-faith-disagreement/).
+- **Showcase 2 — *"Which AI should I use here?"* (ICU Rare-Disease Triage, 5 personas, \$0.024):** Connectionist advocated a fine-tuned foundation model (`p=0.45`) vs. Neurosymbolic/Classical/Systems interpretable monotone hybrids (`p=0.60`). Good-faith steelmanning converged on an interpretable monotone GBM core with bounded note features and a pre-registered neural challenger gate, accepting the Connectionist's critique that post-hoc SHAP explains correlations rather than decision rules while preserving its accuracy-ceiling concern.
+- **Positive Track A Example (`sg_0625c85f9c`):** `GFD-Full` diagnosed a sign inconsistency in the electromagnetic plane-wave exponents and recovered ground truth `H` (`p=0.60`), while `MuSR` clue-integration rose from 66.7% (`SC-Matched` & `Single`) to **80.0%**.
+- **Negative Track A Example (`sg_90566da05b`):** On a 70-step greedy integer-average sequence without code execution (`--tools ""`), `GFD-Full` chose wrong option `C` (ground truth `A`), **yet honestly noted no agent verified the 70-step simulation and set calibrated confidence to `0.15`** (Brier penalty only `0.0225`!), illustrating why proper Brier calibration beats binary-only evaluation.
 
 ---
 
@@ -62,113 +94,70 @@ flowchart TD
     Q["Input Question Q (Track A Objective / Track B Contested / Custom CLI)"] --> SP["Dynamic Belief Panel Spawner (Claude Code + Haiku 5.5)"]
     SP --> R0["Round 0: Private Independent Priors (Position + Credence p_i(0) + Falsification Conditions)"]
     R0 --> R1["Round 1: Rapoport Steelman Gate + Points of Agreement + Double Crux + Good-Faith Critique"]
-    R1 --> ITT["Blind Opponent ITT Fidelity Verification (1-5 Score + Decoy Strawman Control)"]
+    R1 --> ITT["Blind Opponent ITT Fidelity Verification (1-5 Score + Secret Decoy Strawman Control)"]
     ITT --> R2["Round 2: Evidence-Gated Anti-Sycophancy Belief Update p_i(0) -> p_i(2)"]
     R2 --> SYN["Consensus-Free Epistemic Synthesizer"]
-    SYN --> LOG["Resumable JSONL Telemetry + Atomic USD Budget Ledger (<= $9.50 Hard Stop)"]
+    SYN --> LOG["Resumable JSONL Telemetry + Atomic USD Budget Ledger (Hard Stop <= $9.50)"]
     LOG --> DASH["Real-Time Monitoring Dashboard (localhost:8765)"]
-    LOG --> STATS["Statistical Inference (Bootstrap 95% CI, McNemar, Wilcoxon, Holm-Bonferroni)"]
+    LOG --> STATS["Statistical Inference (Bootstrap 95% CI, McNemar, Wilcoxon, Fisher, Holm-Bonferroni)"]
     STATS --> PAGES["Interactive GitHub Pages Explorer + Publication Figures + Typst paper.pdf"]
 ```
 
-### What Happens When You Run the Project
-1. **Budget & Split Initialization:** `.env` provides `ANTHROPIC_API_KEY`; the runtime initializes `results/budget_ledger.json` (hard stop \$9.50) and loads deterministic SHA-256 dev/test benchmark splits.
-2. **Isolated Claude Code Agent Turns:** Every agent turn executes `claude -p --bare --model claude-haiku-5-5 --tools "" --no-session-persistence --output-format json --json-schema <schema>`, reading the prompt cleanly over `stdin` and returning constrained JSON + exact `total_cost_usd` telemetry.
-3. **Resumable Checkpointing:** Every turn and completed item is immediately flushed to `results/runs/<run_id>/`. If interrupted or restarted, execution resumes cleanly from the last completed item with zero duplicate API spend.
-4. **Live Monitoring & Post-Run Analysis:** The FastAPI dashboard visualizes live accuracy, Brier score, spend vs. cap, and live agent transcripts; `tgfd analyze` computes all preregistered tests, generates figures, builds the GitHub Pages JSON bundle, and feeds `reports/paper.pdf`.
+### What Happens When You Run It
+1. **Budget & Split Setup:** Loads `ANTHROPIC_API_KEY` (+ optional `ANTHROPIC_WORKSPACE_ID` via `ANTHROPIC_CUSTOM_HEADERS`) from gitignored `.env`, initializes the crash-safe spend ledger (`results/budget_ledger.json`, hard cap \$9.50), and loads SHA-256 frozen dev/test splits (`data/splits/`).
+2. **Isolated Claude Code Turns:** Every agent runs in an isolated `claude -p --bare --model claude-haiku-5-5 --tools "" --no-session-persistence --output-format json --json-schema <schema>` subprocess reading prompts via `stdin` and logging exact `total_cost_usd` & structured outputs.
+3. **Crash-Safe Resumability:** Every turn appends to `results/runs/<run_id>/turns.jsonl` and every finished item appends to `items.jsonl`. Interrupted runs resume from the exact next pending item with \$0 duplicate spend.
+4. **Live Dashboard & Publication Pipeline:** `tgfd dashboard` serves live accuracy, Brier, spend, and transcripts at `http://localhost:8765`; `tgfd analyze` computes all metrics, tests, 6 figures, and `docs/data/bundle.json`.
 
 ---
 
-## Planned Run Matrix (Preregistered)
-
-Full specifications in [reports/planned-runs.md](reports/planned-runs.md) and formal hypotheses/falsification criteria in [reports/preregistration.md](reports/preregistration.md):
-
-| Run ID | Method | Category | Agents ($K$) | Rounds | Key Difference | Eval Split |
-| :--- | :--- | :--- | :---: | :---: | :--- | :--- |
-| `R00` | `Pilot-Calibration` | Dev Calibration | 1 & 5 | 0 & 2 | Non-saturation & measured cost/call calibration | 15 Dev |
-| `R01` | `Single-Direct` | Baseline | 1 | 0 | Standard CoT + calibrated probability | 90A + 24B |
-| `R02` | `Single-SelfSteelman` | Baseline | 1 | 0 | Single-agent internal steelmanning & crux analysis | 90A + 24B |
-| `R03` | `SC-Matched` | Compute-Matched Baseline | 15 | 0 | Independent sampling + majority vote / mean credence | 90A |
-| `R04` | **`GFD-Full`** | **Main Method** | 5 (9 showcase) | 2 | Full belief-diverse panel + Steelman/ITT + Double Crux + Anti-Sycophancy + Consensus-Free Synth | 90A + 24B |
-| `R05` | `Vanilla-MAD` | Competing Baseline | 5 | 2 | Homogeneous consensus-seeking debate (Du et al., 2023) | 90A + 24B |
-| `R06` | `Adversarial-ZeroSum` | Competing Baseline | 5 | 2 | Win-oriented opposing debate + winner judge | 90A + 24B |
-| `R07` | `Control-RandomPersona` | Confounder Control | 5 | 2 | Length-matched irrelevant random personas | 45A + 12B |
-| `R08` | `Intervention-PlantedFallacy` | Causal Intervention | 5 (1 Confed.) | 2 | Persuasive wrong confederate injected into `GFD-Full`, `Vanilla-MAD`, `Adversarial` | 30 × 3 |
-| `R09a-d` | 4 Systematic Ablations | Causal Ablations | 5 | 2 | Toggle off: `NoSteelman`, `NoCrux`, `Homogeneous`, `ForcedConsensus` | 30A + 6B × 4 |
-| `R10` | `Sensitivity-Sweep` | Robustness & Swap | 3, 5, 7 | 1, 2, 3 | `Persona-Swap`, 3 seeds, panel size $K$, depth $R$, `--effort medium` | Stratified |
-| `R11` | `TrackB-SwapAudit` | Secondary Audit | Judge × 2 | 0 | Blind `[A,B]` / `[B,A]` swap-controlled pairwise evaluation | 24B |
+## Features & Technologies
+- **Runtime:** Claude Code CLI (`v2.1.330`, `--bare` API-only isolation + optional `--agents` interactive mode), Claude Haiku 5.5 (`claude-haiku-5-5`), Python 3.12 (`uv`), Pydantic v2 constrained JSON schemas.
+- **Safety & Rigor:** Three-layer atomic USD budget guard, deterministic SHA-256 dev/test splits, option shuffling, blind decoy-strawman ITT calibration, 100%-compliance synthetic-confederate stress tests, item-clustered statistical inference, AB/BA position-swap auditing.
+- **Visualization & Publishing:** Matplotlib/Seaborn (Okabe-Ito colorblind-safe), FastAPI real-time monitoring dashboard, zero-backend GitHub Pages explorer (`docs/`), Typst (`paper.typ` $\to$ `paper.pdf`), HuggingFace Datasets archive.
 
 ---
 
-## Key Literature & Grounding
+## Setup, Reproduction & Usage
 
-- **Classical Epistemology:** Rapoport (1960), *Fights, Games, and Debates*; Dennett (2013), *Intuition Pumps*; Caplan (2011), *Ideological Turing Test*; Mellers, Hertwig, & Kahneman (2001) and Clark & Tetlock (2022), *Adversarial Collaboration*; Mercier & Sperber (2011), *Argumentative Theory of Reason*; Sabien/CFAR (2016), *Double Crux*; Brier (1950).
-- **LLM Multi-Agent Debate & Failure Modes:** Irving et al. ([1805.00899](https://arxiv.org/abs/1805.00899)), Wang et al. ([2203.11171](https://arxiv.org/abs/2203.11171)), Du et al. ([2305.14325](https://arxiv.org/abs/2305.14325)), Liang et al. ([2305.19118](https://arxiv.org/abs/2305.19118)), Sharma et al. ([2310.13548](https://arxiv.org/abs/2310.13548)), Smit et al. ([2311.17371](https://arxiv.org/abs/2311.17371)), Khan et al. ([2402.06782](https://arxiv.org/abs/2402.06782)), Estornell & Liu (NeurIPS 2024), Prasad & Nguyen ([2505.19184](https://arxiv.org/abs/2505.19184)), Choi et al. ([2508.17536](https://arxiv.org/abs/2508.17536)), Wynn et al. ([2509.05396](https://arxiv.org/abs/2509.05396)), Cui et al. ([2509.11035](https://arxiv.org/abs/2509.11035)), Wu et al. ([2511.07784](https://arxiv.org/abs/2511.07784)), Li et al. ([2511.11789](https://arxiv.org/abs/2511.11789)), Zhu et al. ([2601.19921](https://arxiv.org/abs/2601.19921)), Jiang et al. ([2607.01251](https://arxiv.org/abs/2607.01251)).
-
-See [reports/literature-review.md](reports/literature-review.md) and [reports/state-of-the-art-review.md](reports/state-of-the-art-review.md) for the complete review.
-
----
-
-## Repository Structure
-
-```text
-├── README.md
-├── pyproject.toml                  # uv-managed Python project (coming in Stage 3)
-├── src/tgfd/                       # Modular orchestrator, protocols, evals, dashboard (Stage 3)
-├── tests/                          # $0 offline unit test suite with mocked Claude CLI (Stage 3)
-├── data/splits/                    # Deterministic SHA-256 dev/test benchmark manifests (Stage 3)
-├── results/                        # Raw JSONL transcripts, budget ledger, aggregated stats
-├── docs/                           # Technical documentation + Interactive GitHub Pages Explorer
-└── reports/
-    ├── literature-review.md        # Verified 1950–2026 literature synthesis
-    ├── state-of-the-art-review.md  # SoTA MAD protocols, math & Claude Code runtime analysis
-    ├── preregistration.md          # Pre-results hypotheses, metrics & falsification criteria
-    ├── planned-runs.md             # Full run matrix & budget plan
-    ├── plan.md                     # Living execution plan
-    ├── progress.md                 # Running progress tracker
-    ├── experiments/                # Per-experiment reports & learnings
-    ├── reviews/                    # NeurIPS-style adversarial self-reviews
-    └── paper.pdf                   # Compiled research paper (Libor "Burny" Burian)
-```
-
----
-
-## Setup & Usage (Reproducibility)
-
-> Prerequisites: [Claude Code CLI](https://code.claude.com/) (`claude`), [`uv`](https://docs.astral.sh/uv/), and an `ANTHROPIC_API_KEY` in `.env` (never committed).
+> Prerequisites: [Claude Code CLI](https://code.claude.com/) (`claude`), [`uv`](https://docs.astral.sh/uv/), and an `ANTHROPIC_API_KEY` in `.env` (never commit `.env`).
 
 ```powershell
-# 1. Clone and install dependencies (available once Stage 3 is pushed)
-git clone https://github.com/BurnyCoder/truth-through-good-faith-disagreement.git
-cd truth-through-good-faith-disagreement
-uv sync
+# 1. Clone and install
+git clone https://github.com/BurnyCoder/truth-through-multi-agentic-good-faith-disagreement.git
+cd truth-through-multi-agentic-good-faith-disagreement
+uv sync --extra dev
 
-# 2. Configure API key (keep .env local and ignored by git)
-# Copy .env.example to .env and set ANTHROPIC_API_KEY=sk-ant-...
+# 2. Configure API key locally (copy .env.example -> .env and set ANTHROPIC_API_KEY)
+Copy-Item .env.example .env
 
-# 3. Verify offline unit tests ($0.00 API cost)
+# 3. Verify offline unit tests ($0.00 API cost — 14/14 tests)
 uv run pytest tests/ -v
 
-# 4. Run live smoke test (<$0.05) and launch live monitoring dashboard
+# 4. Run live smoke verification (<$0.01) & launch real-time dashboard
 uv run tgfd smoke
-uv run tgfd dashboard
+uv run tgfd dashboard   # open http://127.0.0.1:8765
 
-# 5. Ask any custom question with Good-Faith Disagreement
+# 5. Ask ANY custom question with Good-Faith Disagreement (~$0.02-$0.05)
 uv run tgfd ask "Is AI conscious?" --panel-size 9
+uv run tgfd ask "Which AI should I use for low-data medical triage?" --panel-size 5
+
+# 6. Reproduce full preregistered pipeline & analysis
+uv run tgfd prepare-data --dev-per-bench 10 --test-per-bench 15
+uv run tgfd run --stage batch1   # ... through batch5
+uv run tgfd analyze
 ```
 
 ---
 
-## Roadmap / To-Do
-
-- [x] Complete verified Literature Review & State-of-the-Art Review
-- [x] Publish time-stamped Preregistration & Planned Run Matrix prior to experimental results
-- [ ] Implement core modular `src/tgfd/` package, offline tests, live dashboard & GitHub Pages explorer
-- [ ] Run pre-flight smoke check & Dev pilot calibration (`R00`, <\$0.25)
-- [ ] Execute Main Method (`GFD-Full`) + Single/Compute-Matched Baselines (`R01`–`R04`) and publish results
-- [ ] Execute Competing Baselines, Random Persona Control & Planted-Fallacy Intervention (`R05`–`R08`)
-- [ ] Execute 4 Causal Ablations (`R09`) & Sensitivity/Counterfactual Sweeps (`R10`–`R11`)
-- [ ] Conduct NeurIPS-style adversarial red-team reviews, compile `reports/paper.pdf`, deploy GitHub Pages & archive full dataset on HuggingFace
+## Future Roadmap / To-Do
+- [x] Literature & SoTA Reviews, Time-Stamped Preregistration, Modular `tgfd` Codebase & 14/14 Offline Tests
+- [x] Dev Pilot Calibration (`R00`), Main Method (`R04`), All Baselines (`R01`–`R03`, `R05`–`R06`), Controls (`R07`), Interventions (`R08`, `R08b`), 4 Ablations (`R09a`–`R09d`), Sensitivity Sweeps (`R10`), AB/BA Track B Swap Audit (`R11`)
+- [x] Mid-Term & Final NeurIPS Red-Team Self-Reviews, Compiled `reports/paper.pdf`, GitHub Pages Explorer & HuggingFace Archive
+- [ ] Replicate across open-weights & weaker small models (e.g., Llama/Qwen/Mistral 7B–32B) where baseline calibration is weaker and H1/H3 effects may diverge from Haiku 5.5
+- [ ] Validate lean **1-round / 3-agent (`R=1`, `K=3`) GFD** at full $N \ge 200$ statistical power (cutting cost ~42% per our `R10` Pareto finding)
+- [ ] Add cross-family frontier judges (e.g., Gemini / GPT / human blinded raters) to remove same-family bias in Track B `R11` audits
+- [ ] Explore tool-grounded Good-Faith Disagreement (enabling Python/search verification during Double Crux resolution to fix calculation failures like `sg_90566da05b`)
 
 ---
 

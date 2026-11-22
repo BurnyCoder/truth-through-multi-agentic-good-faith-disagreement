@@ -1,21 +1,22 @@
 # Cumulative Research & Engineering Learnings
 
 **Author:** Libor "Burny" Burian  
-**Last Updated:** 2026-11-22
+**Last Updated:** 2026-11-22 (Project Complete)
 
 ---
 
-## From Literature & State-of-the-Art Review
-1. **Compute-Matched Self-Consistency Is Mandatory:** Smit et al. (2024) and Choi et al. (2025) proved vanilla MAD rarely beats compute-matched voting and acts as a martingale.
-2. **Two Opposite Pathologies:** Consensus MAD degrades via sycophancy & conformity cascades (Wynn et al., 2025; Cui et al., 2025), whereas zero-sum adversarial debate causes escalating overconfidence (Prasad & Nguyen, 2025).
-3. **Persona & Judge Confounders:** Naive personas inject insistence bias (Li et al., 2025) and same-family judges exhibit self-preference (Panickssery et al., 2024).
+## 1. From Literature & State-of-the-Art Review
+- **Compute Parity (Smit et al., 2024; Choi et al., 2025):** Vanilla MAD behaves as a martingale whose gains come mostly from voting; compute-matched Self-Consistency is the non-negotiable baseline.
+- **Two Failure Modes:** Unstructured consensus MAD suffers sycophancy & conformity cascades (Wynn et al., 2025; Cui et al., 2025), while zero-sum debate risks overconfidence (Prasad & Nguyen, 2025) and naive personas risk insistence bias (Li et al., 2025).
 
-## From Experiment 00 (Smoke & Dev Pilot Calibration)
-- See [exp00_pilot/learnings.md](exp00_pilot/learnings.md): `ANTHROPIC_CUSTOM_HEADERS` for org workspace keys; Claude 5.5 `reasoning_extraction` filter fix (`reasoning` $\to$ `key_arguments`); catching 100% ceiling saturation on 2022 `truthfulqa_mc1` pre-test; blind ITT decoy AUC = 0.931.
+## 2. From Engineering & Runtime (`R00`–`R11`)
+- **Claude Code `--bare` Workspace Auth:** Org-level keys with `ANTHROPIC_WORKSPACE_ID` require `ANTHROPIC_CUSTOM_HEADERS="anthropic-workspace-id: <id>"`.
+- **Claude 5.5 `reasoning_extraction` Filter:** Schema keys named `"reasoning"` or prompts requesting `"step-by-step"` trigger Anthropic's anti-distillation block; using public-argumentation schema fields (`key_arguments`) eliminated false positives completely (**0 failures across 7,973 live calls**).
+- **Windows Async Subprocess Hygiene & Checkpointing:** Guarding `proc.wait()` with `asyncio.wait_for` + flushed per-item JSONL checkpointing ensured a mid-Batch-2 Windows pipe stall lost **\$0.00** on resume.
 
-## From Experiment 01 (Batch 1: `R01`–`R04`)
-- See [exp01_batch1/learnings.md](exp01_batch1/learnings.md):
-  - **Multi-agent GFD outperforms solitary self-steelmanning:** `Single-SelfSteelman` dropped accuracy to 75.6% (vs 77.8% direct), while `GFD-Full` reached **82.2%** with best Brier (**0.1389**) and best Log Loss (**0.4251**).
-  - **Strongest gain on multi-clue integration (`MuSR`):** `GFD-Full` jumped +13.3 pp (66.7% $\to$ **80.0%**) where even 15-sample `SC-Matched` plateaued at 66.7%.
-  - **Negative/Honest nuance on pure recall (`SuperGPQA-Hard`) & Cost:** `SC-Matched` beat `GFD-Full` on `SuperGPQA-Hard` (86.7% vs 80.0%, Brier 0.129 vs 0.161) at 43% of the dollar cost; item-level Batch 1 paired gains are directionally favorable but underpowered at $N=45$ ($p > 0.05$).
-  - **Significant agent-level truth asymmetry:** 7 W$\to$R vs **0 R$\to$W** across 225 agent trajectories (exact sign test $p = 0.0156$), 0% sycophancy flips, and **0.956 blind ITT ROC-AUC** ($N=45$).
+## 3. From Scientific & Experimental Findings (`R00`–`R11`)
+- **Pre-Test Non-Saturation Gate Saved the Experiment (`R00`):** Oct-2026 `claude-haiku-5-5` hit 100% on Dev TruthfulQA-MC1; switching pre-test to open Parquet `SuperGPQA-Hard`, `MuSR`, and `BBH` placed baseline difficulty right in the 50%–80% informative band.
+- **Manipulation Checks Are Mandatory (`R08` $\to$ `R08b`):** Safety-trained Haiku 5.5 refused LLM-confederate deception on 93% of Track A items. Deterministic synthetic peer injection (`R08b`) achieved 100% compliance cleanly.
+- **Zero Right$\to$Wrong Corruption Invariant Across 15 GFD Runs (`0/183` items, `0/870` agents vs. `17/150` items, `19/660` agents in non-GFD debates; item-clustered Fisher $p = 7.64 \times 10^{-7}$):** Structured good-faith protocol rules reliably eliminate conformity corruption.
+- **Honest Null/Falsified Results:** On clean unattacked Track A, `GFD-Full` tied `Vanilla-MAD` and `Adversarial-ZeroSum` at 82.2% (H1 null on accuracy), `SC-Matched` won pure PhD recall (`SuperGPQA-Hard`: 86.7% vs 80.0%) at 43% cost, `Single-SelfSteelman` *hurt* accuracy (75.6% vs 77.8%), and **H3 was falsified** on Haiku 5.5 because `GFD-Full` exhibited mild underconfidence (0.730 on 82.2% acc) while `Adversarial-ZeroSum` achieved 0.064 ECE.
+- **Causal Role of Steelmanning & Belief Diversity (`R09a`–`R09d`, `R07`):** Removing the Steelman Gate collapsed blind ITT fidelity (`4.18` $\to$ `1.44`, AUC `0.369`) and nearly doubled Brier error (`0.0558` $\to$ `0.1045`). `GFD-Full` achieved the lowest proper Brier score against all 4 ablations and `Control-RandomPersona`, while `R=1` or `K=3` cut cost by ~42% with minimal calibration loss.

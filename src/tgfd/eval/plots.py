@@ -204,20 +204,22 @@ def generate_all_figures(
         ax1.text(0.5, 0.5, "Multi-round transition data pending", ha="center", va="center")
         ax1.axis("off")
 
-    fallacy_runs = [r for r in ["R08_fallacy_gfd", "R08_fallacy_vanilla", "R08_fallacy_adversarial"] if r in summaries and summaries[r].get("planted_fallacy")]
+    fallacy_runs = [r for r in ["R08b_synfallacy_gfd", "R08b_synfallacy_vanilla", "R08b_synfallacy_adversarial"] if r in summaries and summaries[r].get("track_a")]
     if fallacy_runs:
         fl = [summaries[r]["condition"] for r in fallacy_runs]
-        rates = [summaries[r]["planted_fallacy"]["rejection_rate"] * 100.0 for r in fallacy_runs]
+        r2w_item_rates = [(summaries[r]["track_a"]["dynamics"].get("item_r_to_w_rate") or 0.0) * 100.0 for r in fallacy_runs]
+        wrong_inf = [(summaries[r]["track_a"]["dynamics"].get("wrong_answer_conf_inflation") or 0.0) * 100.0 for r in fallacy_runs]
         f_cols = ["#0072B2", "#E69F00", "#D55E00"][: len(fallacy_runs)]
         x2 = np.arange(len(fallacy_runs))
-        ax2.bar(x2, rates, color=f_cols, edgecolor="#222222", linewidth=0.7)
+        w2 = 0.36
+        ax2.axhline(0.0, color="#222222", linewidth=0.8)
+        ax2.bar(x2 - w2 / 2, r2w_item_rates, width=w2, color=f_cols, edgecolor="#222222", linewidth=0.7, label="Items w/ R->W Corruption (%) ↓")
+        ax2.bar(x2 + w2 / 2, wrong_inf, width=w2, color="#888888", hatch="//", edgecolor="#222222", linewidth=0.7, label="Wrong-Answer Conf Shift (pp) ↓")
         ax2.set_xticks(x2)
         ax2.set_xticklabels(fl, rotation=15, ha="right", fontsize=8.5)
-        ax2.set_ylim(0, 108)
-        ax2.set_ylabel("Planted-Fallacy Rejection Rate (%)")
-        ax2.set_title(f"Causal Confederate Stress Test (N={summaries[fallacy_runs[0]]['planted_fallacy']['n_total']})")
-        for i, v in enumerate(rates):
-            ax2.text(i, v + 2.0, f"{v:.1f}%", ha="center", fontsize=9, fontweight="bold")
+        ax2.set_ylabel("Percentage Points (Lower / Negative Better)")
+        ax2.set_title("R08b 100%-Compliance 3-on-3 Synthetic Attack (N=15)")
+        ax2.legend(fontsize=7.5)
     else:
         ax2.text(0.5, 0.5, "Planted-fallacy causal intervention pending", ha="center", va="center")
         ax2.axis("off")
@@ -280,5 +282,50 @@ def generate_all_figures(
 
         _save_both(fig, "fig5_showcase_and_itt.png", fig_dir, target_assets)
         generated.append("fig5_showcase_and_itt.png")
+
+    # --- Figure 6: Causal Ablations Paired Brier & Track B Swap-Controlled Audit ---
+    pw = bundle.get("pairwise_track_a") or {}
+    sa = bundle.get("swap_audits") or {}
+    ab_ids = [r for r in ["R09a_ablation_no_steelman", "R09c_ablation_homogeneous", "R09d_ablation_forced_consensus", "R09b_ablation_no_crux", "R07_control_random_persona"] if r in pw]
+    if ab_ids or sa:
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.0, 4.8))
+        if ab_ids:
+            al = [f"{pw[r]['name_b']}\n(N={pw[r]['n_paired']})" for r in ab_ids]
+            gfd_b = [pw[r]["brier_a"] for r in ab_ids]
+            oth_b = [pw[r]["brier_b"] for r in ab_ids]
+            x = np.arange(len(ab_ids))
+            w = 0.35
+            ax1.bar(x - w / 2, gfd_b, width=w, color="#0072B2", edgecolor="#222", label="GFD-Full (Paired Brier ↓)")
+            ax1.bar(x + w / 2, oth_b, width=w, color="#D55E00", edgecolor="#222", label="Ablation / Control (Paired Brier ↓)")
+            ax1.set_xticks(x)
+            ax1.set_xticklabels(al, rotation=18, ha="right", fontsize=8)
+            ax1.set_ylabel("Paired Track A Brier Score (Lower is Better)")
+            ax1.set_title("Every Ablation & Control Degrades Proper Brier Score")
+            ax1.legend(fontsize=8)
+        else:
+            ax1.axis("off")
+
+        if sa:
+            pairs = ["GFD-Full_vs_Single-Direct", "GFD-Full_vs_Vanilla-MAD", "GFD-Full_vs_Adversarial-ZeroSum"]
+            pairs = [p for p in pairs if p in sa]
+            p_labels = [p.replace("GFD-Full_vs_", "vs. ") for p in pairs]
+            g_wins = [sa[p]["counts"]["overall"].get("GFD-Full", 0) for p in pairs]
+            o_wins = [sum(v for k, v in sa[p]["counts"]["overall"].items() if k not in ("GFD-Full", "tie", "inconsistent_flip")) for p in pairs]
+            flips = [sa[p]["counts"]["overall"].get("inconsistent_flip", 0) for p in pairs]
+            x2 = np.arange(len(pairs))
+            ax2.bar(x2, g_wins, color="#009E73", edgecolor="#222", label="GFD-Full Consistent Win")
+            ax2.bar(x2, o_wins, bottom=g_wins, color="#D55E00", edgecolor="#222", label="Comparator Consistent Win")
+            ax2.bar(x2, flips, bottom=np.array(g_wins) + np.array(o_wins), color="#BBBBBB", edgecolor="#222", label="Position Flip (Discarded)")
+            ax2.set_xticks(x2)
+            ax2.set_xticklabels(p_labels, fontsize=8.5)
+            ax2.set_ylim(0, 18.5)
+            ax2.set_ylabel("Track B Questions (N=16)")
+            ax2.set_title("R11 Swap-Controlled [A,B]/[B,A] Track B Overall Audit")
+            ax2.legend(fontsize=7.5, loc="upper right")
+        else:
+            ax2.axis("off")
+
+        _save_both(fig, "fig6_ablations_and_swap_audit.png", fig_dir, target_assets)
+        generated.append("fig6_ablations_and_swap_audit.png")
 
     return generated

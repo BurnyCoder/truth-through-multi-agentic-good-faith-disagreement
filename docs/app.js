@@ -4,8 +4,9 @@ const FIGURES = [
   { file: 'fig1_track_a_accuracy_brier.png', title: 'Track A Accuracy & Brier Calibration (with 95% Bootstrap CIs)' },
   { file: 'fig2_calibration_overconfidence.png', title: 'Reliability Curves & Wrong-Answer Confidence Inflation' },
   { file: 'fig3_pareto_compute.png', title: 'Accuracy & Calibration Pareto Frontier vs. API Cost' },
-  { file: 'fig4_conformity_fallacy.png', title: 'Martingale Transition Dynamics & Planted-Fallacy Causal Stress Test' },
+  { file: 'fig4_conformity_fallacy.png', title: 'Martingale Transition Dynamics & R08b 100%-Compliance Synthetic Attack' },
   { file: 'fig5_showcase_and_itt.png', title: 'Showcase Belief Trajectories & Blind ITT Real vs. Decoy Fidelity' },
+  { file: 'fig6_ablations_and_swap_audit.png', title: 'Causal Ablation Brier Deltas (R09a-d / R07) & Swap-Controlled Track B Audit (R11)' },
 ];
 
 const pct = v => (v == null ? '—' : `${(Number(v) * 100).toFixed(1)}%`);

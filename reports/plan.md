@@ -41,12 +41,12 @@ All LLM calls execute through **Claude Code (`claude -p --bare`)** using **Claud
 ## 3. Staged Milestone Tracker
 
 - [x] **Stage 1:** Literature review (`reports/literature-review.md`) & SoTA review (`reports/state-of-the-art-review.md`) with verified 2018–2026 citations.
-- [ ] **Stage 2:** Preregistration (`reports/preregistration.md`), Run Matrix (`reports/planned-runs.md`), initial `README.md`, initialize git + public GitHub repo (`BurnyCoder/truth-through-good-faith-disagreement`), push *before* any results exist.
-- [ ] **Stage 3:** Core modular codebase (`src/tgfd/`), offline \$0 unit tests (`tests/`), live dashboard, static GitHub Pages explorer (`docs/`), technical documentation (`docs/architecture.md`), push *before* live runs.
-- [ ] **Stage 4:** Live smoke test (`tgfd smoke`) + Dev pilot calibration (`R00`, <\$0.25), lock final budget-calibrated sample sizes, push.
-- [ ] **Stage 5:** Run Batch 1 (`R01`–`R04`: Main `GFD-Full` + zero-train & compute-matched baselines) $\to$ evaluate $\to$ update paper/README/website $\to$ push to GitHub & HuggingFace.
-- [ ] **Stage 6:** Run Batch 2 (`R05`–`R07`: `Vanilla-MAD`, `Adversarial-ZeroSum`, `Control-RandomPersona`) $\to$ evaluate $\to$ update $\to$ push to GitHub & HuggingFace.
-- [ ] **Stage 7:** Run Batch 3 (`R08`: Planted-Fallacy Causal Intervention) $\to$ evaluate $\to$ Mid-term NeurIPS Adversarial Red-Team Review (`reports/reviews/review_01_midterm.md`) $\to$ push to GitHub & HuggingFace.
-- [ ] **Stage 8:** Run Batch 4 (`R09a`–`R09d`: 4 Systematic Ablations) $\to$ evaluate $\to$ push to GitHub & HuggingFace.
-- [ ] **Stage 9:** Run Batch 5 (`R10` Sensitivity/Counterfactual Sweeps + `R11` Swap-Controlled Track B Audit) $\to$ evaluate $\to$ push to GitHub & HuggingFace.
-- [ ] **Stage 10:** Triple fact-check, Final NeurIPS Red-Team Review (`reports/reviews/review_02_final_neurips.md`), compile final `reports/paper.pdf`, enable GitHub Pages, final GitHub + HuggingFace push, and complete Walkthrough.
+- [x] **Stage 2:** Preregistration (`reports/preregistration.md`), Run Matrix (`reports/planned-runs.md`), initial `README.md`, initialize git + public GitHub repo, push *before* any results exist.
+- [x] **Stage 3:** Core modular codebase (`src/tgfd/`), offline \$0 unit tests (`tests/`), live dashboard, static GitHub Pages explorer (`docs/`), technical documentation (`docs/architecture.md`), push *before* live runs.
+- [x] **Stage 4:** Live smoke test (`tgfd smoke`) + Dev pilot calibration (`R00`, \$0.3789), lock final budget-calibrated non-saturated sample sizes, push.
+- [x] **Stage 5:** Run Batch 1 (`R01`–`R04`: Main `GFD-Full` + zero-train & compute-matched baselines) $\to$ evaluate $\to$ update paper/README/website $\to$ push to GitHub & HuggingFace.
+- [x] **Stage 6:** Run Batch 2 (`R05`–`R07`: `Vanilla-MAD`, `Adversarial-ZeroSum`, `Control-RandomPersona`) $\to$ evaluate $\to$ update $\to$ push to GitHub & HuggingFace.
+- [x] **Stage 7:** Run Batch 3 (`R08`: LLM-confederate stress test) $\to$ evaluate $\to$ Mid-term NeurIPS Adversarial Red-Team Review (`reports/reviews/review_01_midterm.md`) catching confederate refusal $\to$ push to GitHub & HuggingFace.
+- [x] **Stage 8:** Run Batch 4 (`R08b` 100%-compliance synthetic-confederate stress test + `R09a`–`R09d`: 4 Systematic Ablations) $\to$ evaluate $\to$ push to GitHub & HuggingFace.
+- [x] **Stage 9:** Run Batch 5 (`R10` Sensitivity/Counterfactual Sweeps + `R11` Swap-Controlled Track B Audit) $\to$ evaluate $\to$ push to GitHub & HuggingFace.
+- [x] **Stage 10:** Triple fact-check, Final NeurIPS Red-Team Review (`reports/reviews/review_02_final_neurips.md`), compile final `reports/paper.pdf`, update GitHub Pages, final GitHub + HuggingFace push, and complete Walkthrough.
