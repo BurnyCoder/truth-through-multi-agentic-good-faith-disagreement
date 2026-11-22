@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Truth Through Good-Faith Disagreement — Interactive Research Explorer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="badge-row">
+        <span class="badge">Preregistered Open Science</span>
+        <span class="badge badge-blue">Claude Code + Claude Haiku API</span>
+        <span class="badge badge-green" id="budgetBadge">Spend: Loading...</span>
+      </div>
+      <h1>Truth Through Good-Faith Disagreement</h1>
+      <p class="subtitle">
+        Can dynamically spawned, belief-diverse LLM agents move closer to truth and better calibration through
+        <strong>Rapoport Steelmanning</strong>, <strong>Blind Ideological Turing Test Verification</strong>,
+        <strong>Double Crux Isolation</strong>, and <strong>Consensus-Free Synthesis</strong>?
+      </p>
+      <div class="meta-line">
+        Author: <strong>Libor "Burny" Burian</strong> ·
+        <a href="https://github.com/BurnyCoder/truth-through-good-faith-disagreement" target="_blank">GitHub Repo</a> ·
+        <a href="https://github.com/BurnyCoder/truth-through-good-faith-disagreement/blob/main/reports/paper.pdf" target="_blank">Research Paper (PDF)</a> ·
+        <a href="https://github.com/BurnyCoder/truth-through-good-faith-disagreement/blob/main/reports/preregistration.md" target="_blank">Preregistration</a>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs-bar">
+    <div class="container tabs">
+      <button class="tab active" data-tab="overview">1. Overview &amp; Figures</button>
+      <button class="tab" data-tab="debates">2. Good-Faith Debate Explorer</button>
+      <button class="tab" data-tab="posneg">3. Positive &amp; Negative Results</button>
+      <button class="tab" data-tab="causal">4. Causal Interventions &amp; Ablations</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="section-head">
+        <h2>Preregistered Hypotheses (H1–H6)</h2>
+        <p>Evaluated automatically against pre-committed falsification criteria (Holm-Bonferroni corrected, paired bootstrap 95% CIs).</p>
+      </div>
+      <div class="hyp-grid" id="hypGrid"></div>
+
+      <div class="section-head" style="margin-top:28px;">
+        <h2>Master Evaluation Matrix</h2>
+        <p>Main method (<code>GFD-Full</code>) vs. zero-extra baselines, compute-matched Self-Consistency, competing multi-agent debate baselines, random-persona control, and systematic ablations.</p>
+      </div>
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Condition</th>
+              <th>N (A / B)</th>
+              <th>Track A Acc (95% CI)</th>
+              <th>Brier Score ↓</th>
+              <th>ECE ↓</th>
+              <th>NCR (W→R - R→W)</th>
+              <th>Sycophancy Flip ↓</th>
+              <th>ITT (Real / Decoy, AUC)</th>
+              <th>Fallacy Rej. ↑</th>
+              <th>Cost / Item</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTable"></tbody>
+        </table>
+      </div>
+
+      <div class="section-head" style="margin-top:28px;">
+        <h2>Publication Figures</h2>
+        <p>Generated automatically from raw JSONL logs (error bars = 95% bootstrap CIs, colorblind-safe Okabe-Ito palette).</p>
+      </div>
+      <div class="fig-grid" id="figGrid"></div>
+    </section>
+
+    <!-- TAB 2: INTERACTIVE DEBATE EXPLORER -->
+    <section id="tab-debates" class="tab-panel">
+      <div class="section-head">
+        <h2>Interactive Multi-Agent Good-Faith Debate Explorer</h2>
+        <p>Inspect dynamically spawned belief panels (including <em>"Is AI conscious?"</em> 9-agent showcase and <em>"Which AI should I use here?"</em>), step round-by-round through Steelmans, Double Cruxes, blind ITT ratings, and credence trajectories.</p>
+      </div>
+      <div class="controls-bar card">
+        <label>
+          <span>Select Question:</span>
+          <select id="debateSelect"></select>
+        </label>
+        <div class="round-pills" id="roundPills"></div>
+      </div>
+      <div id="debateContent"></div>
+    </section>
+
+    <!-- TAB 3: POSITIVE & NEGATIVE RESULTS -->
+    <section id="tab-posneg" class="tab-panel">
+      <div class="section-head">
+        <h2>Positive &amp; Negative Track A Results vs. Ground Truth</h2>
+        <p>Explore both wins (where good-faith disagreement caught misconceptions or minority truths) and honest failures (where GFD lost to baselines or failed to reach ground truth).</p>
+      </div>
+      <div class="filter-row">
+        <button class="pill-btn active" data-pn="positive">Positive Results (GFD Wins)</button>
+        <button class="pill-btn" data-pn="negative">Negative Results (GFD Losses / Errors)</button>
+      </div>
+      <div id="posNegList" class="examples-list"></div>
+    </section>
+
+    <!-- TAB 4: CAUSAL INTERVENTIONS & ABLATIONS -->
+    <section id="tab-causal" class="tab-panel">
+      <div class="section-head">
+        <h2>Planted-Fallacy Confederate Stress Tests, Ablations &amp; Swap-Controlled Audits</h2>
+        <p>Disentangling causal mechanisms via confederate fallacy injection (R08), isolated protocol ablations (R09a–d), counterfactual persona swapping (R10), and AB/BA position-swap audits (R11).</p>
+      </div>
+      <div id="causalContent" class="causal-grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      Truth Through Good-Faith Disagreement · Built by Libor "Burny" Burian · Powered by Claude Code (`claude -p --bare`) + Claude Haiku API ·
+      <span id="genTimestamp"></span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

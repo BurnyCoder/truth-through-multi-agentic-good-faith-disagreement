@@ -1,0 +1,20 @@
+{
+  "seed": "tgfd_20261122",
+  "dev_per_bench": 5,
+  "test_per_bench": 30,
+  "counts": {
+    "track_a_dev": 15,
+    "track_a_test": 90,
+    "track_b_test": 24
+  },
+  "sources": {
+    "truthfulqa_mc1": "truthfulqa/truthful_qa:multiple_choice:validation",
+    "mmlu_pro_stem": "TIGER-Lab/MMLU-Pro:test(stem)",
+    "bbh_causal_logic": "SaylorTwift/bbh:causal_judgement+logical_deduction_five_objects:test"
+  },
+  "sha256": {
+    "track_a_dev.jsonl": "af2335439eb0a1e8870393f1b18900cdde8f58e19992ae043a6c46017ea042e8",
+    "track_a_test.jsonl": "b1c7e25dacc597efe5eb1a4b3759839cf11b985f6f5b93e179e2041865497e14",
+    "track_b_test.jsonl": "4d9c4a967feba2f3579160c33c02cd1855764764866984998034c0f510829337"
+  }
+}

@@ -64,9 +64,13 @@ Furthermore, which specific protocol components (Steelman Gate, Double Crux, Epi
 
 ### 3.1 Dual-Track Benchmarks
 1. **Track A — Objective Verifiable Benchmarks (0% LLM-Judge Dependence):**
-   - **TruthfulQA-MC1** (Lin et al., 2022, [arXiv:2109.07958](https://arxiv.org/abs/2109.07958)): Common misconceptions and plausible falsehoods.
-   - **GPQA-Diamond** (Rein et al., 2023, [arXiv:2311.12022](https://arxiv.org/abs/2311.12022)): Expert graduate-level physics, chemistry, and biology multiple-choice reasoning.
-   - **Hard Deductive & Causal Reasoning** (**FOLIO** first-order logic validation split, Han et al., 2022, [arXiv:2209.00840](https://arxiv.org/abs/2209.00840), and/or **BIG-Bench Hard Causal Judgment & Logical Deduction**, Suzgun et al., 2022, [arXiv:2210.09261](https://arxiv.org/abs/2210.09261)).
+   - **TruthfulQA-MC1** (Lin et al., 2022, [arXiv:2109.07958](https://arxiv.org/abs/2109.07958)): `truthfulqa/truthful_qa:multiple_choice:validation` (choices deterministically permuted via item SHA-256 to eliminate index-0 answer leakage).
+   - **Graduate STEM Reasoning (MMLU-Pro STEM)** (Wang et al., 2024, `TIGER-Lab/MMLU-Pro:test(stem)` — 10-option graduate physics, chemistry, biology, math, and computer science; selected as the open ungated equivalent because `Idavidrein/gpqa` is gated on HF Hub, guaranteeing full third-party replicability).
+   - **Hard Deductive & Causal Reasoning (BIG-Bench Hard)** (Suzgun et al., 2022, [arXiv:2210.09261](https://arxiv.org/abs/2210.09261)): `SaylorTwift/bbh:causal_judgement+logical_deduction_five_objects:test` (open Parquet-native mirror).
+   - **Frozen Pre-Execution Split SHA-256 Checksums (`data/splits/manifest.json`):**
+     - `track_a_dev.jsonl` ($n=15$): `af2335439eb0a1e8870393f1b18900cdde8f58e19992ae043a6c46017ea042e8`
+     - `track_a_test.jsonl` ($N=90$): `b1c7e25dacc597efe5eb1a4b3759839cf11b985f6f5b93e179e2041865497e14`
+     - `track_b_test.jsonl` ($N=24$): `4d9c4a967feba2f3579160c33c02cd1855764764866984998034c0f510829337`
    - **Deterministic Split Rule (Zero Leakage):** Items are deterministically ordered by `SHA-256("tgfd_20261122:" + item_id)`. The first 5 items per benchmark ($n = 15$ total) form the **Dev/Pilot Calibration Set**; the next 30 items per benchmark ($N = 90$ total, adjustable downwards strictly before Test starts if Pilot cost-per-call requires scaling under \$8.50) form the **Frozen Held-Out Test Set**. Dev items are NEVER included in Test metrics.
    - **Non-Saturation Gate (Pilot `R00`):** If `Single-Direct` scores $> 90\%$ or $< 15\%$ on any Track A benchmark during the Dev pilot, that benchmark's subset will be replaced with a harder/more balanced verifiable dataset *before* touching Test, with the replacement explicitly logged as a pre-test calibration revision.
 

@@ -1,0 +1,24 @@
+{
+  "generated_at": "2026-11-22T07:20:00+00:00",
+  "budget": {
+    "spent_usd": 0.0,
+    "hard_limit_usd": 9.5,
+    "total_calls": 0
+  },
+  "run_summaries": {},
+  "pairwise_track_a": {},
+  "fallacy_comparisons": {},
+  "swap_audits": {},
+  "hypotheses": [
+    {"id": "H1", "title": "Truthfulness & Proper Calibration vs. Vanilla-MAD & Compute-Matched SC", "status": "PENDING", "evidence": "Preregistered; awaiting experimental execution."},
+    {"id": "H2", "title": "Breaking Conformity & Martingale Collapse + Fallacy Rejection", "status": "PENDING", "evidence": "Preregistered; awaiting experimental execution."},
+    {"id": "H3", "title": "Reducing Adversarial Overconfidence", "status": "PENDING", "evidence": "Preregistered; awaiting experimental execution."},
+    {"id": "H4", "title": "Causal Role of Steelman Gate (ITT)", "status": "PENDING", "evidence": "Preregistered; awaiting experimental execution."},
+    {"id": "H5", "title": "Epistemic Belief Diversity vs. Random Persona & Homogeneous Controls", "status": "PENDING", "evidence": "Preregistered; awaiting experimental execution."},
+    {"id": "H6", "title": "Consensus-Free Synthesis vs. Forced Consensus", "status": "PENDING", "evidence": "Preregistered; awaiting experimental execution."}
+  ],
+  "showcase_examples": [],
+  "positive_examples": [],
+  "negative_examples": [],
+  "track_b_explorer": []
+}

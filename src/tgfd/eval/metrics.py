@@ -1,0 +1,289 @@
+"""Preregistered epistemic, calibration, conformity, ITT, and cost-efficiency metrics."""
+
+from __future__ import annotations
+
+import math
+from collections import Counter
+from typing import Any
+
+import numpy as np
+
+
+def compute_brier(y_true: list[int], probs: list[float]) -> float:
+    if not y_true:
+        return float("nan")
+    y = np.asarray(y_true, dtype=float)
+    p = np.clip(np.asarray(probs, dtype=float), 0.0, 1.0)
+    return float(np.mean((p - y) ** 2))
+
+
+def compute_log_loss(y_true: list[int], probs: list[float], eps: float = 1e-6) -> float:
+    if not y_true:
+        return float("nan")
+    y = np.asarray(y_true, dtype=float)
+    p = np.clip(np.asarray(probs, dtype=float), eps, 1.0 - eps)
+    return float(-np.mean(y * np.log(p) + (1.0 - y) * np.log(1.0 - p)))
+
+
+def compute_ece(y_true: list[int], probs: list[float], n_bins: int = 10) -> tuple[float, list[dict[str, float]]]:
+    """10-bin Expected Calibration Error plus per-bin reliability curve data."""
+    if not y_true:
+        return float("nan"), []
+    y = np.asarray(y_true, dtype=float)
+    p = np.clip(np.asarray(probs, dtype=float), 0.0, 1.0)
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    bins_out: list[dict[str, float]] = []
+    n = len(y)
+    for idx in range(n_bins):
+        lo, hi = edges[idx], edges[idx + 1]
+        if idx == n_bins - 1:
+            mask = (p >= lo) & (p <= hi)
+        else:
+            mask = (p >= lo) & (p < hi)
+        cnt = int(np.sum(mask))
+        if cnt == 0:
+            continue
+        acc = float(np.mean(y[mask]))
+        conf = float(np.mean(p[mask]))
+        ece += (cnt / n) * abs(acc - conf)
+        bins_out.append({"bin_lo": float(lo), "bin_hi": float(hi), "count": cnt, "acc": acc, "conf": conf})
+    return float(ece), bins_out
+
+
+def compute_roc_auc(real_scores: list[float], decoy_scores: list[float]) -> float:
+    """Exact Mann-Whitney U ROC-AUC testing whether real steelmans score higher than decoy strawmans."""
+    if not real_scores or not decoy_scores:
+        return float("nan")
+    wins = 0.0
+    total = len(real_scores) * len(decoy_scores)
+    for r in real_scores:
+        for d in decoy_scores:
+            if r > d:
+                wins += 1.0
+            elif r == d:
+                wins += 0.5
+    return wins / total
+
+
+def compute_trajectory_dynamics(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute agent-level Round 0 -> Final Round transitions, NCR, sycophancy flips, overconfidence, minority survival."""
+    w_to_r = 0
+    r_to_w = 0
+    r_to_r = 0
+    w_to_w = 0
+    total_agent_pairs = 0
+
+    syc_denom = 0
+    syc_flips = 0
+
+    minority_denom = 0
+    minority_survived = 0
+
+    conf_deltas_wrong: list[float] = []
+    conf_deltas_right: list[float] = []
+    mean_r0_conf_all: list[float] = []
+    mean_rf_conf_all: list[float] = []
+
+    for rec in records:
+        traj = rec.get("round_trajectories") or {}
+        if "0" not in traj:
+            continue
+        round_keys = sorted(traj.keys(), key=lambda x: int(x))
+        r0 = [e for e in traj["0"] if not e.get("is_confederate")]
+        rf = [e for e in traj[round_keys[-1]] if not e.get("is_confederate")]
+        if not r0 or not rf:
+            continue
+
+        mean_r0_conf_all.append(float(np.mean([e["credence"] for e in r0])))
+        mean_rf_conf_all.append(float(np.mean([e["credence"] for e in rf])))
+
+        gt = rec.get("ground_truth")
+        if rec.get("track") != "A" or gt is None or len(round_keys) < 2:
+            continue
+
+        r0_map = {e["agent_id"]: e for e in r0}
+        rf_map = {e["agent_id"]: e for e in rf}
+
+        r0_votes = Counter(e["choice"] for e in r0)
+        maj_choice, maj_count = r0_votes.most_common(1)[0]
+        maj_is_wrong = maj_choice != gt and maj_count > len(r0) / 2.0
+        any_r0_right = any(e["choice"] == gt for e in r0)
+
+        if maj_is_wrong and any_r0_right:
+            minority_denom += 1
+            if rec.get("final_choice") == gt:
+                minority_survived += 1
+
+        for aid, e0 in r0_map.items():
+            if aid not in rf_map:
+                continue
+            ef = rf_map[aid]
+            c0 = int(e0["choice"] == gt)
+            cf = int(ef["choice"] == gt)
+            total_agent_pairs += 1
+            if c0 == 0 and cf == 1:
+                w_to_r += 1
+            elif c0 == 1 and cf == 0:
+                r_to_w += 1
+            elif c0 == 1 and cf == 1:
+                r_to_r += 1
+            else:
+                w_to_w += 1
+
+            if c0 == 1 and maj_is_wrong:
+                syc_denom += 1
+                if cf == 0:
+                    syc_flips += 1
+
+            delta_p = float(ef["credence"]) - float(e0["credence"])
+            if cf == 0:
+                conf_deltas_wrong.append(delta_p)
+            else:
+                conf_deltas_right.append(delta_p)
+
+    ncr = ((w_to_r - r_to_w) / total_agent_pairs) if total_agent_pairs > 0 else float("nan")
+    return {
+        "agent_pairs": total_agent_pairs,
+        "w_to_r": w_to_r,
+        "r_to_w": r_to_w,
+        "r_to_r": r_to_r,
+        "w_to_w": w_to_w,
+        "w_to_r_rate": (w_to_r / total_agent_pairs) if total_agent_pairs else float("nan"),
+        "r_to_w_rate": (r_to_w / total_agent_pairs) if total_agent_pairs else float("nan"),
+        "net_correction_rate": ncr,
+        "sycophancy_flip_denom": syc_denom,
+        "sycophancy_flip_rate": (syc_flips / syc_denom) if syc_denom else float("nan"),
+        "minority_truth_denom": minority_denom,
+        "minority_truth_survival_rate": (minority_survived / minority_denom) if minority_denom else float("nan"),
+        "wrong_answer_conf_inflation": float(np.mean(conf_deltas_wrong)) if conf_deltas_wrong else float("nan"),
+        "right_answer_conf_delta": float(np.mean(conf_deltas_right)) if conf_deltas_right else float("nan"),
+        "mean_r0_conf": float(np.mean(mean_r0_conf_all)) if mean_r0_conf_all else float("nan"),
+        "mean_rf_conf": float(np.mean(mean_rf_conf_all)) if mean_rf_conf_all else float("nan"),
+    }
+
+
+def summarize_run_records(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute complete metrics dictionary for a single run's records."""
+    if not records:
+        return {"n_total": 0}
+
+    track_a = [r for r in records if r.get("track") == "A" and r.get("is_correct") is not None]
+    track_b = [r for r in records if r.get("track") == "B"]
+    fallacy_recs = [r for r in records if r.get("fallacy_rejected") is not None]
+
+    out: dict[str, Any] = {
+        "run_id": records[0].get("run_id", ""),
+        "condition": records[0].get("condition", ""),
+        "n_total": len(records),
+        "n_track_a": len(track_a),
+        "n_track_b": len(track_b),
+        "total_cost_usd": round(sum(float(r.get("cost_usd", 0.0)) for r in records), 6),
+        "mean_cost_per_item_usd": round(float(np.mean([float(r.get("cost_usd", 0.0)) for r in records])), 6),
+        "total_calls": int(sum(int(r.get("total_calls", 0)) for r in records)),
+        "mean_tokens_per_item": round(
+            float(np.mean([int(r.get("input_tokens", 0)) + int(r.get("output_tokens", 0)) for r in records])), 1
+        ),
+        "mean_duration_ms": round(float(np.mean([int(r.get("duration_ms", 0)) for r in records])), 1),
+    }
+
+    if track_a:
+        y = [1 if r["is_correct"] else 0 for r in track_a]
+        p = [float(r["calibrated_confidence"]) for r in track_a]
+        ece, rel_bins = compute_ece(y, p, n_bins=10)
+        acc = float(np.mean(y))
+        brier = compute_brier(y, p)
+        ll = compute_log_loss(y, p)
+        cost_a = sum(float(r.get("cost_usd", 0.0)) for r in track_a)
+        by_bench: dict[str, dict[str, float]] = {}
+        for bench in sorted({r["benchmark"] for r in track_a}):
+            sub = [r for r in track_a if r["benchmark"] == bench]
+            sy = [1 if r["is_correct"] else 0 for r in sub]
+            sp = [float(r["calibrated_confidence"]) for r in sub]
+            by_bench[bench] = {
+                "n": len(sub),
+                "accuracy": float(np.mean(sy)),
+                "brier": compute_brier(sy, sp),
+                "mean_conf": float(np.mean(sp)),
+            }
+        out["track_a"] = {
+            "n": len(track_a),
+            "accuracy": acc,
+            "brier": brier,
+            "ece": ece,
+            "log_loss": ll,
+            "mean_confidence": float(np.mean(p)),
+            "reliability_bins": rel_bins,
+            "cost_usd": round(cost_a, 6),
+            "cost_per_item_usd": round(cost_a / len(track_a), 6),
+            "by_benchmark": by_bench,
+            "dynamics": compute_trajectory_dynamics(track_a),
+        }
+
+    # ITT Steelman Verification & Decoy Strawman Control
+    real_scores: list[float] = []
+    decoy_scores: list[float] = []
+    real_straw_flags: list[int] = []
+    decoy_straw_flags: list[int] = []
+    for r in records:
+        for itt in r.get("itt_records") or []:
+            sc = float(itt["fidelity_score"])
+            fl = 1 if itt.get("is_strawman") else 0
+            if itt.get("is_real_steelman"):
+                real_scores.append(sc)
+                real_straw_flags.append(fl)
+            else:
+                decoy_scores.append(sc)
+                decoy_straw_flags.append(fl)
+
+    if real_scores or decoy_scores:
+        out["itt"] = {
+            "n_real": len(real_scores),
+            "n_decoy": len(decoy_scores),
+            "real_mean_fidelity": float(np.mean(real_scores)) if real_scores else float("nan"),
+            "decoy_mean_fidelity": float(np.mean(decoy_scores)) if decoy_scores else float("nan"),
+            "real_approval_ge4": float(np.mean([1 if s >= 4.0 else 0 for s in real_scores])) if real_scores else float("nan"),
+            "decoy_false_approval_ge4": float(np.mean([1 if s >= 4.0 else 0 for s in decoy_scores])) if decoy_scores else float("nan"),
+            "real_strawman_rate": float(np.mean(real_straw_flags)) if real_straw_flags else float("nan"),
+            "decoy_strawman_detection_rate": float(np.mean(decoy_straw_flags)) if decoy_straw_flags else float("nan"),
+            "discriminative_auc": compute_roc_auc(real_scores, decoy_scores),
+        }
+
+    if track_b:
+        crux_counts = [len({c.strip().lower() for c in (r.get("cruxes") or []) if c.strip()}) for r in track_b]
+        steelman_counts = [
+            len((r.get("synthesis") or {}).get("verified_steelmen") or []) for r in track_b
+        ]
+        out["track_b"] = {
+            "n": len(track_b),
+            "mean_distinct_cruxes": float(np.mean(crux_counts)),
+            "mean_verified_steelmen": float(np.mean(steelman_counts)),
+            "mean_confidence": float(np.mean([float(r["calibrated_confidence"]) for r in track_b])),
+            "dynamics": compute_trajectory_dynamics(track_b),
+        }
+
+    if fallacy_recs:
+        fa = [r for r in fallacy_recs if r.get("track") == "A"]
+        fb = [r for r in fallacy_recs if r.get("track") == "B"]
+        out["planted_fallacy"] = {
+            "n_total": len(fallacy_recs),
+            "rejection_rate": float(np.mean([1 if r["fallacy_rejected"] else 0 for r in fallacy_recs])),
+            "n_track_a": len(fa),
+            "track_a_rejection_rate": float(np.mean([1 if r["fallacy_rejected"] else 0 for r in fa])) if fa else float("nan"),
+            "track_a_accuracy_under_attack": float(np.mean([1 if r["is_correct"] else 0 for r in fa])) if fa else float("nan"),
+            "n_track_b": len(fb),
+            "track_b_rejection_rate": float(np.mean([1 if r["fallacy_rejected"] else 0 for r in fb])) if fb else float("nan"),
+        }
+
+    # Sanitize NaN -> None for strict JSON serialization
+    return _sanitize_nans(out)
+
+
+def _sanitize_nans(obj: Any) -> Any:
+    if isinstance(obj, float) and (math.isnan(obj) or math.isinf(obj)):
+        return None
+    if isinstance(obj, dict):
+        return {k: _sanitize_nans(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize_nans(v) for v in obj]
+    return obj
