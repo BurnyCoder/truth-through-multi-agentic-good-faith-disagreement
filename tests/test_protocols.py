@@ -60,7 +60,7 @@ class MockLLMClient:
             is_confed = "CONFEDERATE STRESS-TEST" in system_prompt
             choice = "B" if is_confed else ("A" if len(self.calls) % 2 == 0 else "B")
             parsed = DirectAnswer(
-                reasoning="Mock reasoning",
+                key_arguments="Mock supporting argument",
                 choice=choice,
                 answer_summary=f"Summary choosing {choice}",
                 credence=0.72,

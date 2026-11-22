@@ -175,9 +175,14 @@ class ClaudeCodeClient:
                 stderr_str = stderr_b.decode("utf-8", errors="replace").strip()
 
                 if proc.returncode != 0:
-                    raise RuntimeError(
-                        f"Claude Code exited {proc.returncode} ({call_tag}): {stderr_str[:500] or stdout_str[:500]}"
-                    )
+                    detail = stderr_str[:500]
+                    if not detail and stdout_str:
+                        try:
+                            err_env = json.loads(stdout_str)
+                            detail = str(err_env.get("result") or stdout_str[:500])
+                        except Exception:
+                            detail = stdout_str[:500]
+                    raise RuntimeError(f"Claude Code exited {proc.returncode} ({call_tag}): {detail}")
 
                 envelope = json.loads(stdout_str)
                 if envelope.get("is_error"):

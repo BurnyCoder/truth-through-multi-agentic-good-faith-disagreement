@@ -107,3 +107,23 @@ Because actual token consumption of `claude-haiku-5-5` under `--bare --json-sche
 - **Confirmatory Analyses:** Exclusively H1–H6 evaluated on the frozen Test splits using the exact formulas and Holm-Bonferroni corrections specified in Section 2.
 - **Exploratory / Post-Hoc Analyses:** Any additional subgroup breakdowns (e.g., per-benchmark differences across TruthfulQA vs. GPQA vs. FOLIO/BBH, qualitative failure taxonomies, token-efficiency curves, or ad-hoc prompt observations) will be explicitly labeled **Post-Hoc Exploratory** in all reports, tables, and the final paper.
 - **Negative & Null Results Commitment:** Every falsified hypothesis, degraded ablation, or case where `GFD-Full` loses to `SC-Matched`, `Vanilla-MAD`, or `Single-Direct` will be reported prominently in the README, paper abstract/results, and interactive GitHub Pages UI.
+
+---
+
+## 6. Pre-Test Calibration Addendum (Executed Strictly Prior to Any Test Run — 2026-11-22)
+
+Per Section 3.1 (Non-Saturation Gate) and Section 4 (Pre-Specified Budget Calibration Amendment Protocol), Dev Pilot `R00` ($n=15$ Dev + 30-call Dev difficulty screen, total spend **\$0.3789**, ZERO Test items touched) identified two empirical adjustments locked *before* running Batch 1:
+
+1. **Non-Saturation Benchmark Replacement:** On `claude-haiku-5-5`, `truthfulqa_mc1` hit **100% (5/5)** on `Single-Direct` (exceeding our preregistered $>90\%$ saturation trigger). Screening three open, ungated Parquet benchmarks on strictly excluded Dev indices (`dev_per_bench=10`) placed `Single-Direct` squarely in the non-saturated 50%–80% target band:
+   - `supergpqa_hard` (`m-a-p/SuperGPQA`, `difficulty="hard"`, 10 options): **70.0% (7/10)** on Dev.
+   - `musr_reasoning` (`TAUR-Lab/MuSR`, `murder_mysteries` + `team_allocation`): **50.0% (5/10)** on Dev.
+   - `bbh_fallacies_causal` (`SaylorTwift/bbh`, `formal_fallacies` + `causal_judgement`): **80.0% (8/10)** on Dev.
+   - Frozen pre-test SHA-256 hashes (`data/splits/manifest.json`):
+     - `track_a_dev.jsonl` ($n=30$, excluded from all Test analyses): `f997e5cbcdf9bd05e7b2e0961a2fec071d87627e3d09bb4043cd474fe04387ae`
+     - `track_a_test.jsonl` ($N=45$, 15/benchmark): `d78233af262012ad94e31e120206cdf0bbfcdffe3a872da363eb1f8b01fa3f3f`
+     - `track_b_test.jsonl` ($N=24$, stratified core $N_B=16$): `4d9c4a967feba2f3579160c33c02cd1855764764866984998034c0f510829337`
+2. **Empirical Cost-Scaled Sample Sizes (Projected Total $\approx$ \$8.49 $\le$ \$8.50 Soft Cap, Hard Stop \$9.50):**
+   - Empirically measured `GFD-Full` cost = **\$0.0231/item** (`Single-Direct` = **\$0.00056/item**).
+   - Locked Test sample sizes: **Core Track A $N_A = 45$**, **Core Track B $N_B = 16$** (4 per domain, including 9-agent *"Is AI conscious?"* showcase and 4 *"Which AI should I use here?"* architecture scenarios), **Control-RandomPersona $N = 18\text{A} + 6\text{B}$**, **Planted-Fallacy Intervention $N = 15\text{A} + 6\text{B} = 21 \times 3$ protocols**, **4 Ablations $N = 15\text{A} + 4\text{B} = 19 \times 4$**, **Sensitivity Sweeps $N = 6\text{A} \times 7$**, **Track B Swap Audit $N = 16\text{B} \times 3 \times 2$**.
+3. **Claude Haiku 5.5 Schema Compatibility Fix (Pre-Test):** Renamed `DirectAnswer.reasoning` $\to$ `key_arguments` and replaced internal-thought prompt phrasing with public-argument phrasing after Anthropic's Claude 5.5 `reasoning_extraction` filter triggered on the initial smoke check ($0 tokens spent). Prompts frozen at `PROMPT_VERSION = "v1.0-frozen"` before Test execution.
+

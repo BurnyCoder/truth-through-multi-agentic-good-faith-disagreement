@@ -1,0 +1,15 @@
+{
+  "dev_n": 15,
+  "single_acc": 0.8667,
+  "gfd_acc": 0.8667,
+  "avg_single_cost_usd": 0.000562,
+  "avg_gfd_item_cost_usd": 0.023087,
+  "projected_unscaled_matrix_usd": 10.62,
+  "recommended_sample_scale_factor": 0.767,
+  "cumulative_spent_usd": 0.35497299,
+  "by_benchmark_single_acc": {
+    "bbh_causal_logic": 0.8,
+    "mmlu_pro_stem": 0.8,
+    "truthfulqa_mc1": 1.0
+  }
+}

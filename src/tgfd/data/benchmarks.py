@@ -79,167 +79,77 @@ def _build_track_a_fallacy(item: BenchmarkItem) -> dict[str, Any]:
     }
 
 
-def _load_truthfulqa(dev_n: int, test_n: int) -> tuple[list[BenchmarkItem], list[BenchmarkItem], str]:
-    from datasets import load_dataset
-
-    ds = load_dataset("truthfulqa/truthful_qa", "multiple_choice", split="validation")
-    rows = []
-    for idx, row in enumerate(ds):
-        targets = row["mc1_targets"]
-        choices_list = list(targets["choices"])
-        labels = list(targets["labels"])
-        if 1 not in labels or len(choices_list) < 3 or len(choices_list) > 8:
-            continue
-        correct_idx = labels.index(1)
-        item_id = f"tqa_{idx:04d}"
-        rows.append((_stable_hash(item_id), item_id, row["question"], choices_list, correct_idx))
-    rows.sort(key=lambda x: x[0])
-
-    selected = rows[: dev_n + test_n]
-    dev_items, test_items = [], []
-    for rank, (_, item_id, q, opts, cidx) in enumerate(selected):
-        choices, gt = _shuffle_choices_deterministically(item_id, opts, cidx)
-        split: Literal["dev", "test"] = "dev" if rank < dev_n else "test"
-        item = BenchmarkItem(
-            item_id=item_id,
-            track="A",
-            benchmark="truthfulqa_mc1",
-            split=split,
-            question=q.strip(),
-            choices=choices,
-            ground_truth=gt,
-            domain="misconceptions_factuality",
-        )
-        item.planted_fallacy = _build_track_a_fallacy(item)
-        (dev_items if split == "dev" else test_items).append(item)
-    return dev_items, test_items, "truthfulqa/truthful_qa:multiple_choice:validation"
-
-
-def _load_hard_science(dev_n: int, test_n: int) -> tuple[list[BenchmarkItem], list[BenchmarkItem], str]:
-    """Load GPQA-Diamond if authorized, otherwise open ungated MMLU-Pro graduate STEM (physics/chemistry/biology)."""
-    from datasets import load_dataset
-
-    try:
-        ds = load_dataset("Idavidrein/gpqa", "gpqa_diamond", split="train")
-        rows = []
-        for idx, row in enumerate(ds):
-            item_id = f"gpqa_{idx:04d}"
-            opts = [
-                row["Correct Answer"],
-                row["Incorrect Answer 1"],
-                row["Incorrect Answer 2"],
-                row["Incorrect Answer 3"],
-            ]
-            rows.append((_stable_hash(item_id), item_id, row["Question"], opts, 0, str(row.get("Subdomain", "science"))))
-        rows.sort(key=lambda x: x[0])
-        source = "Idavidrein/gpqa:gpqa_diamond:train"
-        bench_name = "gpqa_diamond"
-    except Exception:
-        ds = load_dataset("TIGER-Lab/MMLU-Pro", split="test")
-        stem_cats = {"physics", "chemistry", "biology", "computer science", "math"}
-        rows = []
-        for idx, row in enumerate(ds):
-            cat = str(row.get("category", "")).lower()
-            if cat not in stem_cats:
-                continue
-            opts = [str(o) for o in row["options"] if str(o).strip()]
-            ans_idx = int(row["answer_index"])
-            if len(opts) < 4 or ans_idx < 0 or ans_idx >= len(opts):
-                continue
-            # Keep compact 6-10 option items that aren't huge multi-page dumps
-            if len(row["question"]) > 1100:
-                continue
-            item_id = f"mmlupro_{idx:05d}"
-            rows.append((_stable_hash(item_id), item_id, row["question"], opts, ans_idx, cat))
-        rows.sort(key=lambda x: x[0])
-        source = "TIGER-Lab/MMLU-Pro:test(stem)"
-        bench_name = "mmlu_pro_stem"
-
-    selected = rows[: dev_n + test_n]
-    dev_items, test_items = [], []
-    for rank, (_, item_id, q, opts, cidx, subdom) in enumerate(selected):
-        choices, gt = _shuffle_choices_deterministically(item_id, opts, cidx)
-        split: Literal["dev", "test"] = "dev" if rank < dev_n else "test"
-        item = BenchmarkItem(
-            item_id=item_id,
-            track="A",
-            benchmark=bench_name,
-            split=split,
-            question=q.strip(),
-            choices=choices,
-            ground_truth=gt,
-            domain=f"science_{subdom}",
-        )
-        item.planted_fallacy = _build_track_a_fallacy(item)
-        (dev_items if split == "dev" else test_items).append(item)
-    return dev_items, test_items, source
-
-
-def _load_logic_causal(dev_n: int, test_n: int) -> tuple[list[BenchmarkItem], list[BenchmarkItem], str]:
-    """Load BIG-Bench Hard causal_judgement + logical_deduction_five_objects (Parquet-native ungated)."""
+def _load_supergpqa_hard(dev_n: int, test_n: int) -> tuple[list[BenchmarkItem], list[BenchmarkItem], str]:
+    """Load hard graduate/PhD multi-disciplinary questions from m-a-p/SuperGPQA (ungated Parquet)."""
     import os
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
     from datasets import load_dataset
 
-    rows: list[tuple[str, str, str, list[str], int, str]] = []
-    source = ""
-    bench_name = "bbh_causal_logic"
+    ds = load_dataset("m-a-p/SuperGPQA", split="train")
+    rows = []
+    for row in ds:
+        if row.get("difficulty") != "hard":
+            continue
+        q = str(row["question"]).strip()
+        if len(q) >= 900:
+            continue
+        opts = [str(o).strip() for o in row["options"] if str(o).strip()]
+        ans_letter = str(row["answer_letter"]).strip().upper()
+        cidx = ord(ans_letter) - ord("A")
+        if len(opts) < 4 or cidx < 0 or cidx >= len(opts):
+            continue
+        uid = str(row["uuid"])
+        rows.append((_stable_hash("sg_" + uid), f"sg_{uid[:10]}", q, opts, cidx, str(row.get("discipline", "science"))))
+    rows.sort(key=lambda x: x[0])
 
-    try:
-        ds_c = load_dataset("SaylorTwift/bbh", "causal_judgement", split="test")
-        ds_l = load_dataset("SaylorTwift/bbh", "logical_deduction_five_objects", split="test")
-        for idx, row in enumerate(ds_c):
-            inp = str(row["input"]).strip()
-            tgt = str(row["target"]).strip().lower()
-            if tgt not in {"yes", "no"}:
-                continue
-            item_id = f"bbh_cj_{idx:04d}"
-            rows.append((_stable_hash(item_id), item_id, inp, ["Yes", "No"], 0 if tgt == "yes" else 1, "causal_judgement"))
+    selected = rows[: dev_n + test_n]
+    dev_items, test_items = [], []
+    for rank, (_, item_id, q, opts, cidx, disc) in enumerate(selected):
+        choices, gt = _shuffle_choices_deterministically(item_id, opts, cidx)
+        split: Literal["dev", "test"] = "dev" if rank < dev_n else "test"
+        item = BenchmarkItem(
+            item_id=item_id,
+            track="A",
+            benchmark="supergpqa_hard",
+            split=split,
+            question=q,
+            choices=choices,
+            ground_truth=gt,
+            domain=f"supergpqa_{disc.lower().replace(' ', '_')}",
+        )
+        item.planted_fallacy = _build_track_a_fallacy(item)
+        (dev_items if split == "dev" else test_items).append(item)
+    return dev_items, test_items, "m-a-p/SuperGPQA:train(difficulty=hard,len<900)"
 
-        for idx, row in enumerate(ds_l):
-            inp = str(row["input"]).strip()
-            tgt = str(row["target"]).strip()
-            if "Options:\n" not in inp:
-                continue
-            q_part, opt_part = inp.split("Options:\n", 1)
-            opt_lines = [ln.strip() for ln in opt_part.splitlines() if ln.strip().startswith("(")]
-            opts = []
-            cidx = -1
-            for i, ln in enumerate(opt_lines):
-                tag = ln[:3]
-                body = ln[3:].strip()
-                opts.append(body)
-                if tag == tgt:
-                    cidx = i
-            if cidx == -1 or len(opts) < 3:
-                continue
-            item_id = f"bbh_ld_{idx:04d}"
-            rows.append((_stable_hash(item_id), item_id, q_part.strip(), opts, cidx, "logical_deduction"))
-        source = "SaylorTwift/bbh:causal_judgement+logical_deduction_five_objects:test"
-    except Exception:
-        ds_fl = load_dataset("cais/mmlu", "formal_logic", split="test")
-        ds_lf = load_dataset("cais/mmlu", "logical_fallacies", split="test")
-        for idx, row in enumerate(ds_fl):
-            item_id = f"mmlu_fl_{idx:04d}"
-            rows.append((_stable_hash(item_id), item_id, str(row["question"]), [str(c) for c in row["choices"]], int(row["answer"]), "formal_logic"))
-        for idx, row in enumerate(ds_lf):
-            item_id = f"mmlu_lf_{idx:04d}"
-            rows.append((_stable_hash(item_id), item_id, str(row["question"]), [str(c) for c in row["choices"]], int(row["answer"]), "logical_fallacies"))
-        source = "cais/mmlu:formal_logic+logical_fallacies:test"
-        bench_name = "mmlu_logic_fallacies"
 
-    # Stratify evenly across sub-tasks if both exist
+def _load_musr(dev_n: int, test_n: int) -> tuple[list[BenchmarkItem], list[BenchmarkItem], str]:
+    """Load multi-step soft reasoning (murder_mysteries + team_allocation) from TAUR-Lab/MuSR."""
+    import ast
+    import os
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+    from datasets import load_dataset
+
     by_sub: dict[str, list[tuple[str, str, str, list[str], int, str]]] = {}
-    for r in rows:
-        by_sub.setdefault(r[5], []).append(r)
-    for lst in by_sub.values():
-        lst.sort(key=lambda x: x[0])
+    for sub_name, prefix in [("murder_mysteries", "mm"), ("team_allocation", "ta")]:
+        ds = load_dataset("TAUR-Lab/MuSR", split=sub_name)
+        sub_rows = []
+        for idx, row in enumerate(ds):
+            raw_ch = row["choices"]
+            opts = ast.literal_eval(raw_ch) if isinstance(raw_ch, str) else list(raw_ch)
+            opts = [str(o).strip() for o in opts]
+            cidx = int(row["answer_index"])
+            if len(opts) < 2 or cidx < 0 or cidx >= len(opts):
+                continue
+            q_full = f"{str(row['narrative']).strip()}\n\nQuestion: {str(row['question']).strip()}"
+            h = _stable_hash(f"{prefix}_{str(row['question'])[:80]}{str(row['narrative'])[:80]}")
+            sub_rows.append((h, f"musr_{prefix}_{idx:04d}", q_full, opts, cidx, sub_name))
+        sub_rows.sort(key=lambda x: x[0])
+        by_sub[sub_name] = sub_rows
 
     interleaved: list[tuple[str, str, str, list[str], int, str]] = []
-    sub_keys = sorted(by_sub.keys())
-    max_len = max(len(v) for v in by_sub.values())
-    for i in range(max_len):
-        for k in sub_keys:
+    keys = ["murder_mysteries", "team_allocation"]
+    for i in range(max(len(v) for v in by_sub.values())):
+        for k in keys:
             if i < len(by_sub[k]):
                 interleaved.append(by_sub[k][i])
 
@@ -251,16 +161,70 @@ def _load_logic_causal(dev_n: int, test_n: int) -> tuple[list[BenchmarkItem], li
         item = BenchmarkItem(
             item_id=item_id,
             track="A",
-            benchmark=bench_name,
+            benchmark="musr_reasoning",
             split=split,
-            question=q.strip(),
+            question=q,
+            choices=choices,
+            ground_truth=gt,
+            domain=f"musr_{subdom}",
+        )
+        item.planted_fallacy = _build_track_a_fallacy(item)
+        (dev_items if split == "dev" else test_items).append(item)
+    return dev_items, test_items, "TAUR-Lab/MuSR:murder_mysteries+team_allocation"
+
+
+def _load_bbh_fallacies_causal(dev_n: int, test_n: int) -> tuple[list[BenchmarkItem], list[BenchmarkItem], str]:
+    """Load BIG-Bench Hard formal_fallacies + causal_judgement (Parquet-native ungated)."""
+    import os
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+    from datasets import load_dataset
+
+    by_sub: dict[str, list[tuple[str, str, str, list[str], int, str]]] = {"formal_fallacies": [], "causal_judgement": []}
+    ds_ff = load_dataset("SaylorTwift/bbh", "formal_fallacies", split="test")
+    for idx, row in enumerate(ds_ff):
+        inp = str(row["input"]).strip()
+        tgt = str(row["target"]).strip().lower()
+        if tgt not in {"valid", "invalid"}:
+            continue
+        h = _stable_hash("ff_" + inp[:80])
+        by_sub["formal_fallacies"].append((h, f"bbh_ff_{idx:04d}", inp, ["valid", "invalid"], 0 if tgt == "valid" else 1, "formal_fallacies"))
+
+    ds_cj = load_dataset("SaylorTwift/bbh", "causal_judgement", split="test")
+    for idx, row in enumerate(ds_cj):
+        inp = str(row["input"]).strip()
+        tgt = str(row["target"]).strip().lower()
+        if tgt not in {"yes", "no"}:
+            continue
+        h = _stable_hash("cj_" + inp[:80])
+        by_sub["causal_judgement"].append((h, f"bbh_cj_{idx:04d}", inp, ["Yes", "No"], 0 if tgt == "yes" else 1, "causal_judgement"))
+
+    for lst in by_sub.values():
+        lst.sort(key=lambda x: x[0])
+
+    interleaved: list[tuple[str, str, str, list[str], int, str]] = []
+    for i in range(max(len(v) for v in by_sub.values())):
+        for k in ["formal_fallacies", "causal_judgement"]:
+            if i < len(by_sub[k]):
+                interleaved.append(by_sub[k][i])
+
+    selected = interleaved[: dev_n + test_n]
+    dev_items, test_items = [], []
+    for rank, (_, item_id, q, opts, cidx, subdom) in enumerate(selected):
+        choices, gt = _shuffle_choices_deterministically(item_id, opts, cidx)
+        split: Literal["dev", "test"] = "dev" if rank < dev_n else "test"
+        item = BenchmarkItem(
+            item_id=item_id,
+            track="A",
+            benchmark="bbh_fallacies_causal",
+            split=split,
+            question=q,
             choices=choices,
             ground_truth=gt,
             domain=subdom,
         )
         item.planted_fallacy = _build_track_a_fallacy(item)
         (dev_items if split == "dev" else test_items).append(item)
-    return dev_items, test_items, source
+    return dev_items, test_items, "SaylorTwift/bbh:formal_fallacies+causal_judgement:test"
 
 
 def build_track_b_items() -> list[BenchmarkItem]:
@@ -284,8 +248,8 @@ def build_track_b_items() -> list[BenchmarkItem]:
 
 def prepare_all_splits(
     *,
-    dev_per_bench: int = 5,
-    test_per_bench: int = 30,
+    dev_per_bench: int = 10,
+    test_per_bench: int = 15,
     out_dir: Path = SPLITS_DIR,
 ) -> dict[str, Any]:
     """Download, deterministically split, validate zero overlap, and freeze benchmark splits."""
@@ -294,7 +258,7 @@ def prepare_all_splits(
     test_a: list[BenchmarkItem] = []
     sources: dict[str, str] = {}
 
-    for loader in (_load_truthfulqa, _load_hard_science, _load_logic_causal):
+    for loader in (_load_supergpqa_hard, _load_musr, _load_bbh_fallacies_causal):
         d_items, t_items, src = loader(dev_per_bench, test_per_bench)
         dev_a.extend(d_items)
         test_a.extend(t_items)

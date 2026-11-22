@@ -68,6 +68,12 @@ def load_api_env(env_path: Path | None = None) -> dict[str, str]:
             "Configure .env locally (never commit it) before running live API experiments."
         )
     env["ANTHROPIC_API_KEY"] = api_key
+    ws_id = env.get("ANTHROPIC_WORKSPACE_ID", "").strip()
+    if ws_id:
+        existing_hdrs = env.get("ANTHROPIC_CUSTOM_HEADERS", "").strip()
+        if "anthropic-workspace-id" not in existing_hdrs.lower():
+            hdr_line = f"anthropic-workspace-id: {ws_id}"
+            env["ANTHROPIC_CUSTOM_HEADERS"] = f"{existing_hdrs}\n{hdr_line}".strip() if existing_hdrs else hdr_line
     return env
 
 

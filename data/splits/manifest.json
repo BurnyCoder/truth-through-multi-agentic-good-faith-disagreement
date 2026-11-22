@@ -1,20 +1,20 @@
 {
   "seed": "tgfd_20261122",
-  "dev_per_bench": 5,
-  "test_per_bench": 30,
+  "dev_per_bench": 10,
+  "test_per_bench": 15,
   "counts": {
-    "track_a_dev": 15,
-    "track_a_test": 90,
+    "track_a_dev": 30,
+    "track_a_test": 45,
     "track_b_test": 24
   },
   "sources": {
-    "truthfulqa_mc1": "truthfulqa/truthful_qa:multiple_choice:validation",
-    "mmlu_pro_stem": "TIGER-Lab/MMLU-Pro:test(stem)",
-    "bbh_causal_logic": "SaylorTwift/bbh:causal_judgement+logical_deduction_five_objects:test"
+    "supergpqa_hard": "m-a-p/SuperGPQA:train(difficulty=hard,len<900)",
+    "musr_reasoning": "TAUR-Lab/MuSR:murder_mysteries+team_allocation",
+    "bbh_fallacies_causal": "SaylorTwift/bbh:formal_fallacies+causal_judgement:test"
   },
   "sha256": {
-    "track_a_dev.jsonl": "af2335439eb0a1e8870393f1b18900cdde8f58e19992ae043a6c46017ea042e8",
-    "track_a_test.jsonl": "b1c7e25dacc597efe5eb1a4b3759839cf11b985f6f5b93e179e2041865497e14",
+    "track_a_dev.jsonl": "f997e5cbcdf9bd05e7b2e0961a2fec071d87627e3d09bb4043cd474fe04387ae",
+    "track_a_test.jsonl": "d78233af262012ad94e31e120206cdf0bbfcdffe3a872da363eb1f8b01fa3f3f",
     "track_b_test.jsonl": "4d9c4a967feba2f3579160c33c02cd1855764764866984998034c0f510829337"
   }
 }

@@ -53,7 +53,7 @@ async def test_mocked_subprocess_parses_structured_output_and_cost(tmp_path: Pat
         "session_id": "sess-123",
         "usage": {"input_tokens": 800, "output_tokens": 200},
         "structured_output": {
-            "reasoning": "2+2=4",
+            "key_arguments": "2+2=4",
             "choice": "B",
             "answer_summary": "The answer is 4.",
             "credence": 0.99,

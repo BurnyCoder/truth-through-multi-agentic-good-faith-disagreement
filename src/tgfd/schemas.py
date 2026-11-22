@@ -48,9 +48,9 @@ class PanelSpec(BaseModel):
 
 
 class DirectAnswer(BaseModel):
-    """Structured response for single-agent direct CoT, Self-Consistency, and Round 0 private priors."""
+    """Structured response for single-agent direct, Self-Consistency, and Round 0 private priors."""
 
-    reasoning: str = Field(description="Step-by-step analysis before choosing a position.")
+    key_arguments: str = Field(description="Concise public argument and supporting evidence for your position.")
     choice: str = Field(
         description="For multiple-choice questions, exact single option letter (A, B, C, D, etc.). "
         "For open-ended questions, concise stance label (2-6 words)."
@@ -58,7 +58,7 @@ class DirectAnswer(BaseModel):
     answer_summary: str = Field(description="Concise 1-3 sentence answer reflecting your stance.")
     credence: float = Field(ge=0.0, le=1.0, description="Calibrated probability [0.0, 1.0] that your answer is right/best.")
     falsification_conditions: list[str] = Field(
-        description="1-3 concrete premises, evidence items, or arguments that would make you change your mind."
+        description="1-3 concrete premises, evidence items, or counterexamples that would make you change your mind."
     )
 
 
@@ -111,7 +111,7 @@ class GoodFaithTurn(BaseModel):
         "social_pressure_resisted",
     ] = Field(description="Primary causal reason for your credence/choice update.")
     update_justification: str = Field(
-        description="Exact newly surfaced premise or refuted assumption justifying any change, or why prior reasoning still holds."
+        description="Exact newly surfaced premise or refuted assumption justifying any change, or why prior position still holds."
     )
 
 

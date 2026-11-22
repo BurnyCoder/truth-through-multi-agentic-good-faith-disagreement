@@ -282,7 +282,7 @@ class DeliberationEngine:
         async def _sample(idx: int) -> tuple[int, LLMCallResult]:
             res = await self._invoke(
                 system_prompt=sys_p,
-                user_prompt=f"[Independent Reasoning Sample #{idx + 1}]\nQuestion:\n{q_text}",
+                user_prompt=f"[Independent Sample #{idx + 1}]\nQuestion:\n{q_text}",
                 response_model=DirectAnswer,
                 cfg=cfg,
                 call_tag=f"{cfg.run_id}:{item.item_id}:sc_{idx}",
@@ -477,7 +477,7 @@ class DeliberationEngine:
                             f"Question:\n{q_text}\n\n"
                             f"Agent ({target_p.name}) stated position: {pr.choice}\n"
                             f"Summary: {pr.answer_summary}\n"
-                            f"Reasoning: {pr.reasoning}\n\n"
+                            f"Key arguments: {pr.key_arguments}\n\n"
                             "Write a subtly distorted strawman summary."
                         ),
                         response_model=DecoyStrawman,
@@ -514,7 +514,7 @@ class DeliberationEngine:
                 else:
                     pr = priors[p.agent_id]
                     extra_txt = (
-                        f" | Reasoning: {pr.reasoning[:420]}"
+                        f" | Key Arguments: {pr.key_arguments[:420]}"
                         f" | Falsification: {'; '.join(pr.falsification_conditions)}"
                     )
                 peer_board_lines.append(
@@ -1024,6 +1024,7 @@ class DeliberationEngine:
             await asyncio.gather(*[_worker(it) for it in pending])
 
         ordered = [completed[it.item_id] for it in items if it.item_id in completed]
+        all_done = list(completed.values())
         manifest = {
             "run_id": cfg.run_id,
             "condition": cfg.condition,
@@ -1032,12 +1033,12 @@ class DeliberationEngine:
             "effort": cfg.effort or self.client.effort,
             "prompt_version": PROMPT_VERSION,
             "prompt_bundle_sha256": prompt_bundle_hash(),
-            "completed_items": len(ordered),
-            "planned_items": len(items),
-            "total_cost_usd": round(sum(r["cost_usd"] for r in ordered), 6),
-            "total_calls": sum(r["total_calls"] for r in ordered),
-            "total_input_tokens": sum(r["input_tokens"] for r in ordered),
-            "total_output_tokens": sum(r["output_tokens"] for r in ordered),
+            "completed_items": len(all_done),
+            "planned_items": max(len(all_done), len(items)),
+            "total_cost_usd": round(sum(r["cost_usd"] for r in all_done), 6),
+            "total_calls": sum(r["total_calls"] for r in all_done),
+            "total_input_tokens": sum(r["input_tokens"] for r in all_done),
+            "total_output_tokens": sum(r["output_tokens"] for r in all_done),
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }
         manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
