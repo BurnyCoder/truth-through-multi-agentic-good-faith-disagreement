@@ -166,8 +166,11 @@ class ClaudeCodeClient:
                             timeout=self.config.timeout_seconds,
                         )
                     except asyncio.TimeoutError:
-                        proc.kill()
-                        await proc.wait()
+                        try:
+                            proc.kill()
+                            await asyncio.wait_for(proc.wait(), timeout=5.0)
+                        except Exception:
+                            pass
                         raise TimeoutError(f"Claude Code timed out after {self.config.timeout_seconds}s ({call_tag})")
 
                 duration_ms = int((time.perf_counter() - t0) * 1000)

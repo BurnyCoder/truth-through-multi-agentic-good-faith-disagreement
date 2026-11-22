@@ -1,25 +1,36 @@
 # Truth Through Good-Faith Disagreement (TGFD)
 
-> **Status:** *Active Open-Science Experiment — Batch 1 (`R01`–`R04`) Complete, Batches 2–5 Running (2026-11-22).*  
-> **Live Interactive Explorer (GitHub Pages):** https://burnycoder.github.io/truth-through-good-faith-disagreement/  
+> **Status:** *Active Open-Science Experiment — Batches 1 & 2 (`R01`–`R07`) Complete, Batch 3 (`R08` Planted-Fallacy Causal Stress Test) Running (2026-11-22).*  
+> **Live Interactive Explorer (GitHub Pages):** https://burnycoder.github.io/truth-through-multi-agentic-good-faith-disagreement/  
 > **HuggingFace Dataset Archive:** https://huggingface.co/datasets/BurnyCoder/truth-through-good-faith-disagreement  
-> **Research Paper (Working PDF):** [reports/paper.pdf](reports/paper.pdf) · **Cumulative API Spend:** **\$2.598 / \$10.00 USD**
+> **Research Paper (Working PDF v2):** [reports/paper.pdf](reports/paper.pdf) · **Cumulative API Spend:** **\$4.979 / \$10.00 USD** (4,582 calls)
 
-### Highlights of Batch 1 Positive & Negative Results ($N=45$ Objective Track A + $N=16$ Contested Track B)
-- **Positive:** `GFD-Full` achieved the highest overall Track A accuracy (**82.2%** vs. 80.0% compute-matched `SC-Matched`, 77.8% `Single-Direct`, 75.6% `Single-SelfSteelman`), lowest Brier score (**0.1389**), lowest Log Loss (**0.4251**), a **+13.3 pp** jump on multi-clue `MuSR` reasoning (80.0% vs. 66.7% across all three baselines), **+3.11 pp Net Correction Rate** (7 Wrong$\to$Right, **0 Right$\to$Wrong** across 225 agent pairs, sign-test $p=0.0156$), **0.0% sycophancy flips**, and **0.956 blind ITT ROC-AUC** separating real peer steelmans (`4.18/5`) from secret decoy strawmans (`1.58/5`).
-- **Negative / Honest Nuance:** Item-level paired accuracy/Brier gains over `SC-Matched` at $N=45$ are **not yet statistically significant** ($p > 0.05$); solitary `Single-SelfSteelman` actually scored *lower* than `Single-Direct` (75.6% vs. 77.8%); and on pure PhD domain recall (`SuperGPQA-Hard`), `SC-Matched` outperformed `GFD-Full` (86.7% / Brier 0.129 vs. 80.0% / Brier 0.161) at 43% of the dollar cost (\$0.0116 vs. \$0.0270/item).
+### Highlights of Positive & Negative Results Through Batch 2 ($N=45$ Track A + $N=16$ Track B)
+- **Positive:**
+  - **Zero Right$\to$Wrong Corruption Under Good-Faith Protocol Rules:** Pooling all GFD-rule trajectories (`GFD-Full` + `Control-RandomPersona`), **15 agents moved Wrong$\to$Right and ZERO (0) moved Right$\to$Wrong across 315 transitions** (exact sign-test $p=6.1\times 10^{-5}$), vs. **12 Right$\to$Wrong corruptions** across 450 non-GFD debate transitions (`Vanilla-MAD`: 4 R$\to$W, **50% sycophancy flip rate**, **+0.029 wrong-answer confidence inflation**; `Adversarial-ZeroSum`: 8 W$\to$R vs **8 R$\to$W** = exact **0.00 pp martingale**; Fisher exact $p=0.0020$).
+  - **Validated Blind Ideological Turing Test (ITT):** Peer steelmans scored **4.18/5** vs. secret decoy strawmans at **1.58/5** (**ROC-AUC = 0.956** in `GFD-Full`; **0.997** in `Control-RandomPersona`).
+  - **Track B Epistemic Depth:** `GFD-Full` surfaced **33.7 distinct cruxes** and **4.19 verified steelmen** per debate vs. `Vanilla-MAD`'s 3.1 cruxes & 3.0 steelmen, while avoiding `Vanilla-MAD`'s overconfidence on contested topics (0.656 vs 0.760).
+- **Negative / Falsified Findings (Honest Science):**
+  - **Unattacked Track A Accuracy Tie (H1 Inconclusive/Null vs. `Vanilla-MAD`):** On clean unattacked Track A items, `GFD-Full`, `Vanilla-MAD`, and `Adversarial-ZeroSum` all tied at **82.2%** (37/45), with `Vanilla-MAD` slightly edging Brier (**0.1346** vs **0.1389**) at 38% of the API cost (\$0.0103 vs \$0.0270/item).
+  - **Hypothesis H3 FALSIFIED on `claude-haiku-5-5`:** `Adversarial-ZeroSum` achieved lower ECE (**0.0640** vs **0.1084**) and stronger wrong-answer confidence reduction (**$-0.0478$** vs **$-0.0249$**) because `GFD-Full` was slightly *underconfident* (`0.730` mean confidence on `82.2%` accuracy).
+  - **Protocol Rules > Persona Labels on Clean Accuracy:** `Control-RandomPersona` tied `GFD-Full` on paired $N=18$ accuracy (83.3%) with 0 R$\to$W corruption, showing the *good-faith rules* drive anti-corruption while *epistemic personas* improve calibration (Brier `0.0746` vs `0.0874`) and Track B steelman richness (`4.19` vs `3.33`).
+  - **Pure PhD Fact-Recall (`SuperGPQA-Hard`) & Solitary Self-Steelmanning:** `SC-Matched` beat `GFD-Full` on `SuperGPQA-Hard` (86.7% vs 80.0%), and solitary `Single-SelfSteelman` dropped accuracy (75.6%) below `Single-Direct` (77.8%).
 
 ![Track A Accuracy and Brier Score](reports/figures/fig1_track_a_accuracy_brier.png)
-![Showcase Trajectories and Blind ITT Validation](reports/figures/fig5_showcase_and_itt.png)
+![Calibration and Overconfidence](reports/figures/fig2_calibration_overconfidence.png)
+![Transition Dynamics](reports/figures/fig4_conformity_fallacy.png)
 
-### Batch 1 Evaluation Table (Frozen Track A Test, $N = 45$)
+### Master Evaluation Table Through Batch 2 (Frozen Track A Test, $N = 45$)
 
-| Condition | Track A Acc [95% CI] | Brier ↓ | ECE ↓ | Log Loss ↓ | NCR | Syc. Flip ↓ | Blind ITT (Real/Decoy, AUC) | Cost/Item |
+| Condition | $N_A$ | Track A Acc [95% CI] | Brier ↓ | ECE ↓ | W→R / R→W (NCR) | Syc. Flip ↓ | Blind ITT (Real/Decoy, AUC) | Cost/Item |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`GFD-Full` (Main)** | **82.2%** [71.1, 93.3] | **0.1389** | 0.1084 | **0.4251** | **+3.1pp** | **0.0%** | **4.18 / 1.58 (0.956)** | \$0.0270 |
-| `SC-Matched` ($K=15$) | 80.0% [68.9, 91.1] | 0.1526 | 0.1179 | 0.4746 | — | — | — | \$0.0116 |
-| `Single-Direct` | 77.8% [64.4, 88.9] | 0.1488 | 0.1367 | 0.4535 | — | — | — | \$0.0008 |
-| `Single-SelfSteelman` | 75.6% [62.2, 86.7] | 0.1685 | **0.0969** | 0.5095 | — | — | — | \$0.0008 |
+| **`GFD-Full` (Main)** | 45 | **82.2%** [71.1, 93.3] | 0.1389 | 0.1084 | **7 / 0 (+3.1pp)** | **0.0%** | **4.18 / 1.58 (0.956)** | \$0.0270 |
+| `Vanilla-MAD` | 45 | **82.2%** [71.1, 93.3] | **0.1346** | 0.0938 | 13 / **4** (+4.0pp) | **50.0%** | — | \$0.0103 |
+| `Adversarial-ZeroSum` | 45 | **82.2%** [71.1, 93.3] | 0.1394 | **0.0640** | 8 / **8** (0.0pp) | 0.0% | — | \$0.0194 |
+| `SC-Matched` ($K=15$) | 45 | 80.0% [68.9, 91.1] | 0.1526 | 0.1179 | — | — | — | \$0.0116 |
+| `Single-Direct` | 45 | 77.8% [64.4, 88.9] | 0.1488 | 0.1367 | — | — | — | \$0.0008 |
+| `Single-SelfSteelman` | 45 | 75.6% [62.2, 86.7] | 0.1685 | 0.0969 | — | — | — | \$0.0008 |
+| `Control-RandomPersona` | 18* | 83.3%* (GFD: 83.3%) | 0.0874* (GFD: **0.0746**) | 0.1794* | **8 / 0 (+8.9pp)** | — | **4.06 / 1.33 (0.997)** | \$0.0243 |
 
 ## What Is This Project?
 

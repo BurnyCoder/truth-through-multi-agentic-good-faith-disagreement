@@ -1019,6 +1019,11 @@ class DeliberationEngine:
                     with items_path.open("a", encoding="utf-8") as fh:
                         fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
                     completed[it.item_id] = rec
+                    print(
+                        f"  [{cfg.run_id}] {len(completed)}/{len(items)} done "
+                        f"({it.item_id}: choice={rec['final_choice']} ok={rec['is_correct']} ${rec['cost_usd']:.4f})",
+                        flush=True,
+                    )
 
         if pending:
             await asyncio.gather(*[_worker(it) for it in pending])

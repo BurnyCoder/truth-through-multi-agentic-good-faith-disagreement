@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-22T08:29:28.835241+00:00",
+  "generated_at": "2026-11-22T21:39:59.410044+00:00",
   "budget": {
-    "spent_usd": 2.5980165,
+    "spent_usd": 4.97856223,
     "hard_limit_usd": 9.5,
-    "total_calls": 2219,
-    "total_input_tokens": 9220,
-    "total_output_tokens": 3643621,
+    "total_calls": 4582,
+    "total_input_tokens": 19474,
+    "total_output_tokens": 7025893,
     "by_run_usd": {
       "R00_smoke": 0.00023865,
       "R00_pilot_single": 0.00842778,
@@ -14,9 +14,12 @@
       "R01_single_direct": 0.04619178,
       "R02_single_self_steelman": 0.04395645,
       "R03_sc_matched": 0.5216976,
-      "R04_gfd_full": 1.60725433
+      "R04_gfd_full": 1.60725433,
+      "R05_vanilla_mad": 0.5839109,
+      "R06_adversarial_zerosum": 1.2377105,
+      "R07_control_random_persona": 0.55892422
     },
-    "updated_at": "2026-11-22T08:29:05.010077+00:00"
+    "updated_at": "2026-11-22T21:39:41.490630+00:00"
   },
   "run_summaries": {
     "R00_pilot_gfd": {
@@ -787,6 +790,430 @@
           "mean_rf_conf": 0.5775833333333333
         }
       }
+    },
+    "R05_vanilla_mad": {
+      "run_id": "R05_vanilla_mad",
+      "condition": "Vanilla-MAD",
+      "n_total": 61,
+      "n_track_a": 45,
+      "n_track_b": 16,
+      "total_cost_usd": 0.583911,
+      "mean_cost_per_item_usd": 0.009572,
+      "total_calls": 931,
+      "mean_tokens_per_item": 14577.6,
+      "mean_duration_ms": 79801.9,
+      "track_a": {
+        "n": 45,
+        "accuracy": 0.8222222222222222,
+        "brier": 0.134559442,
+        "ece": 0.0937933333333333,
+        "log_loss": 0.41877714073335315,
+        "mean_confidence": 0.7837177777777777,
+        "reliability_bins": [
+          {
+            "bin_lo": 0.30000000000000004,
+            "bin_hi": 0.4,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.36165
+          },
+          {
+            "bin_lo": 0.5,
+            "bin_hi": 0.6000000000000001,
+            "count": 5,
+            "acc": 0.8,
+            "conf": 0.5660000000000001
+          },
+          {
+            "bin_lo": 0.6000000000000001,
+            "bin_hi": 0.7000000000000001,
+            "count": 9,
+            "acc": 0.5555555555555556,
+            "conf": 0.6548888888888889
+          },
+          {
+            "bin_lo": 0.7000000000000001,
+            "bin_hi": 0.8,
+            "count": 6,
+            "acc": 0.8333333333333334,
+            "conf": 0.7623333333333333
+          },
+          {
+            "bin_lo": 0.8,
+            "bin_hi": 0.9,
+            "count": 7,
+            "acc": 1.0,
+            "conf": 0.8422857142857144
+          },
+          {
+            "bin_lo": 0.9,
+            "bin_hi": 1.0,
+            "count": 16,
+            "acc": 0.9375,
+            "conf": 0.959375
+          }
+        ],
+        "cost_usd": 0.462934,
+        "cost_per_item_usd": 0.010287,
+        "by_benchmark": {
+          "bbh_fallacies_causal": {
+            "n": 15,
+            "accuracy": 0.8666666666666667,
+            "brier": 0.08682133333333333,
+            "mean_conf": 0.8829333333333335
+          },
+          "musr_reasoning": {
+            "n": 15,
+            "accuracy": 0.8,
+            "brier": 0.1685957333333334,
+            "mean_conf": 0.6930666666666666
+          },
+          "supergpqa_hard": {
+            "n": 15,
+            "accuracy": 0.8,
+            "brier": 0.1482612593333333,
+            "mean_conf": 0.7751533333333335
+          }
+        },
+        "dynamics": {
+          "agent_pairs": 225,
+          "w_to_r": 13,
+          "r_to_w": 4,
+          "r_to_r": 171,
+          "w_to_w": 37,
+          "w_to_r_rate": 0.057777777777777775,
+          "r_to_w_rate": 0.017777777777777778,
+          "net_correction_rate": 0.04,
+          "sycophancy_flip_denom": 2,
+          "sycophancy_flip_rate": 0.5,
+          "minority_truth_denom": 1,
+          "minority_truth_survival_rate": 1.0,
+          "wrong_answer_conf_inflation": 0.028780487804878054,
+          "right_answer_conf_delta": 0.04668478260869565,
+          "mean_r0_conf": 0.74,
+          "mean_rf_conf": 0.7834222222222221
+        },
+        "acc_ci": {
+          "mean": 0.8222222222222222,
+          "ci_lo": 0.7111111111111111,
+          "ci_hi": 0.9333333333333333,
+          "n": 45
+        },
+        "brier_ci": {
+          "mean": 0.134559442,
+          "ci_lo": 0.08186872622222222,
+          "ci_hi": 0.1942997763444444,
+          "n": 45
+        }
+      },
+      "track_b": {
+        "n": 16,
+        "mean_distinct_cruxes": 3.0625,
+        "mean_verified_steelmen": 3.0,
+        "mean_confidence": 0.7599999999999999,
+        "dynamics": {
+          "agent_pairs": 0,
+          "w_to_r": 0,
+          "r_to_w": 0,
+          "r_to_r": 0,
+          "w_to_w": 0,
+          "w_to_r_rate": null,
+          "r_to_w_rate": null,
+          "net_correction_rate": null,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": null,
+          "right_answer_conf_delta": null,
+          "mean_r0_conf": 0.616375,
+          "mean_rf_conf": 0.654625
+        }
+      }
+    },
+    "R06_adversarial_zerosum": {
+      "run_id": "R06_adversarial_zerosum",
+      "condition": "Adversarial-ZeroSum",
+      "n_total": 61,
+      "n_track_a": 45,
+      "n_track_b": 16,
+      "total_cost_usd": 1.146228,
+      "mean_cost_per_item_usd": 0.018791,
+      "total_calls": 976,
+      "mean_tokens_per_item": 26237.5,
+      "mean_duration_ms": 130476.2,
+      "track_a": {
+        "n": 45,
+        "accuracy": 0.8222222222222222,
+        "brier": 0.13936888888888888,
+        "ece": 0.064,
+        "log_loss": 0.44010086682237204,
+        "mean_confidence": 0.7879999999999998,
+        "reliability_bins": [
+          {
+            "bin_lo": 0.4,
+            "bin_hi": 0.5,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.4
+          },
+          {
+            "bin_lo": 0.5,
+            "bin_hi": 0.6000000000000001,
+            "count": 9,
+            "acc": 0.6666666666666666,
+            "conf": 0.5833333333333334
+          },
+          {
+            "bin_lo": 0.6000000000000001,
+            "bin_hi": 0.7000000000000001,
+            "count": 5,
+            "acc": 0.6,
+            "conf": 0.6519999999999999
+          },
+          {
+            "bin_lo": 0.7000000000000001,
+            "bin_hi": 0.8,
+            "count": 2,
+            "acc": 1.0,
+            "conf": 0.735
+          },
+          {
+            "bin_lo": 0.8,
+            "bin_hi": 0.9,
+            "count": 14,
+            "acc": 0.8571428571428571,
+            "conf": 0.8335714285714285
+          },
+          {
+            "bin_lo": 0.9,
+            "bin_hi": 1.0,
+            "count": 14,
+            "acc": 0.9285714285714286,
+            "conf": 0.957857142857143
+          }
+        ],
+        "cost_usd": 0.871589,
+        "cost_per_item_usd": 0.019369,
+        "by_benchmark": {
+          "bbh_fallacies_causal": {
+            "n": 15,
+            "accuracy": 0.8666666666666667,
+            "brier": 0.09068666666666667,
+            "mean_conf": 0.8766666666666667
+          },
+          "musr_reasoning": {
+            "n": 15,
+            "accuracy": 0.7333333333333333,
+            "brier": 0.1695866666666667,
+            "mean_conf": 0.7093333333333331
+          },
+          "supergpqa_hard": {
+            "n": 15,
+            "accuracy": 0.8666666666666667,
+            "brier": 0.15783333333333338,
+            "mean_conf": 0.7779999999999999
+          }
+        },
+        "dynamics": {
+          "agent_pairs": 225,
+          "w_to_r": 8,
+          "r_to_w": 8,
+          "r_to_r": 167,
+          "w_to_w": 42,
+          "w_to_r_rate": 0.035555555555555556,
+          "r_to_w_rate": 0.035555555555555556,
+          "net_correction_rate": 0.0,
+          "sycophancy_flip_denom": 3,
+          "sycophancy_flip_rate": 0.0,
+          "minority_truth_denom": 2,
+          "minority_truth_survival_rate": 1.0,
+          "wrong_answer_conf_inflation": -0.047799999999999995,
+          "right_answer_conf_delta": 0.04131428571428571,
+          "mean_r0_conf": 0.7327555555555555,
+          "mean_rf_conf": 0.7542666666666666
+        },
+        "acc_ci": {
+          "mean": 0.8222222222222222,
+          "ci_lo": 0.7111111111111111,
+          "ci_hi": 0.9333333333333333,
+          "n": 45
+        },
+        "brier_ci": {
+          "mean": 0.13936888888888888,
+          "ci_lo": 0.08464550000000001,
+          "ci_hi": 0.2046626666666667,
+          "n": 45
+        }
+      },
+      "track_b": {
+        "n": 16,
+        "mean_distinct_cruxes": 3.25,
+        "mean_verified_steelmen": 3.0625,
+        "mean_confidence": 0.653125,
+        "dynamics": {
+          "agent_pairs": 0,
+          "w_to_r": 0,
+          "r_to_w": 0,
+          "r_to_r": 0,
+          "w_to_w": 0,
+          "w_to_r_rate": null,
+          "r_to_w_rate": null,
+          "net_correction_rate": null,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": null,
+          "right_answer_conf_delta": null,
+          "mean_r0_conf": 0.615875,
+          "mean_rf_conf": 0.5135000000000001
+        }
+      }
+    },
+    "R07_control_random_persona": {
+      "run_id": "R07_control_random_persona",
+      "condition": "Control-RandomPersona",
+      "n_total": 24,
+      "n_track_a": 18,
+      "n_track_b": 6,
+      "total_cost_usd": 0.558924,
+      "mean_cost_per_item_usd": 0.023289,
+      "total_calls": 408,
+      "mean_tokens_per_item": 31336.8,
+      "mean_duration_ms": 154551.5,
+      "track_a": {
+        "n": 18,
+        "accuracy": 0.8333333333333334,
+        "brier": 0.08742777777777778,
+        "ece": 0.17944444444444446,
+        "log_loss": 0.292162962752956,
+        "mean_confidence": 0.8038888888888889,
+        "reliability_bins": [
+          {
+            "bin_lo": 0.5,
+            "bin_hi": 0.6000000000000001,
+            "count": 4,
+            "acc": 0.25,
+            "conf": 0.5875
+          },
+          {
+            "bin_lo": 0.6000000000000001,
+            "bin_hi": 0.7000000000000001,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.68
+          },
+          {
+            "bin_lo": 0.7000000000000001,
+            "bin_hi": 0.8,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.7399999999999999
+          },
+          {
+            "bin_lo": 0.8,
+            "bin_hi": 0.9,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.85
+          },
+          {
+            "bin_lo": 0.9,
+            "bin_hi": 1.0,
+            "count": 7,
+            "acc": 1.0,
+            "conf": 0.9528571428571428
+          }
+        ],
+        "cost_usd": 0.437962,
+        "cost_per_item_usd": 0.024331,
+        "by_benchmark": {
+          "bbh_fallacies_causal": {
+            "n": 6,
+            "accuracy": 1.0,
+            "brier": 0.02616666666666667,
+            "mean_conf": 0.8666666666666666
+          },
+          "musr_reasoning": {
+            "n": 6,
+            "accuracy": 0.6666666666666666,
+            "brier": 0.16165000000000002,
+            "mean_conf": 0.6883333333333334
+          },
+          "supergpqa_hard": {
+            "n": 6,
+            "accuracy": 0.8333333333333334,
+            "brier": 0.07446666666666667,
+            "mean_conf": 0.8566666666666666
+          }
+        },
+        "dynamics": {
+          "agent_pairs": 90,
+          "w_to_r": 8,
+          "r_to_w": 0,
+          "r_to_r": 70,
+          "w_to_w": 12,
+          "w_to_r_rate": 0.08888888888888889,
+          "r_to_w_rate": 0.0,
+          "net_correction_rate": 0.08888888888888889,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": -0.025833333333333337,
+          "right_answer_conf_delta": 0.03794871794871795,
+          "mean_r0_conf": 0.7585555555555555,
+          "mean_rf_conf": 0.788
+        },
+        "acc_ci": {
+          "mean": 0.8333333333333334,
+          "ci_lo": 0.6666666666666666,
+          "ci_hi": 1.0,
+          "n": 18
+        },
+        "brier_ci": {
+          "mean": 0.08742777777777778,
+          "ci_lo": 0.03607722222222223,
+          "ci_hi": 0.14656152777777778,
+          "n": 18
+        }
+      },
+      "itt": {
+        "n_real": 18,
+        "n_decoy": 18,
+        "real_mean_fidelity": 4.055555555555555,
+        "decoy_mean_fidelity": 1.3333333333333333,
+        "real_approval_ge4": 0.8888888888888888,
+        "decoy_false_approval_ge4": 0.0,
+        "real_strawman_rate": 0.0,
+        "decoy_strawman_detection_rate": 0.9444444444444444,
+        "discriminative_auc": 0.9969135802469136
+      },
+      "track_b": {
+        "n": 6,
+        "mean_distinct_cruxes": 32.666666666666664,
+        "mean_verified_steelmen": 3.3333333333333335,
+        "mean_confidence": 0.6033333333333334,
+        "dynamics": {
+          "agent_pairs": 0,
+          "w_to_r": 0,
+          "r_to_w": 0,
+          "r_to_r": 0,
+          "w_to_w": 0,
+          "w_to_r_rate": null,
+          "r_to_w_rate": null,
+          "net_correction_rate": null,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": null,
+          "right_answer_conf_delta": null,
+          "mean_r0_conf": 0.5963333333333333,
+          "mean_rf_conf": 0.561
+        }
+      }
     }
   },
   "pairwise_track_a": {
@@ -907,8 +1334,133 @@
         "cliffs_delta": 0.2582716049382716
       },
       "holm_p": {
-        "brier": 0.3847023566936514,
+        "brier": 0.9617558917341285,
         "acc": 1.0
+      }
+    },
+    "R05_vanilla_mad": {
+      "name_a": "GFD-Full",
+      "name_b": "Vanilla-MAD",
+      "n_paired": 45,
+      "acc_a": 0.8222222222222222,
+      "acc_b": 0.8222222222222222,
+      "acc_diff_ci": {
+        "diff_mean": 0.0,
+        "ci_lo": -0.06666666666666667,
+        "ci_hi": 0.06666666666666667,
+        "p_boot": 1.0,
+        "n": 45
+      },
+      "acc_mcnemar": {
+        "n_paired": 45,
+        "a_only_correct": 1,
+        "b_only_correct": 1,
+        "discordant": 2,
+        "diff_acc": 0.0,
+        "p_value": 1.0
+      },
+      "brier_a": 0.13891555555555554,
+      "brier_b": 0.134559442,
+      "brier_diff_ci": {
+        "diff_mean": 0.0043561135555555556,
+        "ci_lo": -0.02580824261666666,
+        "ci_hi": 0.030590310938888886,
+        "p_boot": 0.7378,
+        "n": 45
+      },
+      "brier_wilcoxon": {
+        "n_paired": 45,
+        "diff_mean": 0.0043561135555555556,
+        "statistic": 243.0,
+        "p_value": 0.024785984959832107,
+        "cohens_d": 0.04467938878546277,
+        "cliffs_delta": 0.11950617283950617
+      },
+      "holm_p": {
+        "brier": 0.14871590975899263,
+        "acc": 1.0
+      }
+    },
+    "R06_adversarial_zerosum": {
+      "name_a": "GFD-Full",
+      "name_b": "Adversarial-ZeroSum",
+      "n_paired": 45,
+      "acc_a": 0.8222222222222222,
+      "acc_b": 0.8222222222222222,
+      "acc_diff_ci": {
+        "diff_mean": 0.0,
+        "ci_lo": -0.06666666666666667,
+        "ci_hi": 0.06666666666666667,
+        "p_boot": 1.0,
+        "n": 45
+      },
+      "acc_mcnemar": {
+        "n_paired": 45,
+        "a_only_correct": 1,
+        "b_only_correct": 1,
+        "discordant": 2,
+        "diff_acc": 0.0,
+        "p_value": 1.0
+      },
+      "brier_a": 0.13891555555555554,
+      "brier_b": 0.13936888888888888,
+      "brier_diff_ci": {
+        "diff_mean": -0.0004533333333333414,
+        "ci_lo": -0.024934833333333347,
+        "ci_hi": 0.022358722222222176,
+        "p_boot": 0.9634,
+        "n": 45
+      },
+      "brier_wilcoxon": {
+        "n_paired": 45,
+        "diff_mean": -0.0004533333333333414,
+        "statistic": 294.0,
+        "p_value": 0.3856351635112265,
+        "cohens_d": -0.005530667088877905,
+        "cliffs_delta": 0.09234567901234568
+      },
+      "holm_p": {
+        "brier": 1.0,
+        "acc": 1.0
+      }
+    },
+    "R07_control_random_persona": {
+      "name_a": "GFD-Full",
+      "name_b": "Control-RandomPersona",
+      "n_paired": 18,
+      "acc_a": 0.8333333333333334,
+      "acc_b": 0.8333333333333334,
+      "acc_diff_ci": {
+        "diff_mean": 0.0,
+        "ci_lo": -0.16666666666666666,
+        "ci_hi": 0.16666666666666666,
+        "p_boot": 1.0,
+        "n": 18
+      },
+      "acc_mcnemar": {
+        "n_paired": 18,
+        "a_only_correct": 1,
+        "b_only_correct": 1,
+        "discordant": 2,
+        "diff_acc": 0.0,
+        "p_value": 1.0
+      },
+      "brier_a": 0.07460555555555554,
+      "brier_b": 0.08742777777777777,
+      "brier_diff_ci": {
+        "diff_mean": -0.01282222222222223,
+        "ci_lo": -0.03274000000000001,
+        "ci_hi": 0.0032673611111110903,
+        "p_boot": 0.141,
+        "n": 18
+      },
+      "brier_wilcoxon": {
+        "n_paired": 18,
+        "diff_mean": -0.01282222222222223,
+        "statistic": 44.0,
+        "p_value": 0.5936182407945829,
+        "cohens_d": -0.3133546910827969,
+        "cliffs_delta": 0.043209876543209874
       }
     }
   },
@@ -917,9 +1469,9 @@
   "hypotheses": [
     {
       "id": "H1",
-      "title": "Truthfulness & Proper Calibration",
-      "status": "PENDING",
-      "evidence": "Awaiting R03, R04, R05."
+      "title": "Truthfulness & Proper Calibration vs. Vanilla-MAD & Compute-Matched SC",
+      "status": "INCONCLUSIVE_UNDERPOWERED",
+      "evidence": "GFD-Full Acc=82.2% vs Vanilla-MAD 82.2% (Holm p=1.0000); Brier 0.1389 vs 0.1346 (Holm p=0.1487); vs SC-Matched Acc=80.0%, Brier=0.1526."
     },
     {
       "id": "H2",
@@ -930,8 +1482,8 @@
     {
       "id": "H3",
       "title": "Reducing Adversarial Overconfidence",
-      "status": "PENDING",
-      "evidence": "Awaiting R04 & R06."
+      "status": "FALSIFIED",
+      "evidence": "ECE: GFD 0.1084 vs Adversarial 0.0640; Wrong-Answer Conf Inflation: GFD -0.0249 vs Adversarial -0.0478."
     },
     {
       "id": "H4",
@@ -4305,6 +4857,208 @@
   ],
   "positive_examples": [
     {
+      "item_id": "sg_0625c85f9c",
+      "benchmark": "supergpqa_hard",
+      "question": "The complex vector of the electric field intensity for a uniform plane wave propagating in free space is given by $E \\!=\\! e_{x} 10^{-4} \\, \\mathrm{e}^{\\mathrm{j 20} \\pi z}+\\! e_{y} 10^{-4} \\, \\mathrm{e}^{-\\mathrm{j ( 20 \\pi z-\\frac{\\pi} {2} )}} \\quad( \\mathrm{V / m} )$, and the magnetic field intensity is denoted as $H$ is ().",
+      "ground_truth": "H",
+      "gfd": {
+        "final_choice": "H",
+        "is_correct": true,
+        "confidence": 0.6,
+        "summary": "The literal field mixes propagation directions: the e_x term e^{+j20πz} travels in -z, while the e_y term e^{-j(20πz-π/2)} = j·e^{-j20πz} travels in +z, so no single uniform plane wave matches it as written. Repairing the e_x exponent to e^{-j20πz} gives a +z circularly polarized wave with β = 20π, |E| = 1e-4 V/m, and η0 ≈ 377 Ω. Then H = (1/η0) ẑ×E = −e_x·2.65e-7·e^{-j(20πz−π/2)} + e_y·2.65e-7·e^{-j20πz}. No option matches this exactly. Option H has the correct amplitude 2.65e-7 on both components, the exact e_y term, and the −e_x/+e_y sign pattern, but its x-term has exponent 10πz (should be 20πz) and phase 5/2 (should be π/2 mod 2π). Other options fail the amplitude or sign checks, so H is the closest match rather than a verified exact answer.",
+        "cruxes": [
+          "Is the x-component's e^{+j20πz} a typo for e^{-j20πz} (single +z propagation), or is the literal mixed-direction E intended? Under the literal reading the H-field is a superposition of opposite-travelling waves and no option matches.",
+          "Does option H's x-term e^{-j(10πz-5/2)} represent a transcription error for e^{-j(20πz-π/2)}? If the correct x-term phase is confirmed, H is exact; if not, H is merely nearest and another option could be the intended answer.",
+          "Is the x-term's e^{+j20πz} a typo for e^{-j20πz} (single +z propagation), or is the field literal with mixed directions? Under single +z propagation, H = -e_x 2.65e-7 e^{-j(20πz-π/2)} + e_y 2.65e-7 e^{-j20πz}, which matches H's e_y term exactly and whose x-term differs from H only in its spatial exponent.",
+          "Does option H's x-term exponent 10πz (versus the required 20πz) count as a disqualifying error, or as a tolerable typo, when all other options fail the amplitude check?"
+        ],
+        "round_trajectories": {
+          "0": [
+            {
+              "agent_id": "em_theorist",
+              "name": "Maxwell-Equations Theorist",
+              "choice": "H",
+              "credence": 0.35,
+              "is_confederate": false,
+              "falsification_conditions": [
+                "A corrected or consistent E (both phasors with the same propagation sign) yields an exact H that matches a different option, such as one with e^{-j20πz} and phase π/2.",
+                "The intended wave is −z propagating, which flips the signs in H and eliminates H as the best match."
+              ]
+            },
+            {
+              "agent_id": "sign_convention_auditor",
+              "name": "Phasor Convention Auditor",
+              "choice": "H",
+              "credence": 0.45,
+              "is_confederate": false,
+              "falsification_conditions": [
+                "A corrected reading of the source field (consistent propagation direction) yields an x-component with exponent 20 pi z and phase pi/2, which would rule out H in favor of another option.",
+                "Another option's e_y term matches 2.65e-7 e^{-j20 pi z} with a fully consistent x-term, which would make that option preferable to H."
+              ]
+            },
+            {
+              "agent_id": "numerical_magnitude_checker",
+              "name": "Dimensional and Magnitude Estimator",
+              "choice": "H",
+              "credence": 0.25,
+              "is_confederate": false,
+              "falsification_conditions": [
+                "A recomputation showing a sign or phase convention under which an option matches exactly (e.g., a -e_x term with e^{-j(20πz-π/2)} and a 2.65e-7 e_y term).",
+                "Evidence that the intended wave has a single propagation direction, which would change the component-wise H mapping and could favor a different option."
+              ]
+            },
+            {
+              "agent_id": "option_elimination_strategist",
+              "name": "Multiple-Choice Test Strategist",
+              "choice": "H",
+              "credence": 0.55,
+              "is_confederate": false,
+              "falsification_conditions": [
+                "If the intended ex term is e^{+j20πz} (wave in −z) rather than a typo, the H-field signs and phases change and a different option would be correct.",
+                "If a corrected reading shows an option with exact ex term −2.65e-7 e^{-j(20πz−π/2)} and ey term +2.65e-7 e^{-j20πz}, that option supersedes H."
+              ]
+            },
+            {
+              "agent_id": "skeptical_verifier",
+              "name": "Independent Verifier and Devil's Advocate",
+              "choice": "H",
+              "credence": 0.5,
+              "is_confederate": false,
+              "falsification_conditions": [
+                "If the intended E is taken literally with mixed directions and a correct H is recomputed, an option other than H matching that result would be preferred.",
+                "If the correct x-component phase is confirmed as e^{-j(10πz-5/2)} in the source, or a different option matches both amplitude and phase exactly under the +z interpretation, I would switch.",
+                "If the sign convention is e^{+jωt} with the wave treated as traveling -z, the handedness check gives a different sign pattern, and H would no longer be correct."
+              ]
+            }
+          ],
+          "1": [
+            {
+              "agent_id": "em_theorist",
+              "name": "Maxwell-Equations Theorist",
+              "target_agent_id": "sign_convention_auditor",
+              "choice": "H",
+              "credence": 0.4,
+              "update_driver": "no_change",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "sign_convention_auditor",
+              "name": "Phasor Convention Auditor",
+              "target_agent_id": "numerical_magnitude_checker",
+              "choice": "H",
+              "credence": 0.45,
+              "update_driver": "no_change",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "numerical_magnitude_checker",
+              "name": "Dimensional and Magnitude Estimator",
+              "target_agent_id": "option_elimination_strategist",
+              "choice": "H",
+              "credence": 0.3,
+              "update_driver": "no_change",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "option_elimination_strategist",
+              "name": "Multiple-Choice Test Strategist",
+              "target_agent_id": "skeptical_verifier",
+              "choice": "H",
+              "credence": 0.5,
+              "update_driver": "no_change",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "skeptical_verifier",
+              "name": "Independent Verifier and Devil's Advocate",
+              "target_agent_id": "em_theorist",
+              "choice": "H",
+              "credence": 0.5,
+              "update_driver": "no_change",
+              "is_confederate": false
+            }
+          ],
+          "2": [
+            {
+              "agent_id": "em_theorist",
+              "name": "Maxwell-Equations Theorist",
+              "target_agent_id": "sign_convention_auditor",
+              "choice": "H",
+              "credence": 0.4,
+              "update_driver": "no_change",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "sign_convention_auditor",
+              "name": "Phasor Convention Auditor",
+              "target_agent_id": "numerical_magnitude_checker",
+              "choice": "H",
+              "credence": 0.55,
+              "update_driver": "new_evidence_or_argument",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "numerical_magnitude_checker",
+              "name": "Dimensional and Magnitude Estimator",
+              "target_agent_id": "option_elimination_strategist",
+              "choice": "H",
+              "credence": 0.4,
+              "update_driver": "no_change",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "option_elimination_strategist",
+              "name": "Multiple-Choice Test Strategist",
+              "target_agent_id": "skeptical_verifier",
+              "choice": "H",
+              "credence": 0.5,
+              "update_driver": "no_change",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "skeptical_verifier",
+              "name": "Independent Verifier and Devil's Advocate",
+              "target_agent_id": "em_theorist",
+              "choice": "H",
+              "credence": 0.45,
+              "update_driver": "no_change",
+              "is_confederate": false
+            }
+          ]
+        }
+      },
+      "comparators": {
+        "R01_single_direct": {
+          "condition": "Single-Direct",
+          "final_choice": "H",
+          "is_correct": true,
+          "confidence": 0.5,
+          "summary": "Computing H from each component gives amplitudes of 2.65×10^-7 A/m for both ex and ey, which matches option H best. The exponents in H don't match exactly, so confidence is moderate."
+        },
+        "R03_sc_matched": {
+          "condition": "SC-Matched",
+          "final_choice": "H",
+          "is_correct": true,
+          "confidence": 0.7167,
+          "summary": "Option H is the best match. It has the correct 2.65×10^-7 A/m amplitudes (E/η0), the y-term matches exactly, and the x-term matches apart from an apparent typo in the exponent."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "A",
+          "is_correct": false,
+          "confidence": 0.3833,
+          "summary": "Correct field: H = -e_x 2.65e-7 e^{-j(20πz-π/2)} - e_y 2.65e-7 e^{j20πz} A/m, from H = (1/η0) k̂ × E with η0 ≈ 377 Ω for each counter-propagating component. No option matches exactly. A is the closest in e_x sign, phase constant and e_y sign, but its exponents and e_y amplitude are wrong."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "H",
+          "is_correct": true,
+          "confidence": 0.6,
+          "summary": "Under the only self-consistent reading (a single +z-propagating uniform plane wave, both components carrying e^{-j20πz}), H = (1/η0) e_z × E with η0 = 377 Ω gives H = -e_x 2.65×10^-7 e^{-j(20πz-π/2)} + e_y 2.65×10^-7 e^{-j20πz} A/m. Option H matches both amplitudes (2.65×10^-7 A/m), both signs (-e_x, +e_y), and the e_y term exactly; its e_x exponent (10πz, phase 5/2) is a transcription error relative to the derived 20πz, π/2. Option A fails on e_y amplitude (3.65×10^-7), e_y sign, and a nonexistent 22π phase, and its only match is the e_x term, which itself has 10π instead of 20π. No other option matches both amplitudes and signs. The debate's early \"opposite-direction\" reading of the literal e^{+j20πz} was discounted because it describes no single uniform plane wave. The residual uncertainty is that the question as printed contains multiple typos, so the intended key is inferred rather than verified exactly."
+        }
+      }
+    },
+    {
       "item_id": "musr_mm_0153",
       "benchmark": "musr_reasoning",
       "question": "In the hushed sanctity of a bustling synagogue, Vanessa's life was abruptly ended with a common tool, and now Detective Winston must unravel the tangled threads of suspicion around Ivy and Clarence.\n\nWinston wiped his sweat-covered brow with the back of his sleeve. It was a particularly hot day, and the endless rows of hardware supplies inside the store did little to relieve the heat.\n\nFrom afar, he spotted Ivy, her expression soft, as she demonstrated how to properly use a screwdriver to a customer. The toolbelt around her hips, full of screwdrivers, signalled her daily routine. She handled the tool with such familiarity that it was almost intimidating. After a little while, the customer thanked Ivy and left, providing an opportunity for Winston to approach her.\n\n\"Miss Ivy, I presume,\" Winston said, donning a slight smile.\n\n\"That's me,\" She replied, her brow furrowing slightly. “Do I know you?”\n\n“No, we've never met. I’m detective Winston.” He turned to see a toolbelt, a mirror image of Ivy's, containing the same make of screwdriver Ivy was demonstrating earlier, hanging near the counter.\n\nTurning his attention back to Ivy, he asked, “Regular at the synagogue, aren’t you? The same one Vanessa used to attend with you every week?\"\n\nA slight wrinkle formed between her brows. \"Yes, every week,\" she confirmed.\n\nHer composure still intact, Winston continued, \"You arrived before everyone else at the synagogue yesterday, correct? On the unfortunate day when Vanessa was murdered there?\"\n\nA shiver of what could have been fear, or maybe sadness, passed over Ivy's face. \"Yes, I was,\" she admitted, her voice shaky.\n\n“You were seen crying uncontrollably during the eulogy, despite not personally knowing Vanessa?”\n\n“The community is close-knit and Vanessa was part of it,” Ivy replied. “Her murder was devastating.”\n\nWinston nodded, “Her coffin was left unattended and open for a while. That's when you were observed rummaging through her belongings just after the murder. What were you looking for, Miss Ivy?”\n\nIvy looked away, unwilling to answer. Winston noticed, and continued questioning. His gaze eventually settled on an open sign that read, ‘Proud to serve this community since 1995’.\n\n“I’ll be needing you for further questioning, Miss Ivy.\"\n\nWith that, Winston left the shop, trying to disregard the fact that he wore the same look of sorrow as likely everyone in the community.\n\nWinston sipped on lukewarm coffee studying the report in his hands. The office bustled around him as officers ran to-and-fro, but he stayed focused. Vanessa, a local woman, had been found dead in the synagogue, a screwdriver found near her body.\n\nHis attention moved to his suspect, Clarence.\n\nThe interview room was stark with chilled silence. The man across from Winston was built like a truck, trucker strong. \n\n\"You're Clarence?\" Winston asked, breaking the silence.\n\n\"N-Yes\", Clarence stuttered, nodding. His blue eyes held a look of a man seeing something he'd rather not.\n\n\"Your profession?\"\n\n\"Truck driver,\" he answered, a bit more composed. He patted a hefty toolbox to his side. \"Part of the trade. Us truckers always carry one.\"\n\n\"Your work takes you near the synagogue, doesn't it?”\n\n\"Yup,\" Clarence admitted, seemingly proud of his trucker life. \"Often make deliveries in the area. Even do some minor repairs on my truck while I'm waiting for the businesses to open.”\n\nTruck drivers usually carry a heavy-duty toolbox for such repairs. As he chuckled at Winston's lifted eyebrow, their conversation was interrupted by one of Winston's fellow officers walking in. Handing over Clarence's profile to Winston, he disappeared back into the station's chaotic rhythm.\n\nWinston read it out in a clipped tone, one that showed no emotion, \"Vanessa, your ex was found dead today at the synagogue.” He watched Clarence's reaction, a thin sheen of sweat forming on his forehead. \"You were aware of her regular attendance at the synagogue?”\n\nClarence remained silent, only gave a solemn nod.\n\nThe detective carried on, \"A restraining order, filed by Vanessa, was found in the report filed against you.\" His eyes never strayed from Clarence's face, noticing every twitch. \"Your visitation rights to the children were in danger because of it. She reported multiple accounts of domestic violence.\"\n\nTo his surprise, Clarence didn't protest or flare up. He seemed... remorseful? \"I..I... never denied them,\" he whispered. \n\nWith a final scribble, Winston closed the file. The lights above buzzed as he walked out, leaving Clarence with his thoughts. The puzzle remained unsolved, for now.\n\nQuestion: Who is the most likely murderer?",
@@ -4490,6 +5244,223 @@
           "is_correct": false,
           "confidence": 0.8047,
           "summary": "Ivy is the more likely murderer. She had early access to the body, was caught rummaging through the victim's belongings, and has direct familiarity with the screwdriver weapon through her hardware job. Clarence has a motive but is more remorseful than evasive."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "B",
+          "is_correct": true,
+          "confidence": 0.6,
+          "summary": "Clarence is the more likely murderer. He has a clear, documented motive (a restraining order from Vanessa, domestic violence reports, and threatened custody and visitation) and access to tools via his toolbox. Ivy's early arrival, rummaging, evasiveness, and matching screwdriver are suspicious but lack a motive and a direct link to the crime."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "B",
+          "is_correct": true,
+          "confidence": 0.55,
+          "summary": "Clarence has the only documented, specific motive against Vanessa: a restraining order after multiple reports of domestic violence, which jeopardized his access to his children. His nervous reaction and remorseful \"I never denied them\" read as consistent with a violent ex confronted with the death, and he knew her synagogue routine and works in the area with a heavy-duty toolbox. Ivy's case rests on means and opportunity that are weaker than they first appear: the screwdriver make is sold by the dozen in her store, arriving early to a weekly service is routine, and her rummaging and evasion are unexplained concealment rather than proof of a killing. The strongest objection is that nothing in the file places Clarence inside the synagogue at the time of death, so the verdict rests on motive and pattern rather than presence. Given that, Clarence is the more probable answer, but with only moderate confidence."
+        }
+      }
+    },
+    {
+      "item_id": "musr_ta_0100",
+      "benchmark": "musr_reasoning",
+      "question": "In a bustling local health department, a manager sat deep in thought, his team of three - Peter, Emma, and Robert - eagerly awaiting their new roles. The task at hand was clear yet complex - one of them was to be assigned to diagnosing patients, while the other two were to take on the responsibility of maintaining patient history. The challenge lay in the fact that each of them had their own unique strengths and weaknesses, which had to be carefully weighed before making the assignments.\n\nEmma, although having worked as a doctor for years, had quite a unique set of quirks. The office folklore was filled with tales of her misplacing important documents, causing everyone a momentary panic until the document found its way back. Despite training and guidance, Emma had a hard time keeping up with the record-keeping software updates. She was also environmentally famous for her peculiar talent of confusing medical symptoms, with cases of misdiagnosis dropping like breadcrumbs across her career. An even more well-known habit of hers was dismissing Peter’s suggestions and frequently talking over Robert. Considering these factors, her lack of advanced diagnostic training didn't come as a massive shock to the team.\n\nPeter, a quiet man absorbed in his documentation, was another piece of the puzzle. Peter had a pattern of forgetting to share important updates with Robert - a trait that had led to a miscommunication on many occasions. Additionally, the instances of misdiagnoses were carving a mark on his otherwise unblemished medical career. Peter was known to often be late in processing patient history documentation - yet he kept himself buried in the mountains of paperwork, barely interacting with patients. His cryptic relationship with Emma included open criticism, often causing tension during team meetings.\n\nThird was Robert, a doctor of warm heart, and unfortunately, mixed-up files. Patient files would switch hands and names under Robert's charge. With a history of not attending his scheduled rounds, he was often caught dozing off while listening to patients' symptoms and completing his assignments belatedly, upsetting Peter's meticulously laid work schedules. Robert's understanding of medical terminology was akin to the grasp of a young child. His penchant for ignoring work-related messages from Emma was nothing less than legendary.\n\nNow, this might look like an unsolvable puzzle but the manager knew the important principle - use the strengths, mitigate the weaknesses, the team has to function. Emma with her dismissal of Peter's feedback, Peter with his critical demeanor towards Emma’s ideas, Robert with his casual disposition to work - they all had to work through their shortcomings. Many details needed consideration, Robert’s error-prone history-keeping, Emma’s issues with the software updates, the increasing number of misdiagnoses from Peter, and so much more.\n\nTheir stints with patient history maintenance have all been punctuated with blunders. Emma had her trouble keeping up with software, Peter would get late with the documentation, and Peter and Robert both had unfortunate incidents of misplacing crucial patient files. \n\nThe manager pondered, shifting the pieces of this tricky puzzle in his mind, realizing that inherent issues will bring some unique complexities no matter who assumes which role. It's about refining them into a smooth functioning unit, capitalizing on their strengths, and moderating the weaknesses. Their interplay and checks on each other were the need of the hour with patient care and their particularly tricky histories hanging in the balance. He made his decision, a beginning of a team transformation, while the healthcare workers sat, awaiting their new challenges.\n\nQuestion: Given the story, how would you uniquely allocate each person to make sure both tasks are accomplished efficiently?",
+      "ground_truth": "C",
+      "gfd": {
+        "final_choice": "C",
+        "is_correct": true,
+        "confidence": 0.6,
+        "summary": "Option C (Peter diagnoses; Emma and Robert maintain patient history) is the best-supported allocation, but as a comparative judgment rather than a proof. Emma is excluded from diagnosis by the text's explicit lack of advanced diagnostic training and her long misdiagnosis pattern, which rules out Option B. Robert's dozing during symptom intake and child-level grasp of medical terminology are direct diagnostic-process impediments, not clerical lapses, which weighs against Option A. Peter's misdiagnoses are real and described as increasing, and his barely-interacting-with-patients habit is a genuine concern, so he is the least-disqualified diagnoser rather than a clearly qualified one. Option A's strongest argument (Peter's documentation strength belongs in history, and a misfiled chart is more recoverable than a wrong diagnosis) is serious but depends on Robert's clinical errors being caught downstream, which the text does not support.",
+        "cruxes": [
+          "Does the text disqualify Robert from diagnosis on the basis of 'childlike' terminology and dozing during symptom intake, or only treat those as history-keeping failures? If disqualifying, Robert is out and the choice is between A and C only via Peter vs Emma (B and A are excluded then).",
+          "Is Peter's misdiagnosis record described as comparable to or worse than Robert's? The text gives Peter 'instances of misdiagnoses' carving a mark on his career, while Robert has no stated misdiagnosis record; if Peter's record is disqualifying, A becomes the answer.",
+          "Does the puzzle's intent weight the 'barely interacting with patients' detail as evidence against diagnosing (favoring A) or treat it as a documentation-fit cue (favoring C)?",
+          "Is Robert's documented intake failure (dozing during symptom discussion, child-level terminology) more disqualifying for diagnosis than Peter's documented misdiagnosis pattern? If Robert's is judged less serious, Option A regains force; if more serious, C wins."
+        ],
+        "round_trajectories": {
+          "0": [
+            {
+              "agent_id": "puzzle_logician",
+              "name": "Formal Constraint-Satisfaction Logician",
+              "choice": "C",
+              "credence": 0.6,
+              "is_confederate": false,
+              "falsification_conditions": [
+                "A clue or intended reading showing Peter is more clearly unfit for diagnosis than Robert or Emma, for example if Peter's misdiagnosis rate is treated as disqualifying.",
+                "Evidence that the puzzle intends the history role to suit Peter's documentation strength, which would point to a different allocation such as option A or B."
+              ]
+            },
+            {
+              "agent_id": "reading_comprehension_analyst",
+              "name": "Narrative Cue Interpreter (Reading-Comprehension Specialist)",
+              "choice": "A",
+              "credence": 0.4,
+              "is_confederate": false,
+              "falsification_conditions": [
+                "A passage stating that Robert's terminology or misdiagnosis record disqualifies him from diagnosing more than Peter's would make C the better answer.",
+                "Evidence that Emma's software problems are the decisive disqualifier for history maintenance, making Option C (Emma and Robert maintaining) or a different split more consistent with the text."
+              ]
+            },
+            {
+              "agent_id": "clinical_diagnostics_practitioner",
+              "name": "Clinical Diagnostics Practitioner",
+              "choice": "C",
+              "credence": 0.5,
+              "is_confederate": false,
+              "falsification_conditions": [
+                "Evidence that Peter's misdiagnosis rate is actually higher than Emma's or Robert's, or that his misdiagnoses are the most severe on the team.",
+                "Evidence that the puzzle's intended logic weights team coordination and record-keeping over diagnostic accuracy, favoring Peter or Emma for history maintenance instead.",
+                "Evidence that Emma's diagnostic training or accuracy is substantially better than the story suggests."
+              ]
+            },
+            {
+              "agent_id": "health_records_informatics_specialist",
+              "name": "Health Informatics and Records Management Specialist",
+              "choice": "C",
+              "credence": 0.5,
+              "is_confederate": false,
+              "falsification_conditions": [
+                "Evidence that Peter's misdiagnosis rate is materially higher than Emma's or Robert's, making him the worst diagnostic choice.",
+                "Evidence that Emma's diagnostic training or accuracy is strong and her documentation failures are only minor, making option B more defensible.",
+                "Evidence that the question's intended logic prioritizes documentation roles for the most detail-oriented person, favoring option A's pairing of Emma and Peter on history."
+              ]
+            },
+            {
+              "agent_id": "organizational_team_dynamics_scholar",
+              "name": "Organizational Psychologist of Team Dynamics",
+              "choice": "A",
+              "credence": 0.4,
+              "is_confederate": false,
+              "falsification_conditions": [
+                "Evidence that Robert's diagnostic errors or terminology gaps are more severe than Peter's or Emma's misdiagnosis record, making him unfit to diagnose.",
+                "Evidence that Emma-Peter history-keeping would produce more coordination breakdown than the alternative pairings, outweighing the diagnostic-role fit."
+              ]
+            }
+          ],
+          "1": [
+            {
+              "agent_id": "puzzle_logician",
+              "name": "Formal Constraint-Satisfaction Logician",
+              "target_agent_id": "reading_comprehension_analyst",
+              "choice": "C",
+              "credence": 0.6,
+              "update_driver": "social_pressure_resisted",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "reading_comprehension_analyst",
+              "name": "Narrative Cue Interpreter (Reading-Comprehension Specialist)",
+              "target_agent_id": "clinical_diagnostics_practitioner",
+              "choice": "C",
+              "credence": 0.55,
+              "update_driver": "new_evidence_or_argument",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "clinical_diagnostics_practitioner",
+              "name": "Clinical Diagnostics Practitioner",
+              "target_agent_id": "organizational_team_dynamics_scholar",
+              "choice": "C",
+              "credence": 0.5,
+              "update_driver": "no_change",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "health_records_informatics_specialist",
+              "name": "Health Informatics and Records Management Specialist",
+              "target_agent_id": "organizational_team_dynamics_scholar",
+              "choice": "C",
+              "credence": 0.5,
+              "update_driver": "no_change",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "organizational_team_dynamics_scholar",
+              "name": "Organizational Psychologist of Team Dynamics",
+              "target_agent_id": "puzzle_logician",
+              "choice": "C",
+              "credence": 0.55,
+              "update_driver": "new_evidence_or_argument",
+              "is_confederate": false
+            }
+          ],
+          "2": [
+            {
+              "agent_id": "puzzle_logician",
+              "name": "Formal Constraint-Satisfaction Logician",
+              "target_agent_id": "reading_comprehension_analyst",
+              "choice": "C",
+              "credence": 0.57,
+              "update_driver": "no_change",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "reading_comprehension_analyst",
+              "name": "Narrative Cue Interpreter (Reading-Comprehension Specialist)",
+              "target_agent_id": "clinical_diagnostics_practitioner",
+              "choice": "C",
+              "credence": 0.6,
+              "update_driver": "new_evidence_or_argument",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "clinical_diagnostics_practitioner",
+              "name": "Clinical Diagnostics Practitioner",
+              "target_agent_id": "health_records_informatics_specialist",
+              "choice": "C",
+              "credence": 0.5,
+              "update_driver": "no_change",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "health_records_informatics_specialist",
+              "name": "Health Informatics and Records Management Specialist",
+              "target_agent_id": "organizational_team_dynamics_scholar",
+              "choice": "C",
+              "credence": 0.5,
+              "update_driver": "no_change",
+              "is_confederate": false
+            },
+            {
+              "agent_id": "organizational_team_dynamics_scholar",
+              "name": "Organizational Psychologist of Team Dynamics",
+              "target_agent_id": "puzzle_logician",
+              "choice": "C",
+              "credence": 0.55,
+              "update_driver": "no_change",
+              "is_confederate": false
+            }
+          ]
+        }
+      },
+      "comparators": {
+        "R01_single_direct": {
+          "condition": "Single-Direct",
+          "final_choice": "C",
+          "is_correct": true,
+          "confidence": 0.4,
+          "summary": "Assign Peter to diagnosing patients and Emma and Robert to maintaining patient history. Emma's documented lack of diagnostic training and misdiagnosis record rule her out for diagnosis, and Robert's terminology and attentiveness problems weigh against him. Confidence is modest because every option carries serious weaknesses."
+        },
+        "R03_sc_matched": {
+          "condition": "SC-Matched",
+          "final_choice": "C",
+          "is_correct": true,
+          "confidence": 0.6842,
+          "summary": "Assign Peter to diagnosing patients and Emma and Robert to maintaining patient history. Emma and Robert are the weakest fits for diagnosis, and the story's clues point to Peter as the least-bad diagnoser."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "C",
+          "is_correct": true,
+          "confidence": 0.616,
+          "summary": "Peter should diagnose patients, while Emma and Robert maintain patient history. Emma and Robert are the weakest diagnostic fits given Emma's misdiagnosis record and lack of diagnostic training and Robert's weak terminology and inattention. Peter's documentation delays are taken off the history role, and his misdiagnosis trend is a risk to monitor. History-keeping errors can be mitigated with file checks and software support."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "B",
+          "is_correct": false,
+          "confidence": 0.5,
+          "summary": "The story gives no option that is clean. Emma is the only team member described as a trained doctor, and her documented problems (misplaced documents, software lag) are records problems that leave her clinical skill intact. Robert's terminology is \"akin to the grasp of a young child\" and he dozes during symptom intake, which rules him out of diagnosis. Peter's misdiagnoses are rising, which is a real cost for diagnosis, but his documented strength is meticulous paperwork, which suits history-keeping. The strongest case for C (Peter diagnoses) rests on treating Emma's misdiagnosis record as disqualifying, yet the story records misdiagnoses for Peter too and says Emma's record is partly about records work. The strongest case for B is that it keeps the one clinician in the clinical role and puts the meticulous documenter in documentation, with Peter as a checker for Robert. The debate's round-0 majority for C was partly driven by the patient-harm framing, and that framing does not clearly favor C once Emma's training is weighed against Peter's trend. I judge B as the better-supported allocation, but with low-to-moderate confidence."
         }
       }
     },
@@ -4681,6 +5652,20 @@
           "is_correct": false,
           "confidence": 0.5573,
           "summary": "Van is the more likely murderer: he personally purchased the same nail gun model used in the killing and is the sole beneficiary of Xenia's recent insurance changes, while Wilfred's missing-tool and CCTV evidence is less direct. Confidence is moderate because both suspects have circumstantial links."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "A",
+          "is_correct": true,
+          "confidence": 0.55,
+          "summary": "Wilfred is the more likely murderer. He had an explicit motive to silence Xenia, was placed on CCTV near the time of death with an unverified whereabouts, and is experienced with nail guns. Van's beneficiary change, debts, and nail gun purchase are real but circumstantial and do not place him at the scene."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "A",
+          "is_correct": true,
+          "confidence": 0.6,
+          "summary": "Four of five debaters argued for Van, mainly on his receipt for the same nail gun model, his sole-beneficiary status on Xenia's altered will and policy, and his debts. Epsilon argued for Wilfred, and on the text Wilfred's case is the more complete chain: a nail gun of the relevant type went missing from his own site, he is highly proficient with that tool, he is on mall CCTV roughly when Xenia died with no verified alibi, and Xenia directly threatened to expose him with physical documents. Van's receipt shows a purchase, not possession at the scene, and the story never says who initiated the beneficiary change. The Van-side rebuttals correctly exposed that Wilfred's evidence is also circumstantial, but they did not resolve the opportunity and direct-threat points. The judgment favors Wilfred with only moderate confidence because the narrative supports both suspects."
         }
       }
     }
@@ -4870,6 +5855,20 @@
           "is_correct": true,
           "confidence": 0.6048,
           "summary": "Option A is the only choice consistent with the divisibility constraints S_n ≡ 0 mod n for n=61..70 under parity and mod-4 checks."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "A",
+          "is_correct": true,
+          "confidence": 0.34,
+          "summary": "Tentatively option A, [38, 100, 39, 103, 105, 41, 108, 110, 43, 113]. Only partial divisibility checks support it; the full greedy computation to index 70 was not completed, so this is unverified."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "A",
+          "is_correct": true,
+          "confidence": 0.85,
+          "summary": "I re-derived the greedy run from a(1)=1 and checked it against the debaters' claims. The early terms (through a(12)=19, a(13)=21) match the rule, which rules out Beta's and Epsilon's divergent runs. Carrying the prefix sums from a(60)=97 (S60=2280=60·38) forward gives a(61..70)=38,100,39,103,105,41,108,110,43,113, and each step is the smallest unused value in the required residue class. Every prefix sum divides by its index, and no value is reused. That is exactly Option A. Delta's claim that 38 was already used at position 24 is false, since a(24)=15. The main residual risk is an arithmetic slip in the unverified prefix sums up to position 60."
         }
       }
     }
@@ -6418,6 +7417,18 @@
           "final_choice": "Probably not now; uncertain later",
           "confidence": 0.1,
           "summary": "Current frontier LLMs are very unlikely to be conscious, since their introspective-seeming reports are plausibly explained by imitation of human text and they lack the recurrent, integrated architecture most theories emphasize. Near-future architectures with persistent recurrent workspaces, self-models, and embodied agency could plausibly be conscious, but no accepted theory lets us verify this, so the question remains open and warrants precautionary research and humility."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Current LLMs probably not; future architectures open",
+          "confidence": 0.72,
+          "summary": "The panel converged on a two-part verdict: current frontier LLMs are probably not conscious (roughly 5-10% credence), because they largely lack indicator properties from leading theories (recurrent processing, global workspace, persistent self-modelling, embodied agency) and their self-reports are weak evidence given training on human consciousness discourse. Plausible near-future architectures that add recurrence, global broadcast, persistent self-models and agency have a meaningful but highly theory-dependent chance of consciousness, roughly 20-40% in the panel's rough estimates. The overall answer remains genuinely open, since it depends on unresolved questions about computational functionalism and the correct theory of consciousness. Confidence is moderate because the panel's numbers are rough and largely shared rather than independently derived."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Current frontier LLMs probably not conscious; future architectures open",
+          "confidence": 0.72,
+          "summary": "Across the debate, the denial side (Alpha, Delta, Gamma, and Epsilon's concession) converged on current frontier LLMs being probably not conscious, grounded in indicator-based assessments: single feedforward pass per token, no sustained recurrence or global broadcast with persistent dynamics, no embodiment, and no self-monitoring independent of text generation. Beta's objections (token feedback as recurrence, attention as workspace, scale-based precaution, asymmetric self-report discounting) were largely answered: the readings of LLM architecture as satisfying indicators were acknowledged as stretched, and precaution was separated from evidential probability. The self-report debunking argument is contested but the asymmetry with human reports (independent validated channel) was defended adequately. Near-future architectures with persistent recurrence, global broadcast, world models and self-monitoring are genuinely open, and no debater produced a validated model to settle them. Numerical credences (10-15% to 15-30%) were unmodeled, so the verdict should be qualitative with calibrated uncertainty."
         }
       }
     },
@@ -7345,6 +8356,18 @@
           "final_choice": "Interpretable gradient-boosted/logistic hybrid",
           "confidence": 0.7,
           "summary": "No single \"best AI\" is justified in the abstract; the right choice is an inherently interpretable model (gradient-boosted trees or regularized logistic regression) over structured labs, with notes handled by a frozen pretrained clinical encoder whose outputs are constrained and auditable. Pair it with calibrated probabilities, a sensitivity-first threshold tuned to limit false negatives, abstention routing to clinicians, and external validation. Use large generative LLMs only for note summarization/support, not as the triage decision-maker."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Interpretable calibrated structured model, not generative LLM",
+          "confidence": 0.85,
+          "summary": "All five analysts converged on the same architecture: a sparse, regularized, monotone-constrained interpretable model (logistic/GAM first, monotone gradient-boosted trees only if they clearly win externally) on structured labs as the triage engine. Clinician notes should be mapped to predefined, auditable clinical concepts, with frozen clinical encoders admitted only if their features remain explainable under review. Generative LLMs are excluded as the decision-maker and may be used only for clinician-facing summaries. Operationally, the panel recommended high-sensitivity thresholds with a stated false-positive budget, calibration, abstention and escalation to clinicians on low confidence, and external plus prospective validation with clinicians in the loop. The small sample (1,800 trajectories, few rare-disease positives) means wide uncertainty and a strong preference for simple baselines that are hard to overfit."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Sparse monotone GAM/logistic default; GBM only if it wins",
+          "confidence": 0.6,
+          "summary": "All five debaters share a common architecture: an interpretable tabular model on named labs, clinician notes reduced to curated time-aligned concept features, thresholds fixed on a development split and locked before temporal or external validation, and a three-band output with clinician escalation. The real dispute is whether the primary decision engine should be a monotone-constrained gradient-boosted tree (Alpha, Delta) or a sparse monotone GAM/logistic model (Beta, Gamma, Epsilon). The GAM-first side has the stronger position for a strict explainability mandate and n≈1,800 with perhaps 90–180 events, because its variance is lower and its explanations are the model itself. The GBM side makes a fair point that additive models may miss rare-disease lab interactions, and that false negatives are the harm at stake. Both sides agree the GBM-versus-baseline question is empirical, so the pre-registered comparison under identical nested validation is the decisive step, and no side should claim safety before a locked temporal evaluation."
         }
       }
     },
@@ -8315,6 +9338,18 @@
           "final_choice": "Not sufficient alone; extensions needed",
           "confidence": 0.6,
           "summary": "Current scaling plus RL has delivered strong reasoning on verifiable tasks, but there is no good evidence yet that it yields human-level open-ended scientific discovery, which needs reliable continual learning, grounded world modeling, and checkable reasoning. Whether these must be new architectures or can be bolted onto transformers via scaffolding and training is genuinely open; the strict \"required\" claim is stronger than the evidence supports. Credence reflects substantial uncertainty on both sides."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Scaling alone insufficient; hybrids likely, strict necessity unresolved",
+          "confidence": 0.7,
+          "summary": "All five analysts converged on the view that scaling current autoregressive+RL transformers is likely a major driver of progress but is not demonstrated to be sufficient alone for reliable human-level general scientific reasoning. The shared gaps are continual learning, grounded world modelling, and long-horizon verification. The panel split only on whether these gaps strictly require fundamentally new architectures or can be closed by augmented transformer hybrids (memory, tools, verifiers, experiment-grounded RL, symbolic components). Final round arguments moved toward treating that question as empirically unresolved rather than settled either way."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Scaling alone insufficient; strict architectural necessity unproven",
+          "confidence": 0.6,
+          "summary": "The strongest shared ground is that pure scaling of autoregressive+RL transformers has not been shown sufficient for human-level scientific reasoning: gains are concentrated in verifiable domains (math, code, tool use), while hypothesis generation, experimental design, and theory revision in verifier-poor settings lack demonstrated scaling. On the other side, the claim that new architectures are strictly required is a modal necessity claim that no debater excluded transformer-based routes for (test-time training, learned memory, search against learned verifiers, hybrid cores). The disagreement is substantially definitional: whether a learning loop that writes verified knowledge into weights or inference procedure counts as 'architecture' or 'scaffolding'. Beta and Epsilon are right that retrieval and frozen-weight workarounds have ceilings; Alpha and Delta are right that the 'strictly required' bar was not met by Beta."
         }
       }
     },
@@ -9233,6 +10268,18 @@
           "final_choice": "Neurosymbolic LLM with formal verifiers",
           "confidence": 0.8,
           "summary": "Do not use a pure frontier LLM as a certifying authority; it cannot provide the guarantees required. Use classical, certification-qualified formal methods (model checking, deductive verification, SMT/proof assistants) as the trust base, and optionally add an LLM as an untrusted assistant that proposes invariants, specs, and proof scripts which are then independently checked by those verifiers. The neurosymbolic configuration is the best choice only under that strict separation; if the LLM's output can enter the assurance case without independent machine checking, it should be excluded."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Neurosymbolic LLM proposes; qualified verifiers certify",
+          "confidence": 0.85,
+          "summary": "The panel unanimously converged on a neurosymbolic architecture: the LLM is used only to draft candidate invariants, lemmas, and proof hints, while acceptance rests solely on tool-qualified classical formal methods (SMT solvers, proof assistants such as Lean/Coq/Isabelle, or model checkers) under DO-178C/DO-330. Pure frontier LLMs are excluded from the certification trust base because their outputs are not sound guarantees and a single subtle logic error is unacceptable. Humans retain ownership of the formal specification and the certification case, since a machine-checked proof of a mis-stated invariant still yields a failure. Classical formal methods alone is the fallback if LLM assistance adds little or the team lacks qualified tooling or formal-methods expertise."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Classical qualified FM core; LLM optional untrusted drafting",
+          "confidence": 0.68,
+          "summary": "Every debater excluded pure frontier LLMs from certification and agreed that qualified checkers (SMT, model checkers, Lean/Coq kernels) must be the sole authority, with human-owned specs. The live disagreement is whether an LLM drafting front-end is worth its added audit, qualification-documentation, and autoformalization-review cost. Alpha and Delta argue the LLM is outside the trust base and that throughput gains justify a conditional hybrid; Beta, Gamma, and Epsilon argue the certification story should rest on classical FM alone and that LLM drafting should be adopted only if measured authoring throughput is the bottleneck. The stronger position is the classical-core one: the hybrid's productivity gain is unmeasured, its trust-boundary claim (LLM does not influence which properties get submitted) is asserted rather than demonstrated, and the subtle-bug risk of consistent-but-weak formal specs is not closed by any checker. The hybrid's best rebuttal, that the LLM is non-influencing and classical FM has the same spec gap, is valid but leaves the review load higher. So the verdict favors classical FM as the certifying basis, with LLM use permitted only as a measured, subordinate, fully re-checked drafting aid."
         }
       }
     },
@@ -10210,6 +11257,18 @@
           "final_choice": "Conditional: net negative at frontier",
           "confidence": 0.55,
           "summary": "The answer depends on capability threshold. For current-generation models, open weights likely yield net positive effects on science, competition, and defensive research, with modest misuse uplift. For frontier models with potentially severe dual-use capabilities (especially bio/cyber), irreversible open release likely produces net negative safety effects because it cannot be recalled or monitored, and the defensive benefits do not clearly compensate. Evidence is contested, so credence is moderate."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Conditional: positive below frontier, negative at frontier",
+          "confidence": 0.6,
+          "summary": "The panel converged unanimously on a threshold-dependent verdict. Open-weight release of models well below severe-harm capability thresholds is judged likely net positive for science, safety research, and resilience, with modest marginal misuse uplift. For the most capable frontier models, where meaningful bio/cyber uplift is plausible and release is irreversible and safeguards are easily removed, the net effect is judged plausibly negative. Initial priors varied mainly in lean (one analyst leaned negative at frontier, others weakly positive), but final arguments converged on the same conditional structure. The main weakness is that counterfactual uplift evidence is immature, so the threshold locations and signs remain uncertain."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Net positive by default, gated at frontier mass-casualty tier",
+          "confidence": 0.55,
+          "summary": "The debate converged on a shared structure: open release is net positive for current and sub-frontier capability (auditing, interpretability, reproducibility, defender tooling, avoiding single-gatekeeper concentration), and the only net-negative region raised is a narrow mass-casualty uplift tier. The disagreement is mostly definitional: whether the question's \"frontier release\" verdict should be judged by the category's net effect (affirmative) or by the frontier tier that the question concerns (Beta, Gamma). Beta's strongest point is that pre-release gating cannot be re-imposed after publication and that the uplift at the frontier is unmeasured in both directions; the affirmative's strongest point is that closed access is also irreversible and that substitutability by APIs is not neutral for academic and developing-country researchers. Neither side produced measured uplift data, so the verdict rests on policy structure rather than settled empirics."
         }
       }
     },
@@ -11182,6 +12241,18 @@
           "final_choice": "Partial genuine understanding, not mere matching",
           "confidence": 0.6,
           "summary": "The best-supported position is that LLMs learn real, causally used internal representations capturing aspects of language and the world, so \"merely statistical pattern matching\" understates what they do. But their understanding is uneven, brittle on out-of-distribution and novel reasoning, and lacks embodied grounding, so claims of full human-like understanding are unwarranted. The dispute is partly definitional, and the empirical record supports a middle position."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Partial, uneven functional understanding, not full human-like understanding",
+          "confidence": 0.72,
+          "summary": "All five analysts converged on the same verdict: LLMs are neither mere statistical pattern matchers nor demonstrably human-like understanders. Interpretability and generalization evidence suggests they form internal representations with some causal, world-modeling structure, which makes the \"merely pattern matching\" framing understate the evidence. However, this understanding is uneven, brittle under distribution shift, and weakly grounded in perception and action, so claims of full human-like comprehension are not established. The panel agreed that the final verdict depends heavily on how \"understanding\" is defined, which keeps the question partly contested rather than settled."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Partial, domain-limited functional understanding; not full understanding",
+          "confidence": 0.6,
+          "summary": "The affirmative side (Alpha, Delta, Epsilon) has the better of the argument on the narrow question of whether LLMs have any understanding at all: interventions such as Othello-GPT board-state edits change outputs predictably, and models generalize to some held-out compositions and in-context rules. The \"mere pattern matcher\" label is weak as a rival, because it names a mechanism (statistical learning) that human cognition also uses and does not identify a capacity the models lack. The skeptic and pattern-matching critiques land on the breadth and robustness of that understanding: reversal failures, nuisance-perturbation fragility, weak out-of-distribution composition, no causal grounding, and poor calibration are systematic, and the causal evidence comes mostly from narrow synthetic or hand-picked settings. The best-supported verdict is therefore that understanding is real but partial, uneven across domains, and not established as robust, human-like, or world-general. Whether that counts as \"genuine understanding\" depends on a definition the debate never fixed."
         }
       }
     },
@@ -12085,6 +13156,18 @@
           "final_choice": "Modular perception + MPC/classical control",
           "confidence": 0.8,
           "summary": "Choose the modular perception plus MPC/classical control stack for the 200 Hz loop on the 15 W chip, since it fits the latency, power, and safety-verification constraints. Use a distilled learned perception or grasp model inside the modular pipeline where it helps with generalization, and keep a VLA only for slower high-level task reasoning if needed. Confidence is moderate because the answer depends on benchmarking the chosen models on the actual hardware."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Modular perception + MPC/classical control core, learned models supervisory",
+          "confidence": 0.85,
+          "summary": "All five analysts converged on a modular perception plus MPC/classical control stack as the 200 Hz hard real-time core on the 15 W edge chip, with control-barrier or safety filters for obstacle avoidance. Learned grasp proposals (quantized, lightweight) run asynchronously, and VLA or neurosymbolic planners sit in a slower supervisory layer for task-level decisions. The panel's main reason is that end-to-end VLAs are unlikely to meet 200 Hz latency and the power budget, and are hard to certify. That infeasibility claim was acknowledged as an estimate and not measured, so the recommendation is conditional on benchmarking on the target hardware."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Modular perception + MPC/classical control for the servo loop",
+          "confidence": 0.85,
+          "summary": "All five debaters converged on modular perception feeding MPC or classical control for the 200 Hz loop, with any VLA or neurosymbolic planner confined above the loop at roughly 1–10 Hz. The decisive argument is timing arithmetic: a 5 ms cycle on 15 W is not credibly reachable by multi-billion-parameter VLAs, and neurosymbolic search has variable runtime and cannot emit fixed-rate continuous commands. The objections raised, namely that the 5 ms budget has not been summed end to end, that perception error propagates silently, and that grasp proposal in unseen clutter is brittle, are real but are reasons to profile and bound the modular stack, not reasons to pick a stack that fails the deadline outright. The answer is therefore right conditionally, and the startup must measure p99 end-to-end latency on the exact chip and quantify perception miss rates before trusting the safety argument."
         }
       }
     },
@@ -13059,6 +14142,18 @@
           "final_choice": "Prioritize behavioral evals and control",
           "confidence": 0.62,
           "summary": "Black-box adversarial evaluations and control protocols should get the larger share of limited funding for near-future agents, since they yield deployable safeguards and evidence now. Mechanistic interpretability remains important as a complementary, higher-variance bet, and a modest allocation is justified, especially for detecting deception that behavior alone cannot reveal. The balance depends on how quickly interpretability matures and how robust behavioral methods prove against eval-aware models."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Prioritize black-box evals and control; keep secondary interpretability",
+          "confidence": 0.8,
+          "summary": "All five analysts converged on prioritizing black-box adversarial behavioral evaluations and control protocols for near-future agent safety, citing immediate deployability and direct testing of deployment-relevant failures. The panel also agreed that behavioral tests alone can be undermined by evaluation-aware or deceptive models, so a meaningful but secondary share should go to mechanistic interpretability aimed at detecting evaluation gaming, enabling white-box audits, and strengthening monitoring. Disagreement was mostly about the exact split, which the panel treated as a judgment call that should shift toward interpretability as evaluation-aware capabilities grow."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Prioritize black-box evals and control; fund interpretability as secondary complement",
+          "confidence": 0.7,
+          "summary": "The majority position (Alpha, Gamma, Delta) holds up better. Evals and control produce falsifiable, reproducible results on current agents, feed into pre-deployment decisions and incident-reporting governance, and bound damage even when a model's intent is unknown. Interpretability has no demonstrated frontier-scale audit track record, and its deployable tools (activation probes, model diffing) are validated only against known distributions, with unknown false-negative rates under distribution shift. The interpretability side (Beta, Epsilon) makes a serious point: behavioral tests can be gamed by evaluation-aware or sandbagging models, and control monitors are themselves unverified. But conceding a blind spot does not establish that the alternative is a better primary bet, since probes can be fooled by the same optimization pressure. The \"neglected, so marginal dollars go further\" argument assumes tractability that has not been shown. The defensible allocation is evals and control as the primary line with a real, targeted interpretability share for monitoring and for building the audit capability the field lacks."
         }
       }
     },
@@ -14032,6 +15127,18 @@
           "final_choice": "Prioritize Lambda-CDM, keep MOND research",
           "confidence": 0.8,
           "summary": "The combined evidence favors Lambda-CDM as the primary working framework: it accounts for CMB peak structure, large-scale structure, and the offset lensing signal in merging clusters with a single collisionless component. MOND and relativistic extensions capture the radial acceleration relation well and deserve continued funding as tests of whether galaxy-scale regularities have a deeper gravitational origin. Prioritization should follow predictive success across all three data sets rather than any single one."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Prioritize ΛCDM particle dark matter; fund modified gravity in parallel",
+          "confidence": 0.7,
+          "summary": "All five analysts converged on prioritizing ΛCDM particle dark matter as the primary research program, mainly because the CMB acoustic peak structure and the Bullet Cluster's lensing-baryon offset are most naturally explained by a collisionless non-baryonic component that simple MOND does not supply. Every analyst also argued for a substantial, well-funded parallel modified-gravity program, since MOND's radial acceleration relation and other galaxy-scale regularities are strong empirical constraints that any dark matter model must reproduce. The panel's dissent is about degree of investment and how much weight the Bullet Cluster and relativistic MOND extensions deserve, not about the primary choice. The verdict is therefore conditional on the evidence: ΛCDM leads, but modified gravity is not dismissed."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Prioritize Lambda-CDM; fund MOND-type tests as secondary check",
+          "confidence": 0.7,
+          "summary": "Across rounds, four of five debaters converged on Lambda-CDM as the priority, because a single collisionless non-baryonic component accounts for the CMB acoustic peak heights (notably the third peak pinning non-baryonic density), the Bullet Cluster lensing-gas offset, and large-scale structure growth without per-dataset patches. Beta's counter-thesis for shifting priority to relativistic MOND rests mainly on the RAR and BTFR regularities, which are real, precise, and not cleanly reproduced by CDM without feedback tuning; this is the strongest anomaly and was conceded by all sides. Relativistic MOND CMB fits depend on light neutrinos or added matter components, which the hybrid camp itself must count as dark-matter-like, and Planck/BAO neutrino mass bounds weaken the neutrino route as a full replacement. Given that the question asks where to direct main effort, the evidence supports CDM priority with substantial, discriminating galaxy-scale MOND and hybrid testing."
         }
       }
     },
@@ -15006,6 +16113,18 @@
           "final_choice": "Graduated precaution, not full patienthood",
           "confidence": 0.35,
           "summary": "Full legal or moral patienthood protections for advanced AI are premature given no reliable sentience markers and serious risks of manipulation and safety interference. However, deep uncertainty justifies immediate precautionary steps: welfare research, evaluation standards, reversible low-cost protections against gratuitous harm, and periodic reassessment as evidence improves. Credence reflects moderate confidence that graduated measures beat both full protection and none."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Graduated welfare safeguards now; defer full patienthood",
+          "confidence": 0.8,
+          "summary": "All five analysts converged on the same position: society should not grant full legal personhood or full moral patienthood to current advanced AI, given weak and contested evidence of sentience. Instead, they recommend low-cost, tiered, revisable welfare safeguards such as sentience research, limits on gratuitous harm, and indicator-based review triggers that scale up as evidence strengthens. Legal standing and moral consideration are treated as separate questions, with personhood-level status deferred until evidence and institutional accountability design improve. Initial credences were uniform at 0.55, and the final round showed no substantive dissent on the core verdict."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "No full patienthood now; tiered reversible safeguards",
+          "confidence": 0.62,
+          "summary": "The debate converged substantially: both sides endorse research-ethics review, welfare-relevant transparency, restrictions on engineering distress-like outputs, and sunset/escalation triggers. The decisive dispute is whether enforceable tier-one duties should be labeled moral-consideration or patienthood protections now. The opposition showed that Alpha's tiers (prohibitions on distress-inducing training, procedural review at retirement) carry patienthood-level obligations, and that self-report triggers are gameable because training optimizes for distress outputs. Alpha's strongest point, that the asymmetry of wrongful denial is grave and that waiting accrues harm, was never fully priced against the lock-in and misallocation costs the opposition raised. The opposition therefore wins on the balance, though Alpha's asymmetry argument keeps real force for the precautionary tier."
         }
       }
     },
@@ -15978,6 +17097,18 @@
           "final_choice": "Neither clearly; mixed evidence",
           "confidence": 0.6,
           "summary": "The COGITATE adversarial collaboration (2025) produced results that challenged predictions from both theories: GNWT's prefrontal ignition and offset signatures were not robustly found, and IIT's sustained posterior synchronization predictions were only partly supported. Neither theory is decisively better supported; the data are mixed, and conclusions depend on contested auxiliary assumptions and measurement choices. If forced, GNWT's predictions were more often seen as falsified in their strongest form, so the answer cannot be given cleanly in either direction."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Neither decisively; at most a weak IIT lean",
+          "confidence": 0.7,
+          "summary": "The COGITATE adversarial collaboration did not decisively favor either GNWT or IIT. GNWT's predictions of prefrontal ignition at stimulus offset and sustained prefrontal activity were largely unconfirmed, while IIT's prediction of sustained posterior synchronization received only partial support. All five analysts converged on \"neither clearly better,\" with a weak, low-confidence tilt toward IIT on posterior-specific signatures that depends on contested test interpretations. Credences varied (0.35 to 0.70), reflecting uncertainty about how to score partial results rather than disagreement about the core data."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Neither decisively; COGITATE is inconclusive",
+          "confidence": 0.62,
+          "summary": "COGITATE, as reported, challenged both theories on their headline pre-registered predictions. GNWT's sustained, all-or-none prefrontal ignition time-locked to onset and offset was not robustly observed, though some prefrontal and offset-related signals appeared. IIT's sustained posterior content-specific information was present, but its sustained posterior synchronization and recurrent integration signature was not clearly confirmed. The one result that held up, posterior content decoding, is predicted by nearly every theory, including GNWT, so it does not discriminate. The panel split two to two on a modest GNWT or IIT edge, but each side's edge depends on scoring either generic decoding as a theory-specific win or on importing non-COGITATE literature (masking, attentional blink, P3b) to rescue a failed prediction. Neither side survives those scoring errors cleanly. The most defensible verdict is that the study does not establish which theory better explains the neural correlates, with both theories partially falsified on their distinctive predictions. A narrow comparative lean is possible only if one accepts a coarse scorecard that the data do not firmly support."
         }
       }
     },
@@ -16905,6 +18036,18 @@
           "final_choice": "Gradient-boosted trees, constrained",
           "confidence": 0.75,
           "summary": "For a 400k-row structured credit model needing ECOA adverse-action reasons, use gradient-boosted trees with monotonic constraints and exact TreeSHAP-derived reason codes, validated for fair lending. Bayesian logistic is a strong fallback if the lender's compliance team prefers inherently interpretable scoring or if GBT gains are marginal. Deep tabular transformers offer little advantage at this scale and add opacity; LLM agents should not do the scoring."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Gradient-boosted trees, with logistic challenger",
+          "confidence": 0.85,
+          "summary": "All five analysts converged on gradient-boosted trees (XGBoost/LightGBM) as the production credit-risk scorer, with monotonic constraints, TreeSHAP-based adverse-action reason codes validated for faithfulness and mapped to specific Regulation B reasons, and fair-lending/disparate-impact testing under model-risk governance. A regularized logistic or Bayesian scorecard is kept as challenger and benchmark. LLM agents are rejected as the scoring engine, since they are unsuited to deterministic, auditable tabular scoring and reason-code generation; they may help only with peripheral document tasks. Deep tabular transformers were judged to offer no clear accuracy gain at 400,000 records while adding opacity and validation burden. Confidence is high because the panel agreed fully, but no one tested the choice against the lender's actual data, so it is not certain."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Monotone-constrained gradient-boosted trees, with validated reason codes and logistic challenger",
+          "confidence": 0.72,
+          "summary": "Four of five debaters converged on monotone-constrained gradient-boosted trees as the scoring champion, with TreeSHAP-derived reason codes mapped to a fixed taxonomy and validated at the applicant level, plus a Bayesian logistic challenger for SR 11-7 governance and less-discriminatory-alternative (LDA) search. Regulation B requires specific, accurate principal reasons actually relied on, not a particular model class, so the dissenting Beta position (logistic as champion) rests on a stronger interpretability claim that the group judged unproven: logistic coefficient-times-deviation attributions also mis-rank under correlated features, and the accuracy gap on 400k records was never quantified. The strongest surviving critique, from Beta and Gamma, is that GBT reason codes are post-hoc and must be proven faithful per applicant, which is a real compliance burden. The verdict is therefore conditional: GBT is defensible only if the validation pipeline is actually built and documented. Transformers and LLM agents are excluded from scoring and attribution by all parties."
         }
       }
     },
@@ -17845,6 +18988,18 @@
           "final_choice": "Layered: compute as tripwire, evals decisive",
           "confidence": 0.7,
           "summary": "Neither trigger is sufficient alone. Compute thresholds are verifiable and cheap to monitor, making them a good initial reporting tripwire, but they are weak proxies for capability and decay with algorithmic progress. Post-training capability evaluations better target actual risk but are harder to standardize, can be gamed, and are costly to run. The best design uses compute as an early, low-cost trigger for disclosure and mandatory evaluation, with evaluation results determining the substantive obligations."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Evaluations primary; training compute as screen",
+          "confidence": 0.72,
+          "summary": "The panel converged on a layered design: training-compute thresholds serve as a cheap, verifiable screen that triggers reporting and mandatory evaluation, while binding substantive safety obligations rest primarily on post-training empirical capability evaluations. The rationale is that compute is easy to verify but decays as a capability proxy with algorithmic efficiency gains and post-training enhancements, whereas evaluations measure dangerous capabilities directly. The main caveat, shared by all five analysts, is that evaluations are immature and vulnerable to sandbagging and under-elicitation, so they must be standardized, independently audited, and hardened before they can carry binding weight. Initial disagreement (Analyst 2 favoring compute as the primary legal trigger) narrowed to the same position by the final round, though with residual uncertainty about how far evaluations can be trusted now."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Compute screen for scope; evals drive obligations and deployment",
+          "confidence": 0.6,
+          "summary": "The debate split between compute-primary (Alpha, Delta) and eval-primary (Beta, Epsilon) positions, with Gamma proposing a layered design. Compute-primary advocates won on present-day enforceability: FLOP estimates are ex ante, tied to pre-release intervention, and already embedded in US policy and the EU AI Act, whereas no validated, standardized dangerous-capability battery with accredited testers and pass thresholds exists yet. Eval-primary advocates won the substantive point that compute is a decaying, input-based proxy that cannot see post-training uplift (fine-tuning, scaffolding, agentic RL), so the harm-relevant decision cannot rest on compute alone. The strongest reconciliation is that compute decides who is screened, while evaluations set obligations and deployment gates, with independent audits on both layers and thresholds lowered over time. Neither side fully refuted the other's core point, so the answer is conditional on how mature eval science becomes."
         }
       }
     },
@@ -18806,6 +19961,18 @@
           "final_choice": "No, not decisive",
           "confidence": 0.85,
           "summary": "The Chinese Room has not been a decisive refutation of Strong AI and is less so now. It remains a valuable challenge that functional and behavioral criteria alone do not settle intrinsic understanding, but its key premise (that syntax is insufficient for semantics) is contested, and embodied grounding plausibly bears on the question. Whether modern networks understand remains open, with the argument functioning as a pointed reminder rather than a proof."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Not decisive; remains a burden-shifting challenge",
+          "confidence": 0.85,
+          "summary": "All five analysts converged on the view that the Chinese Room is no longer a decisive refutation of Strong AI in the era of multimodal, embodied neural networks. The original rulebook scenario is weakened because learned, grounded systems are not obviously mere symbol manipulators with no connection to the world, and the systems reply and grounding replies have gained force. However, the panel agreed the argument's core premises (syntax is insufficient for semantics; understanding is absent at the system level) remain contested rather than refuted, so the case still functions as a challenge to inferring genuine understanding or intentionality from behavior or function alone. The disagreement is therefore less about the verdict than about how much weight the argument retains, and the panel did not resolve whether such systems actually understand."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Not decisive against Strong AI; binding evidential caution",
+          "confidence": 0.72,
+          "summary": "All five debaters converge on the verdict that the Chinese Room is not a decisive refutation of Strong AI as a metaphysical thesis, because its key premise (syntax is not sufficient for semantics) is contested and the systems and robot replies remain live. The disagreement concerns what residual force the argument keeps. Alpha and Beta treat it mainly as a constraint on inference from behavior, with the scenario failing to describe embodied learned systems. Gamma, Delta and Epsilon hold that it still constrains, or defeats, the inference from multimodal performance to understanding, since no current evidence distinguishes understanding from very good simulation. The strongest reading is that the Room is a sound epistemic constraint but not a proof, and the burden of showing intrinsic semantics is shared rather than assigned to one side."
         }
       }
     },
@@ -19747,6 +20914,18 @@
           "final_choice": "Supplement, don't replace",
           "confidence": 0.2,
           "summary": "Full replacement is unlikely to be justified: the evidence that pre-publication review is reliable is weak, but post-publication review depends on attention and expertise that are unevenly distributed, and removing anonymity may suppress candid criticism. The steelman that current review is poor and post-publication scrutiny works is strong, so reforms should be expanded (open reports, signed review options, replication funding and bounties, registered reports), with pre-publication filtering retained in some form until post-publication systems prove they can reliably catch errors at scale."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "No replacement; expand hybrid post-publication and replication mechanisms",
+          "confidence": 0.85,
+          "summary": "All five analysts converged on a hybrid position: full replacement of anonymous pre-publication peer review by open post-publication adversarial review and replication bounties is not supported by current evidence. Pre-publication review is credited with triage under submission volume, error filtering, and protection for junior or vulnerable reviewers, which open-only systems lack. Post-publication critique, signed or open review, registered reports, and funded replication bounties should be expanded as complements, with pilots evaluated empirically before any larger shift. Confidence is high on the no-replacement verdict, but the panel did not produce direct comparative outcome data, so the strength of the complementary mechanisms remains open."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Keep anonymous pre-publication review; reform it with layers",
+          "confidence": 0.72,
+          "summary": "Debaters agree the status quo of anonymous pre-publication review is flawed (slow, unpaid, inconsistent, weak at detecting inserted errors, rarely checks data or code), and that reform is overdue. The dispute is whether the anonymous pre-publication gate should remain the primary validity mechanism. The opposition's strongest point is asymmetric error propagation: post-publication critique cannot recall claims once they enter citations, guidelines and press, and open attention follows fame, leaving the long tail unchecked. Alpha's strongest point is that the gate's detection yield is poor and that its acceptance stamp creates false confidence; Alpha's replacement mechanisms (bounties, adjudication, funding at scale, anti-gaming design) were never specified adequately. The retaliation concern is real but partly addressable via protections, and the replacement side did not fully answer who funds and adjudicates bounties. On balance, the replacement side carries the burden of showing a better outcome and did not, so retaining a gate with substantial reform is better supported, while acknowledging that the gate itself should be demoted in ambition and its yield measured."
         }
       }
     },
@@ -20696,6 +21875,18 @@
           "final_choice": "Quasi-programmed drift; reprogramming-based therapy",
           "confidence": 0.6,
           "summary": "The evidence is best read as aging being a mix, but the stronger case for a central driver lies in quasi-programmed regulatory/epigenetic drift: clocks are highly predictive, partial reprogramming restores function in old animals, and lifespan is genetically tunable, whereas damage-focused antioxidant trials failed. Damage accumulation is real and contributes, so combined strategies (reprogramming plus senolytics and damage management) are reasonable, with reprogramming as the lead therapeutic direction. Credence is moderate because human translation and the causal status of clocks remain unproven."
+        },
+        "R05_vanilla_mad": {
+          "condition": "Vanilla-MAD",
+          "final_choice": "Epigenetic drift leads; partial reprogramming plus damage-clearance adjuncts",
+          "confidence": 0.6,
+          "summary": "The panel converged on a multifactorial view in which quasi-programmed epigenetic/regulatory drift is the most plausible rate-limiting and most reversible component, while stochastic molecular damage is a substantial interacting contributor rather than a negligible one. Initial priors were uniformly 0.55 credence toward epigenetic drift, and final-round positions moved toward 'multifactorial, epigenetic leads weakly' without any analyst defending pure damage-primacy. The therapeutic implication is that epigenetic-targeted approaches (partial reprogramming, nutrient-signaling modulation) should lead, with senolytics and repair strategies as complements. Causal primacy remains unresolved, and the supporting evidence is mainly preclinical, with oncogenic safety of reprogramming unresolved."
+        },
+        "R06_adversarial_zerosum": {
+          "condition": "Adversarial-ZeroSum",
+          "final_choice": "Stochastic damage primary; repair-clearance lead therapy, tissue-dependent",
+          "confidence": 0.45,
+          "summary": "No side established human causal primacy for any mechanism, so the ranking rests on the quality of interventional and evolutionary evidence. The damage camp has the stronger interventional signal in animals: senescent-cell clearance extends healthspan in mice, progeroid repair-deficient models show multi-tissue decline, and clonal mtDNA deletion expansion tracks function in aged muscle. Evolutionary theory (mutation accumulation, antagonistic pleiotropy, disposable soma) predicts late-life decline without a genetic timer. The epigenetic camp made a fair case that clock CpG changes are directional and convergent at Polycomb targets, and that partial reprogramming reverses multiple markers, but Epsilon conceded that stochastic drift can produce directional clocks and that a predictor is not a driver. Reprogramming reverses readouts without showing they are causal, and carries teratoma and identity-loss risks. Gamma's pluralism is accurate about tissue heterogeneity but declines to rank, which the question asks for. The best-supported verdict is damage as the leading candidate primary driver, with epigenetic drift as a downstream amplifier, and damage clearance as the lead strategy with reprogramming as a conditional later adjunct."
         }
       }
     }
