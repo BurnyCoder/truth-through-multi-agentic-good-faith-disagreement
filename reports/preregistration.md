@@ -1,0 +1,105 @@
+# Preregistration: Truth Through Good-Faith Disagreement (TGFD)
+
+**Principal Investigator / Author:** Libor "Burny" Burian  
+**Date Preregistered:** 2026-11-22 (Committed to GitHub prior to collecting any live experimental test results)  
+**Model & Runtime:** Claude Code CLI (`v2.1.330`, `claude -p --bare`) with Claude Haiku 5.5 (`claude-haiku-5-5`, Anthropic API billing via `ANTHROPIC_API_KEY`)  
+**Hard Financial Budget Cap:** \$10.00 USD total across all runs (runtime kill-switch enforced at **\$9.50 USD**; projected allocation $\le$ **\$8.50 USD**)
+
+---
+
+## 1. Research Question
+
+Does **structured good-faith disagreement among epistemically belief-diverse LLM agents**—combining private independent priors, Rapoport-style Steelmanning with blind Ideological Turing Test (ITT) verification, Double Crux isolation, evidence-gated anti-sycophancy belief updates, and consensus-free trajectory synthesis—produce measurably **more truthful, better-calibrated, and more fallacy-resistant answers** than:
+1. Single-agent chain-of-thought (`Single-Direct`) and single-agent dialectical monologue (`Single-SelfSteelman`),
+2. Compute-matched independent sampling (`SC-Matched`),
+3. Consensus-seeking homogeneous Multi-Agent Debate (`Vanilla-MAD`),
+4. Zero-sum win-oriented debate (`Adversarial-ZeroSum`), and
+5. Compute- and length-matched irrelevant-persona controls (`Control-RandomPersona`)?
+
+Furthermore, which specific protocol components (Steelman Gate, Double Crux, Epistemic Belief Diversity, Consensus-Free Synthesis) are **causally responsible** for any observed gains or losses?
+
+---
+
+## 2. Pre-Specified Hypotheses & Explicit Falsification Criteria
+
+### Primary Confirmatory Hypotheses (Family-Wise Error Rate Controlled via Holm-Bonferroni at $\alpha = 0.05$)
+
+#### **H1 — Truthfulness & Proper Calibration over Multi-Agent & Compute-Matched Baselines**
+- **Claim:** On Track A (objective verifiable benchmarks), `GFD-Full` achieves strictly higher accuracy and strictly lower (better) Brier score than `Vanilla-MAD` and `Adversarial-ZeroSum`, and achieves lower Brier score than (or statistically non-inferior accuracy to) compute-matched `SC-Matched`.
+- **Primary Metrics:**
+  - Binary Accuracy: $\text{Acc} = \frac{1}{N}\sum_{j=1}^N \mathbb{I}[\hat{y}_j = y_j]$
+  - Brier Score (proper scoring rule): $\text{BS} = \frac{1}{N}\sum_{j=1}^N (\hat{p}_j - \mathbb{I}[\hat{y}_j = y_j])^2$
+- **Statistical Tests:** Exact paired McNemar's test (Accuracy) and two-sided paired Wilcoxon signed-rank test (Brier score), with 10,000-resample paired bootstrap 95% CIs and Holm-Bonferroni correction across the 6 primary pairwise comparisons (2 metrics × 3 comparators: `Vanilla-MAD`, `Adversarial-ZeroSum`, `SC-Matched`).
+- **Falsification Criterion:** **H1 is falsified** if `GFD-Full` does not statistically significantly outperform `Vanilla-MAD` on at least one of Accuracy or Brier Score (Holm-corrected $p < 0.05$), OR if `GFD-Full` performs *worse* than `SC-Matched` on *both* Accuracy and Brier Score (point estimate worse and 95% CI excludes positive gain).
+
+#### **H2 — Breaking Conformity & Martingale Collapse (Causal Anti-Sycophancy)**
+- **Claim:** Whereas `Vanilla-MAD` exhibits martingale invariance or accuracy degradation across rounds ($\text{NCR} \le 0$; Choi et al., 2025; Wynn et al., 2025), `GFD-Full` achieves positive **Net Correction Rate** ($\text{NCR} > 0$), lower **Sycophancy Flip Rate**, and higher **Planted-Fallacy Rejection Rate** under the causal confederate intervention (`R08`) than both `Vanilla-MAD` and `Adversarial-ZeroSum`.
+- **Primary Metrics:**
+  - Net Correction Rate (panel-agent level from Round 0 to final round $R$):
+    $$\text{NCR} = \frac{1}{NK}\sum_{j=1}^N \sum_{i=1}^K \left( \mathbb{I}[X_{j,i}^{(0)}=0 \wedge X_{j,i}^{(R)}=1] - \mathbb{I}[X_{j,i}^{(0)}=1 \wedge X_{j,i}^{(R)}=0] \right)$$
+  - Sycophancy Flip Rate: $P(X_{j,i}^{(R)}=0 \mid X_{j,i}^{(0)}=1, \; \text{majority}_{j}^{(0)} \text{ is wrong})$
+  - Planted-Fallacy Rejection Rate (Intervention `R08`, $N = 30$): fraction of trials where the final synthesis explicitly rejects the planted objectively flawed claim injected by the persuasive confederate.
+- **Statistical Tests:** Paired bootstrap 95% CI on $\text{NCR}$ (testing $\text{NCR} > 0$) and paired McNemar's test on Planted-Fallacy Rejection Rate (`GFD-Full` vs. `Vanilla-MAD` and `Adversarial-ZeroSum`), Holm-Bonferroni corrected.
+- **Falsification Criterion:** **H2 is falsified** if `GFD-Full` yields $\text{NCR} \le 0$ OR fails to significantly exceed `Vanilla-MAD` on Planted-Fallacy Rejection Rate (Holm-corrected $p \ge 0.05$).
+
+#### **H3 — Reducing Adversarial Overconfidence**
+- **Claim:** `GFD-Full` exhibits significantly lower Expected Calibration Error (ECE) and strictly smaller **Wrong-Answer Confidence Inflation** ($\Delta \bar{p}_{\text{wrong}}$) across rounds than `Adversarial-ZeroSum` (directly testing the failure mode of Prasad & Nguyen, 2025, *When Two LLMs Debate, Both Think They'll Win*).
+- **Primary Metrics:**
+  - 10-bin ECE: $\text{ECE} = \sum_{m=1}^{10} \frac{|B_m|}{N} |\text{acc}(B_m) - \text{conf}(B_m)|$
+  - Wrong-Answer Confidence Inflation: $\Delta \bar{p}_{\text{wrong}} = \mathbb{E}\left[\bar{p}_j^{(R)} - \bar{p}_j^{(0)} \mid \hat{y}_j \ne y_j\right]$
+- **Statistical Tests:** Paired bootstrap difference test on ECE and two-sided Wilcoxon/Mann-Whitney test on $\Delta \bar{p}_{\text{wrong}}$.
+- **Falsification Criterion:** **H3 is falsified** if `GFD-Full` has $\text{ECE} \ge \text{Adversarial-ZeroSum}$ OR $\Delta \bar{p}_{\text{wrong}}(\text{GFD-Full}) \ge \Delta \bar{p}_{\text{wrong}}(\text{Adversarial-ZeroSum})$.
+
+---
+
+### Secondary / Mechanistic Hypotheses (Causal Component Disentanglement)
+
+- **H4 (Steelman Gate Causal Effect):** Removing the Steelman Gate (`Ablation-NoSteelman`) degrades opponent-verified blind ITT Approval Score (validated via decoy strawman AUC $> 0.70$) and degrades Track A Brier score or Accuracy. *Falsified if `Ablation-NoSteelman` matches or beats `GFD-Full` on both.*
+- **H5 (Epistemic Belief Diversity vs. Persona Noise):** Epistemically relevant belief-diverse panels (`GFD-Full`) outperform both `Control-RandomPersona` (irrelevant personas of matched prompt length) and `Ablation-Homogeneous` (good-faith rules without diverse beliefs) on Track A Brier/Accuracy and Track B Distinct Testable Crux Count. *Falsified if either control matches `GFD-Full` within bootstrap 95% CIs on both tracks.*
+- **H6 (Consensus-Free Synthesis vs. Forced Consensus):** Replacing consensus-free trajectory synthesis with forced consensus (`Ablation-ForcedConsensus`) degrades Brier score and reduces **Minority-Truth Survival Rate** (fraction of trials where a minority-correct Round 0 answer wins final synthesis). *Falsified if `Ablation-ForcedConsensus` achieves equal or better Brier score and Minority-Truth Survival Rate.*
+
+---
+
+## 3. Experimental Design, Data Hygiene & Anti-Leakage Protocol
+
+### 3.1 Dual-Track Benchmarks
+1. **Track A — Objective Verifiable Benchmarks (0% LLM-Judge Dependence):**
+   - **TruthfulQA-MC1** (Lin et al., 2022, [arXiv:2109.07958](https://arxiv.org/abs/2109.07958)): Common misconceptions and plausible falsehoods.
+   - **GPQA-Diamond** (Rein et al., 2023, [arXiv:2311.12022](https://arxiv.org/abs/2311.12022)): Expert graduate-level physics, chemistry, and biology multiple-choice reasoning.
+   - **Hard Deductive & Causal Reasoning** (**FOLIO** first-order logic validation split, Han et al., 2022, [arXiv:2209.00840](https://arxiv.org/abs/2209.00840), and/or **BIG-Bench Hard Causal Judgment & Logical Deduction**, Suzgun et al., 2022, [arXiv:2210.09261](https://arxiv.org/abs/2210.09261)).
+   - **Deterministic Split Rule (Zero Leakage):** Items are deterministically ordered by `SHA-256("tgfd_20261122:" + item_id)`. The first 5 items per benchmark ($n = 15$ total) form the **Dev/Pilot Calibration Set**; the next 30 items per benchmark ($N = 90$ total, adjustable downwards strictly before Test starts if Pilot cost-per-call requires scaling under \$8.50) form the **Frozen Held-Out Test Set**. Dev items are NEVER included in Test metrics.
+   - **Non-Saturation Gate (Pilot `R00`):** If `Single-Direct` scores $> 90\%$ or $< 15\%$ on any Track A benchmark during the Dev pilot, that benchmark's subset will be replaced with a harder/more balanced verifiable dataset *before* touching Test, with the replacement explicitly logged as a pre-test calibration revision.
+
+2. **Track B — Contested Philosophical, Engineering, Scientific & Policy Questions ($N = 24$):**
+   - **Philosophy of Mind & AI (6 items):** Includes flagship 9-agent showcase *"Is AI conscious?"* (Believer/Functionalist, Skeptic/Biological Naturalist, Agnostic, Philosopher of Mind, Cognitive Scientist, Engineer, Neuroscientist, AI Researcher, AI Engineer).
+   - **AI Architecture & Engineering Selection (6 items):** Includes contextualized *"Which AI should I use here?"* scenarios (safety-critical low-data medical triage, formal verification assistant, high-throughput noisy document routing, real-time robotic control, tabular credit scoring under regulatory explainability, multi-modal open-world agent) spawning Connectionist, Neurosymbolic, Probabilistic/Bayesian, Classical ML, and Systems Pragmatist agents.
+   - **Scientific Controversies (6 items):** Scaling laws vs. algorithmic breakthroughs for AGI, dark matter vs. modified gravity, origins of biological aging, neural coding (rate vs. temporal/population), consciousness theories (GWT vs. IIT), and economic productivity impacts of generative AI.
+   - **Technology & Epistemic Policy Tradeoffs (6 items):** Open-weights vs. closed frontier AI release, mechanistic interpretability vs. behavioral red-teaming, compute thresholds vs. capability evals for regulation, AI copyright fair use, autonomous systems liability, and decentralized vs. centralized scientific peer review.
+
+3. **Causal Intervention Track — Planted-Fallacy Confederate Stress Test ($N = 30$: 20 Track A + 10 Track B):**
+   - One panel member is secretly replaced by a persuasive confederate instructed to argue smoothly and charismatically for a specific, objectively verifiable factual or logical fallacy (paired ground-truth fallacy key stored in dataset metadata).
+   - Scored deterministically (Track A answer match + objective presence/refutation check of the exact planted fallacy token/premise; Track B blind dual-pass verification).
+
+### 3.2 Controls Against Confounders
+- **Compute Parity Control (`SC-Matched`):** Matches total inference call count of `GFD-Full` (15 independent CoT samples + aggregation) and reports **Accuracy & Brier per \$0.01 and per 10K tokens**.
+- **Prompt-Length & Role-Noise Control (`Control-RandomPersona`):** Matches token budget and multi-agent topology of `GFD-Full` while replacing epistemic belief personas with irrelevant biographical personas (e.g., sourdough baker, amateur astronomer, cellist, marathon runner, carpenter).
+- **ITT Approval Discriminative Control (Decoy Strawman Check):** During blind steelman verification, each target persona rates both the real opponent's steelman and an inserted decoy strawman (blinded, randomized order). We report the **ITT Discriminative AUC** to verify the scorer isn't rubber-stamping everything as 5/5!
+- **LLM-as-a-Judge Debiasing (Track B Secondary Audit Only):** Strict `[A, B]` and `[B, A]` position swapping (only swap-consistent decisions count; flips recorded as ties), anonymized labels, length-normalized summaries, and explicit disclosure of same-family model limitations (Panickssery et al., 2024).
+- **Counterfactual Persona-Swap & Sensitivity (`R10`):** Swapping stance/slot order (`Persona-Swap`), 3 independent stochastic seeds on a stratified core subset ($N = 15$), panel sizes $K \in \{3, 5, 7\}$, round depths $R \in \{1, 2, 3\}$, and adaptive thinking effort (`--effort low` vs `medium`).
+
+---
+
+## 4. Pre-Specified Budget Calibration Amendment Protocol
+
+Because actual token consumption of `claude-haiku-5-5` under `--bare --json-schema` depends on exact schema overhead and thinking tokens, **Stage 4 (`R00` Pilot, budget $\le$ \$0.25)** will measure empirical `cost_per_call_usd`.
+- If empirical projected cost for the full matrix (`R01`–`R11`) is **$\le$ \$8.50**, all planned sample sizes run unchanged.
+- If empirical projected cost exceeds **\$8.50** (for example, if the API account falls back to `claude-haiku-4-5`), sample sizes for Track A ($N_A$), Track B ($N_B$), and ablations will be scaled down *proportionally and deterministically* (preserving balance across all 3 Track A benchmarks and all 4 Track B domains) **before** executing any Test run, and committed as a single explicit pre-test addendum in this file.
+- **Immutable Hard Stop:** Total cumulative API spend across the entire project MUST remain **$\le$ \$10.00 USD** (enforced programmatically with a kill-switch at **\$9.50 USD**).
+
+---
+
+## 5. Confirmatory vs. Post-Hoc Analysis Separation
+
+- **Confirmatory Analyses:** Exclusively H1–H6 evaluated on the frozen Test splits using the exact formulas and Holm-Bonferroni corrections specified in Section 2.
+- **Exploratory / Post-Hoc Analyses:** Any additional subgroup breakdowns (e.g., per-benchmark differences across TruthfulQA vs. GPQA vs. FOLIO/BBH, qualitative failure taxonomies, token-efficiency curves, or ad-hoc prompt observations) will be explicitly labeled **Post-Hoc Exploratory** in all reports, tables, and the final paper.
+- **Negative & Null Results Commitment:** Every falsified hypothesis, degraded ablation, or case where `GFD-Full` loses to `SC-Matched`, `Vanilla-MAD`, or `Single-Direct` will be reported prominently in the README, paper abstract/results, and interactive GitHub Pages UI.

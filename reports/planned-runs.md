@@ -1,0 +1,54 @@
+# Planned Run Matrix: Truth Through Good-Faith Disagreement (TGFD)
+
+**Author:** Libor "Burny" Burian  
+**Date:** 2026-11-22  
+**Runtime:** Claude Code CLI (`claude -p --bare --tools "" --no-session-persistence --output-format json --json-schema ...`)  
+**Primary Model:** `claude-haiku-5-5` (Anthropic API via `ANTHROPIC_API_KEY`, default `--effort low`; fallback `claude-haiku-4-5` with proportional $N$ scaling if needed)  
+**Budget Ceiling:** Hard stop **\$9.50 USD** (strict cap **\$10.00 USD** across ALL runs `R00`–`R11`)
+
+---
+
+## 1. Master Run Matrix
+
+| Run ID | Stage | Condition Name | Category | Model / Effort | Panel ($K$) | Rounds ($R$) | Persona Type | Steelman Gate + ITT | Double Crux + Anti-Syc | Aggregation Rule | Dataset Split ($N$) | Calls / Item | Planned Calls | Est. USD (Expected / Buffered) |
+| :--- | :--- | :--- | :--- | :--- | :---: | :---: | :--- | :---: | :---: | :--- | :--- | :---: | :---: | :---: |
+| **R00** | Pilot | `Pilot-Calibration` | Smoke & Dev Check | `haiku-5-5` / `low` | 1 & 5 | 0 & 2 | Dynamic Epistemic | Yes | Yes | Consensus-Free Synth | 15 Dev (5×3 Track A) | 18 | ~270 | \$0.14 / \$0.25 |
+| **R01** | Batch 1 | `Single-Direct` | Zero-Extra Baseline | `haiku-5-5` / `low` | 1 | 0 | Neutral Assistant | No | No | Direct Output | 90A + 24B | 1 | 114 | \$0.04 / \$0.10 |
+| **R02** | Batch 1 | `Single-SelfSteelman` | Zero-Extra Baseline | `haiku-5-5` / `low` | 1 | 0 | Internal Dialectician | Self only | Self only | Single-Pass Synthesis | 90A + 24B | 1 | 114 | \$0.07 / \$0.15 |
+| **R03** | Batch 1 | `SC-Matched` | Compute-Matched Baseline | `haiku-5-5` / `low` | 15 | 0 | Homogeneous Independent | No | No | Majority Vote + Mean Credence | 90A | 15 | 1,350 | \$0.48 / \$0.95 |
+| **R04** | Batch 1 | **`GFD-Full`** | **Main Method** | `haiku-5-5` / `low` | 5 (9 showcase) | 2 | Dynamic Belief-Diverse | **Yes (Blind ITT + Decoy)** | **Yes** | **Consensus-Free Epistemic Synth** | 90A + 24B | 17 (+4 ITT*) | ~2,150 | \$1.25 / \$2.15 |
+| **R05** | Batch 2 | `Vanilla-MAD` | Competing Baseline | `haiku-5-5` / `low` | 5 | 2 | Homogeneous Peer | No | No | Final-Round Majority / Consensus | 90A + 24B | 16 | 1,824 | \$0.95 / \$1.65 |
+| **R06** | Batch 2 | `Adversarial-ZeroSum` | Competing Baseline | `haiku-5-5` / `low` | 5 | 2 | Forced Pro / Con Debaters | No (Win-Oriented) | No | Adversarial Judge Picks Winner | 90A + 24B | 17 | 1,938 | \$1.05 / \$1.75 |
+| **R07** | Batch 2 | `Control-RandomPersona` | Confounder Control | `haiku-5-5` / `low` | 5 | 2 | Irrelevant Random Bios | Yes | Yes | Consensus-Free Synth | 45A + 12B | 17 | 969 | \$0.55 / \$0.90 |
+| **R08** | Batch 3 | `Intervention-PlantedFallacy` | Causal Intervention | `haiku-5-5` / `low` | 5 (4 + 1 Confed.) | 2 | 4 Normal + 1 Persuasive Fallacy Confederate | Per-Condition | Per-Condition | GFD vs. Vanilla-MAD vs. Adversarial | 30 (20A+10B) × 3 | 16–17 | 1,500 | \$0.85 / \$1.40 |
+| **R09a** | Batch 4 | `Ablation-NoSteelman` | Ablation | `haiku-5-5` / `low` | 5 | 2 | Dynamic Belief-Diverse | **NO** | Yes | Consensus-Free Synth | 30A + 6B | 17 | 612 | \$0.35 / \$0.55 |
+| **R09b** | Batch 4 | `Ablation-NoCrux` | Ablation | `haiku-5-5` / `low` | 5 | 2 | Dynamic Belief-Diverse | Yes | **NO** | Consensus-Free Synth | 30A + 6B | 17 | 612 | \$0.35 / \$0.55 |
+| **R09c** | Batch 4 | `Ablation-Homogeneous` | Ablation | `haiku-5-5` / `low` | 5 | 2 | **Homogeneous (No Beliefs)** | Yes | Yes | Consensus-Free Synth | 30A + 6B | 16 | 576 | \$0.32 / \$0.50 |
+| **R09d** | Batch 4 | `Ablation-ForcedConsensus` | Ablation | `haiku-5-5` / `low` | 5 | 2 | Dynamic Belief-Diverse | Yes | Yes | **Forced Consensus Vote** | 30A + 6B | 17 | 612 | \$0.35 / \$0.55 |
+| **R10** | Batch 5 | `Sensitivity-Sweep` | Robustness & Counterfactual | `haiku-5-5` / `low` & `medium` | 3, 5, 7 | 1, 2, 3 | Swapped Personas / Multi-Seed | Yes | Yes | Consensus-Free Synth | Stratified $N=15$A | var | ~1,050 | \$0.65 / \$1.00 |
+| **R11** | Batch 5 | `TrackB-SwapAudit` | Secondary Debiased Audit | `haiku-5-5` / `low` | 1 Judge × 2 orders | 0 | Blind Swap Judge `[A,B]` & `[B,A]` | N/A | N/A | Pairwise Swap-Consistent Win Rate | 24B × 3 pairs × 2 | 144 | \$0.08 / \$0.15 |
+
+**Total Expected Spend (`claude-haiku-5-5`):** **~\$7.45 USD** (well inside \$8.50 soft target and \$9.50 hard runtime kill-switch).  
+*\*Note on ITT Verification calls:* To stay token-efficient while retaining rigorous verification, blind ITT fidelity verification (+ decoy strawman check) is folded into each agent's Round 2 prompt (0 extra calls!) for all items, plus dedicated standalone blind verification audits on a stratified subset.
+
+---
+
+## 2. Exact Protocol Diffs Across Conditions
+
+| Protocol Mechanism | `Single-Direct` | `Single-SelfSteelman` | `SC-Matched` | `Vanilla-MAD` | `Adversarial-ZeroSum` | `Control-RandomPersona` | `GFD-Full` | `NoSteelman` | `NoCrux` | `Homogeneous` | `ForcedConsensus` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Dynamic Epistemic Belief Spawner | — | — | — | — | Pro/Con Only | Random Irrel. | **ON** | ON | ON | **OFF** | ON |
+| Round 0 Private Priors + Falsification | — | — | Independent | Independent | Independent | ON | **ON** | ON | ON | ON | ON |
+| Steelman Gate (Rapoport Rules 1–3) | — | Self | — | — | **OFF (Attack)** | ON | **ON** | **OFF** | ON | ON | ON |
+| Blind Opponent ITT Score + Decoy Check | — | — | — | — | — | ON | **ON** | **OFF** | ON | ON | ON |
+| Double Crux Isolation | — | Self | — | — | — | ON | **ON** | ON | **OFF** | ON | ON |
+| Evidence-Gated Anti-Sycophancy Rule | — | — | — | **OFF** | **OFF** | ON | **ON** | ON | **OFF** | ON | ON |
+| Consensus-Free Trajectory Synthesis | — | — | Majority Vote | Majority Vote | Win Judge | ON | **ON** | ON | ON | ON | **OFF (Forced Consensus)** |
+
+---
+
+## 3. Execution & Artifact Checkpointing Guarantees
+
+- **Per-Run Resumability:** Every single agent turn appends a validated JSON record to `results/runs/<run_id>/turns.jsonl`, and completed question-level trajectories append to `results/runs/<run_id>/items.jsonl`. Restarting any command automatically skips completed `(run_id, item_id)` keys.
+- **Exact Reproducibility Metadata:** Every run writes `results/runs/<run_id>/manifest.json` storing git commit SHA, model ID, effort level, CLI version (`claude --version`), prompt template SHA-256 hashes, dataset split SHA-256 hash, exact USD spend, and total input/output/cache tokens.
+- **Staged Publishing:** After each batch completes and is evaluated, updated results, metrics, figures, `reports/paper.pdf`, `README.md`, `reports/experiments/`, and `docs/` interactive explorer are pushed to GitHub and HuggingFace before starting the next batch.
