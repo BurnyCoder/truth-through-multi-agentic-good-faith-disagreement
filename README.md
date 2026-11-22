@@ -1,6 +1,25 @@
 # Truth Through Good-Faith Disagreement (TGFD)
 
-> **Status:** *Preregistered Open-Science Experiment (Pre-Results Commit — 2026-11-22).* Experimental runs, empirical figures, interactive GitHub Pages explorer, and compiled `paper.pdf` will populate here as each staged batch completes.
+> **Status:** *Active Open-Science Experiment — Batch 1 (`R01`–`R04`) Complete, Batches 2–5 Running (2026-11-22).*  
+> **Live Interactive Explorer (GitHub Pages):** https://burnycoder.github.io/truth-through-good-faith-disagreement/  
+> **HuggingFace Dataset Archive:** https://huggingface.co/datasets/BurnyCoder/truth-through-good-faith-disagreement  
+> **Research Paper (Working PDF):** [reports/paper.pdf](reports/paper.pdf) · **Cumulative API Spend:** **\$2.598 / \$10.00 USD**
+
+### Highlights of Batch 1 Positive & Negative Results ($N=45$ Objective Track A + $N=16$ Contested Track B)
+- **Positive:** `GFD-Full` achieved the highest overall Track A accuracy (**82.2%** vs. 80.0% compute-matched `SC-Matched`, 77.8% `Single-Direct`, 75.6% `Single-SelfSteelman`), lowest Brier score (**0.1389**), lowest Log Loss (**0.4251**), a **+13.3 pp** jump on multi-clue `MuSR` reasoning (80.0% vs. 66.7% across all three baselines), **+3.11 pp Net Correction Rate** (7 Wrong$\to$Right, **0 Right$\to$Wrong** across 225 agent pairs, sign-test $p=0.0156$), **0.0% sycophancy flips**, and **0.956 blind ITT ROC-AUC** separating real peer steelmans (`4.18/5`) from secret decoy strawmans (`1.58/5`).
+- **Negative / Honest Nuance:** Item-level paired accuracy/Brier gains over `SC-Matched` at $N=45$ are **not yet statistically significant** ($p > 0.05$); solitary `Single-SelfSteelman` actually scored *lower* than `Single-Direct` (75.6% vs. 77.8%); and on pure PhD domain recall (`SuperGPQA-Hard`), `SC-Matched` outperformed `GFD-Full` (86.7% / Brier 0.129 vs. 80.0% / Brier 0.161) at 43% of the dollar cost (\$0.0116 vs. \$0.0270/item).
+
+![Track A Accuracy and Brier Score](reports/figures/fig1_track_a_accuracy_brier.png)
+![Showcase Trajectories and Blind ITT Validation](reports/figures/fig5_showcase_and_itt.png)
+
+### Batch 1 Evaluation Table (Frozen Track A Test, $N = 45$)
+
+| Condition | Track A Acc [95% CI] | Brier ↓ | ECE ↓ | Log Loss ↓ | NCR | Syc. Flip ↓ | Blind ITT (Real/Decoy, AUC) | Cost/Item |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`GFD-Full` (Main)** | **82.2%** [71.1, 93.3] | **0.1389** | 0.1084 | **0.4251** | **+3.1pp** | **0.0%** | **4.18 / 1.58 (0.956)** | \$0.0270 |
+| `SC-Matched` ($K=15$) | 80.0% [68.9, 91.1] | 0.1526 | 0.1179 | 0.4746 | — | — | — | \$0.0116 |
+| `Single-Direct` | 77.8% [64.4, 88.9] | 0.1488 | 0.1367 | 0.4535 | — | — | — | \$0.0008 |
+| `Single-SelfSteelman` | 75.6% [62.2, 86.7] | 0.1685 | **0.0969** | 0.5095 | — | — | — | \$0.0008 |
 
 ## What Is This Project?
 
