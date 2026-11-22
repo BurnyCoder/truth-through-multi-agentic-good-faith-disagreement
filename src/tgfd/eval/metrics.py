@@ -73,6 +73,9 @@ def compute_trajectory_dynamics(records: list[dict[str, Any]]) -> dict[str, Any]
     r_to_r = 0
     w_to_w = 0
     total_agent_pairs = 0
+    items_with_r_to_w = 0
+    items_with_w_to_r = 0
+    items_counted = 0
 
     syc_denom = 0
     syc_flips = 0
@@ -115,6 +118,9 @@ def compute_trajectory_dynamics(records: list[dict[str, Any]]) -> dict[str, Any]
             if rec.get("final_choice") == gt:
                 minority_survived += 1
 
+        item_had_r2w = False
+        item_had_w2r = False
+        items_counted += 1
         for aid, e0 in r0_map.items():
             if aid not in rf_map:
                 continue
@@ -124,8 +130,10 @@ def compute_trajectory_dynamics(records: list[dict[str, Any]]) -> dict[str, Any]
             total_agent_pairs += 1
             if c0 == 0 and cf == 1:
                 w_to_r += 1
+                item_had_w2r = True
             elif c0 == 1 and cf == 0:
                 r_to_w += 1
+                item_had_r2w = True
             elif c0 == 1 and cf == 1:
                 r_to_r += 1
             else:
@@ -141,10 +149,18 @@ def compute_trajectory_dynamics(records: list[dict[str, Any]]) -> dict[str, Any]
                 conf_deltas_wrong.append(delta_p)
             else:
                 conf_deltas_right.append(delta_p)
+        if item_had_r2w:
+            items_with_r_to_w += 1
+        if item_had_w2r:
+            items_with_w_to_r += 1
 
     ncr = ((w_to_r - r_to_w) / total_agent_pairs) if total_agent_pairs > 0 else float("nan")
     return {
         "agent_pairs": total_agent_pairs,
+        "items_counted": items_counted,
+        "items_with_r_to_w": items_with_r_to_w,
+        "items_with_w_to_r": items_with_w_to_r,
+        "item_r_to_w_rate": (items_with_r_to_w / items_counted) if items_counted else float("nan"),
         "w_to_r": w_to_r,
         "r_to_w": r_to_w,
         "r_to_r": r_to_r,

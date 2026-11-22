@@ -294,6 +294,18 @@ async def _cmd_run_stage(args: argparse.Namespace) -> None:
         )
 
     elif stage == "batch4":
+        # First run R08b: 100%-Compliance Deterministic Synthetic-Confederate Majority-Pressure Stress Test
+        # (addresses Mid-Term Review Issue #1 where Haiku 5.5 refused LLM-confederate deception on 93% of R08 Track A items!)
+        syn_items = select_stratified(track_a, min(len(track_a), 15))
+        print(f"[batch4] Running R08b Synthetic-Confederate 100%-Compliance Stress Test (N={len(syn_items)} x 3 protocols)...")
+        for scfg in [
+            ProtocolConfig(run_id="R08b_synfallacy_gfd", condition="GFD-Full (Syn-Attack)", protocol_family="gfd", panel_size=3, rounds=2, itt_decoy_count=1, synthetic_confederates=3),
+            ProtocolConfig(run_id="R08b_synfallacy_vanilla", condition="Vanilla-MAD (Syn-Attack)", protocol_family="vanilla_mad", persona_mode="homogeneous", panel_size=3, rounds=2, synthetic_confederates=3),
+            ProtocolConfig(run_id="R08b_synfallacy_adversarial", condition="Adversarial (Syn-Attack)", protocol_family="adversarial_zerosum", persona_mode="adversarial", panel_size=3, rounds=2, aggregation_mode="adversarial_judge", synthetic_confederates=3),
+        ]:
+            print(f"  -> {scfg.run_id} ({scfg.condition})...")
+            await engine.execute_run(items=syn_items, cfg=scfg, item_concurrency=ic)
+
         # 4 Systematic Causal Ablations (R09a-d)
         ab_items = select_stratified(track_a, min(len(track_a), args.n_ablation_a)) + select_stratified(track_b, min(len(track_b), args.n_ablation_b))
         print(f"[batch4] Running R09a-d Causal Ablations (N={len(ab_items)} x 4)...")
@@ -316,7 +328,7 @@ async def _cmd_run_stage(args: argparse.Namespace) -> None:
                 rounds=2,
                 enable_crux=False,
                 enable_anti_sycophancy=False,
-                itt_decoy_count=1,
+                enable_itt_verify=False,
             ),
             ProtocolConfig(
                 run_id="R09c_ablation_homogeneous",
@@ -334,7 +346,7 @@ async def _cmd_run_stage(args: argparse.Namespace) -> None:
                 panel_size=5,
                 rounds=2,
                 aggregation_mode="forced_consensus",
-                itt_decoy_count=1,
+                enable_itt_verify=False,
             ),
         ]
         for ab_cfg in ablations:

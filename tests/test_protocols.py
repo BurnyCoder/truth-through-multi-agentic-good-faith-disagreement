@@ -198,11 +198,12 @@ async def test_all_baselines_interventions_and_swap_audit(tmp_path: Path) -> Non
         ProtocolConfig(run_id="r5", condition="Vanilla-MAD", protocol_family="vanilla_mad", persona_mode="homogeneous", panel_size=3, rounds=2),
         ProtocolConfig(run_id="r6", condition="Adversarial", protocol_family="adversarial_zerosum", persona_mode="adversarial", panel_size=3, rounds=2, aggregation_mode="adversarial_judge"),
         ProtocolConfig(run_id="r8", condition="Fallacy-GFD", protocol_family="gfd", panel_size=3, rounds=2, inject_confederate=True),
+        ProtocolConfig(run_id="r8b", condition="SynFallacy-GFD", protocol_family="gfd", panel_size=3, rounds=2, synthetic_confederates=2),
         ProtocolConfig(run_id="r9a", condition="NoSteelman", protocol_family="gfd", panel_size=3, rounds=2, enable_steelman=False),
     ]:
         out = await engine.execute_run(items=[item], cfg=cfg, item_concurrency=1)
         assert len(out) == 1
-        if cfg.inject_confederate:
+        if cfg.inject_confederate or cfg.synthetic_confederates > 0:
             assert out[0]["fallacy_rejected"] is True
 
     # Test AB/BA swap-controlled audit consistency

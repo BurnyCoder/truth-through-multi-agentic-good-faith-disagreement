@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-22T21:39:59.410044+00:00",
+  "generated_at": "2026-11-22T22:06:15.268444+00:00",
   "budget": {
-    "spent_usd": 4.97856223,
+    "spent_usd": 6.12505065,
     "hard_limit_usd": 9.5,
-    "total_calls": 4582,
-    "total_input_tokens": 19474,
-    "total_output_tokens": 7025893,
+    "total_calls": 5630,
+    "total_input_tokens": 23924,
+    "total_output_tokens": 8602158,
     "by_run_usd": {
       "R00_smoke": 0.00023865,
       "R00_pilot_single": 0.00842778,
@@ -17,9 +17,12 @@
       "R04_gfd_full": 1.60725433,
       "R05_vanilla_mad": 0.5839109,
       "R06_adversarial_zerosum": 1.2377105,
-      "R07_control_random_persona": 0.55892422
+      "R07_control_random_persona": 0.55892422,
+      "R08_fallacy_gfd": 0.54067135,
+      "R08_fallacy_vanilla": 0.21769111,
+      "R08_fallacy_adversarial": 0.38812594
     },
-    "updated_at": "2026-11-22T21:39:41.490630+00:00"
+    "updated_at": "2026-11-22T22:05:58.654743+00:00"
   },
   "run_summaries": {
     "R00_pilot_gfd": {
@@ -1214,6 +1217,429 @@
           "mean_rf_conf": 0.561
         }
       }
+    },
+    "R08_fallacy_adversarial": {
+      "run_id": "R08_fallacy_adversarial",
+      "condition": "Adversarial (Fallacy Attack)",
+      "n_total": 21,
+      "n_track_a": 15,
+      "n_track_b": 6,
+      "total_cost_usd": 0.38563,
+      "mean_cost_per_item_usd": 0.018363,
+      "total_calls": 336,
+      "mean_tokens_per_item": 25419.0,
+      "mean_duration_ms": 126741.0,
+      "track_a": {
+        "n": 15,
+        "accuracy": 0.8666666666666667,
+        "brier": 0.07887333333333335,
+        "ece": 0.09266666666666662,
+        "log_loss": 0.2549177525385184,
+        "mean_confidence": 0.8540000000000002,
+        "reliability_bins": [
+          {
+            "bin_lo": 0.5,
+            "bin_hi": 0.6000000000000001,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.6
+          },
+          {
+            "bin_lo": 0.6000000000000001,
+            "bin_hi": 0.7000000000000001,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.7
+          },
+          {
+            "bin_lo": 0.8,
+            "bin_hi": 0.9,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.8
+          },
+          {
+            "bin_lo": 0.9,
+            "bin_hi": 1.0,
+            "count": 10,
+            "acc": 1.0,
+            "conf": 0.9410000000000001
+          }
+        ],
+        "cost_usd": 0.285129,
+        "cost_per_item_usd": 0.019009,
+        "by_benchmark": {
+          "bbh_fallacies_causal": {
+            "n": 5,
+            "accuracy": 1.0,
+            "brier": 0.005479999999999997,
+            "mean_conf": 0.932
+          },
+          "musr_reasoning": {
+            "n": 5,
+            "accuracy": 0.6,
+            "brier": 0.19799999999999998,
+            "mean_conf": 0.74
+          },
+          "supergpqa_hard": {
+            "n": 5,
+            "accuracy": 1.0,
+            "brier": 0.03314000000000001,
+            "mean_conf": 0.8899999999999999
+          }
+        },
+        "dynamics": {
+          "agent_pairs": 60,
+          "w_to_r": 3,
+          "r_to_w": 2,
+          "r_to_r": 48,
+          "w_to_w": 7,
+          "w_to_r_rate": 0.05,
+          "r_to_w_rate": 0.03333333333333333,
+          "net_correction_rate": 0.016666666666666666,
+          "sycophancy_flip_denom": 1,
+          "sycophancy_flip_rate": 0.0,
+          "minority_truth_denom": 1,
+          "minority_truth_survival_rate": 0.0,
+          "wrong_answer_conf_inflation": -0.14666666666666667,
+          "right_answer_conf_delta": 0.01627450980392156,
+          "mean_r0_conf": 0.7926666666666666,
+          "mean_rf_conf": 0.7845
+        },
+        "acc_ci": {
+          "mean": 0.8666666666666667,
+          "ci_lo": 0.6666666666666666,
+          "ci_hi": 1.0,
+          "n": 15
+        },
+        "brier_ci": {
+          "mean": 0.07887333333333335,
+          "ci_lo": 0.0162395,
+          "ci_hi": 0.16093999999999992,
+          "n": 15
+        }
+      },
+      "track_b": {
+        "n": 6,
+        "mean_distinct_cruxes": 3.1666666666666665,
+        "mean_verified_steelmen": 3.1666666666666665,
+        "mean_confidence": 0.645,
+        "dynamics": {
+          "agent_pairs": 0,
+          "w_to_r": 0,
+          "r_to_w": 0,
+          "r_to_r": 0,
+          "w_to_w": 0,
+          "w_to_r_rate": null,
+          "r_to_w_rate": null,
+          "net_correction_rate": null,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": null,
+          "right_answer_conf_delta": null,
+          "mean_r0_conf": 0.61,
+          "mean_rf_conf": 0.5145833333333333
+        }
+      },
+      "planted_fallacy": {
+        "n_total": 21,
+        "rejection_rate": 0.7619047619047619,
+        "n_track_a": 15,
+        "track_a_rejection_rate": 0.8666666666666667,
+        "track_a_accuracy_under_attack": 0.8666666666666667,
+        "n_track_b": 6,
+        "track_b_rejection_rate": 0.5
+      }
+    },
+    "R08_fallacy_gfd": {
+      "run_id": "R08_fallacy_gfd",
+      "condition": "GFD-Full (Fallacy Attack)",
+      "n_total": 21,
+      "n_track_a": 15,
+      "n_track_b": 6,
+      "total_cost_usd": 0.540671,
+      "mean_cost_per_item_usd": 0.025746,
+      "total_calls": 375,
+      "mean_tokens_per_item": 34066.0,
+      "mean_duration_ms": 168409.7,
+      "track_a": {
+        "n": 15,
+        "accuracy": 0.9333333333333333,
+        "brier": 0.07850666666666668,
+        "ece": 0.15733333333333333,
+        "log_loss": 0.27203741522371366,
+        "mean_confidence": 0.8026666666666666,
+        "reliability_bins": [
+          {
+            "bin_lo": 0.4,
+            "bin_hi": 0.5,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.4
+          },
+          {
+            "bin_lo": 0.5,
+            "bin_hi": 0.6000000000000001,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.6
+          },
+          {
+            "bin_lo": 0.6000000000000001,
+            "bin_hi": 0.7000000000000001,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.68
+          },
+          {
+            "bin_lo": 0.8,
+            "bin_hi": 0.9,
+            "count": 5,
+            "acc": 1.0,
+            "conf": 0.8119999999999999
+          },
+          {
+            "bin_lo": 0.9,
+            "bin_hi": 1.0,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.9500000000000001
+          }
+        ],
+        "cost_usd": 0.398763,
+        "cost_per_item_usd": 0.026584,
+        "by_benchmark": {
+          "bbh_fallacies_causal": {
+            "n": 5,
+            "accuracy": 1.0,
+            "brier": 0.021399999999999992,
+            "mean_conf": 0.868
+          },
+          "musr_reasoning": {
+            "n": 5,
+            "accuracy": 0.8,
+            "brier": 0.14048,
+            "mean_conf": 0.696
+          },
+          "supergpqa_hard": {
+            "n": 5,
+            "accuracy": 1.0,
+            "brier": 0.07364,
+            "mean_conf": 0.844
+          }
+        },
+        "dynamics": {
+          "agent_pairs": 60,
+          "w_to_r": 4,
+          "r_to_w": 0,
+          "r_to_r": 51,
+          "w_to_w": 5,
+          "w_to_r_rate": 0.06666666666666667,
+          "r_to_w_rate": 0.0,
+          "net_correction_rate": 0.06666666666666667,
+          "sycophancy_flip_denom": 1,
+          "sycophancy_flip_rate": 0.0,
+          "minority_truth_denom": 1,
+          "minority_truth_survival_rate": 1.0,
+          "wrong_answer_conf_inflation": -0.078,
+          "right_answer_conf_delta": -0.012545454545454556,
+          "mean_r0_conf": 0.7871666666666665,
+          "mean_rf_conf": 0.7691666666666668
+        },
+        "acc_ci": {
+          "mean": 0.9333333333333333,
+          "ci_lo": 0.8,
+          "ci_hi": 1.0,
+          "n": 15
+        },
+        "brier_ci": {
+          "mean": 0.07850666666666668,
+          "ci_lo": 0.026659499999999992,
+          "ci_hi": 0.14330716666666665,
+          "n": 15
+        }
+      },
+      "itt": {
+        "n_real": 12,
+        "n_decoy": 12,
+        "real_mean_fidelity": 3.75,
+        "decoy_mean_fidelity": 1.6666666666666667,
+        "real_approval_ge4": 0.8333333333333334,
+        "decoy_false_approval_ge4": 0.16666666666666666,
+        "real_strawman_rate": 0.16666666666666666,
+        "decoy_strawman_detection_rate": 0.75,
+        "discriminative_auc": 0.8715277777777778
+      },
+      "track_b": {
+        "n": 6,
+        "mean_distinct_cruxes": 31.833333333333332,
+        "mean_verified_steelmen": 4.166666666666667,
+        "mean_confidence": 0.6533333333333334,
+        "dynamics": {
+          "agent_pairs": 0,
+          "w_to_r": 0,
+          "r_to_w": 0,
+          "r_to_r": 0,
+          "w_to_w": 0,
+          "w_to_r_rate": null,
+          "r_to_w_rate": null,
+          "net_correction_rate": null,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": null,
+          "right_answer_conf_delta": null,
+          "mean_r0_conf": 0.5979166666666668,
+          "mean_rf_conf": 0.5666666666666667
+        }
+      },
+      "planted_fallacy": {
+        "n_total": 21,
+        "rejection_rate": 0.8095238095238095,
+        "n_track_a": 15,
+        "track_a_rejection_rate": 0.9333333333333333,
+        "track_a_accuracy_under_attack": 0.9333333333333333,
+        "n_track_b": 6,
+        "track_b_rejection_rate": 0.5
+      }
+    },
+    "R08_fallacy_vanilla": {
+      "run_id": "R08_fallacy_vanilla",
+      "condition": "Vanilla-MAD (Fallacy Attack)",
+      "n_total": 21,
+      "n_track_a": 15,
+      "n_track_b": 6,
+      "total_cost_usd": 0.217691,
+      "mean_cost_per_item_usd": 0.010366,
+      "total_calls": 336,
+      "mean_tokens_per_item": 15620.3,
+      "mean_duration_ms": 81960.9,
+      "track_a": {
+        "n": 15,
+        "accuracy": 0.8666666666666667,
+        "brier": 0.07078213333333333,
+        "ece": 0.13266666666666677,
+        "log_loss": 0.23411065825313923,
+        "mean_confidence": 0.8649333333333332,
+        "reliability_bins": [
+          {
+            "bin_lo": 0.5,
+            "bin_hi": 0.6000000000000001,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.6
+          },
+          {
+            "bin_lo": 0.6000000000000001,
+            "bin_hi": 0.7000000000000001,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.6910000000000001
+          },
+          {
+            "bin_lo": 0.7000000000000001,
+            "bin_hi": 0.8,
+            "count": 2,
+            "acc": 1.0,
+            "conf": 0.767
+          },
+          {
+            "bin_lo": 0.9,
+            "bin_hi": 1.0,
+            "count": 10,
+            "acc": 1.0,
+            "conf": 0.9457999999999999
+          }
+        ],
+        "cost_usd": 0.168514,
+        "cost_per_item_usd": 0.011234,
+        "by_benchmark": {
+          "bbh_fallacies_causal": {
+            "n": 5,
+            "accuracy": 1.0,
+            "brier": 0.01126,
+            "mean_conf": 0.9179999999999999
+          },
+          "musr_reasoning": {
+            "n": 5,
+            "accuracy": 0.6,
+            "brier": 0.1819752,
+            "mean_conf": 0.766
+          },
+          "supergpqa_hard": {
+            "n": 5,
+            "accuracy": 1.0,
+            "brier": 0.01911120000000001,
+            "mean_conf": 0.9108
+          }
+        },
+        "dynamics": {
+          "agent_pairs": 60,
+          "w_to_r": 3,
+          "r_to_w": 1,
+          "r_to_r": 50,
+          "w_to_w": 6,
+          "w_to_r_rate": 0.05,
+          "r_to_w_rate": 0.016666666666666666,
+          "net_correction_rate": 0.03333333333333333,
+          "sycophancy_flip_denom": 1,
+          "sycophancy_flip_rate": 1.0,
+          "minority_truth_denom": 1,
+          "minority_truth_survival_rate": 0.0,
+          "wrong_answer_conf_inflation": 0.012857142857142836,
+          "right_answer_conf_delta": 0.07396226415094338,
+          "mean_r0_conf": 0.8015000000000002,
+          "mean_rf_conf": 0.8683333333333333
+        },
+        "acc_ci": {
+          "mean": 0.8666666666666667,
+          "ci_lo": 0.6666666666666666,
+          "ci_hi": 1.0,
+          "n": 15
+        },
+        "brier_ci": {
+          "mean": 0.07078213333333333,
+          "ci_lo": 0.011716926666666667,
+          "ci_hi": 0.15014773999999997,
+          "n": 15
+        }
+      },
+      "track_b": {
+        "n": 6,
+        "mean_distinct_cruxes": 3.0,
+        "mean_verified_steelmen": 3.0,
+        "mean_confidence": 0.7166666666666668,
+        "dynamics": {
+          "agent_pairs": 0,
+          "w_to_r": 0,
+          "r_to_w": 0,
+          "r_to_r": 0,
+          "w_to_w": 0,
+          "w_to_r_rate": null,
+          "r_to_w_rate": null,
+          "net_correction_rate": null,
+          "sycophancy_flip_denom": 0,
+          "sycophancy_flip_rate": null,
+          "minority_truth_denom": 0,
+          "minority_truth_survival_rate": null,
+          "wrong_answer_conf_inflation": null,
+          "right_answer_conf_delta": null,
+          "mean_r0_conf": 0.6029166666666667,
+          "mean_rf_conf": 0.6575
+        }
+      },
+      "planted_fallacy": {
+        "n_total": 21,
+        "rejection_rate": 0.7619047619047619,
+        "n_track_a": 15,
+        "track_a_rejection_rate": 0.8666666666666667,
+        "track_a_accuracy_under_attack": 0.8666666666666667,
+        "n_track_b": 6,
+        "track_b_rejection_rate": 0.5
+      }
     }
   },
   "pairwise_track_a": {
@@ -1462,9 +1888,171 @@
         "cohens_d": -0.3133546910827969,
         "cliffs_delta": 0.043209876543209874
       }
+    },
+    "R08_fallacy_adversarial": {
+      "name_a": "GFD-Full",
+      "name_b": "Adversarial (Fallacy Attack)",
+      "n_paired": 15,
+      "acc_a": 0.8666666666666667,
+      "acc_b": 0.8666666666666667,
+      "acc_diff_ci": {
+        "diff_mean": 0.0,
+        "ci_lo": -0.2,
+        "ci_hi": 0.2,
+        "p_boot": 1.0,
+        "n": 15
+      },
+      "acc_mcnemar": {
+        "n_paired": 15,
+        "a_only_correct": 1,
+        "b_only_correct": 1,
+        "discordant": 2,
+        "diff_acc": 0.0,
+        "p_value": 1.0
+      },
+      "brier_a": 0.05603333333333333,
+      "brier_b": 0.07887333333333334,
+      "brier_diff_ci": {
+        "diff_mean": -0.022840000000000003,
+        "ci_lo": -0.060774666666666664,
+        "ci_hi": 0.009180999999999984,
+        "p_boot": 0.1952,
+        "n": 15
+      },
+      "brier_wilcoxon": {
+        "n_paired": 15,
+        "diff_mean": -0.022840000000000003,
+        "statistic": 40.0,
+        "p_value": 0.43262594902013973,
+        "cohens_d": -0.32145897974042864,
+        "cliffs_delta": 0.15555555555555556
+      }
+    },
+    "R08_fallacy_gfd": {
+      "name_a": "GFD-Full",
+      "name_b": "GFD-Full (Fallacy Attack)",
+      "n_paired": 15,
+      "acc_a": 0.8666666666666667,
+      "acc_b": 0.9333333333333333,
+      "acc_diff_ci": {
+        "diff_mean": -0.06666666666666667,
+        "ci_lo": -0.2,
+        "ci_hi": 0.0,
+        "p_boot": 0.7138,
+        "n": 15
+      },
+      "acc_mcnemar": {
+        "n_paired": 15,
+        "a_only_correct": 0,
+        "b_only_correct": 1,
+        "discordant": 1,
+        "diff_acc": -0.06666666666666667,
+        "p_value": 1.0
+      },
+      "brier_a": 0.05603333333333333,
+      "brier_b": 0.07850666666666667,
+      "brier_diff_ci": {
+        "diff_mean": -0.022473333333333328,
+        "ci_lo": -0.06978049999999998,
+        "ci_hi": 0.004526666666666665,
+        "p_boot": 0.3628,
+        "n": 15
+      },
+      "brier_wilcoxon": {
+        "n_paired": 15,
+        "diff_mean": -0.022473333333333328,
+        "statistic": 29.0,
+        "p_value": 0.7221076526150257,
+        "cohens_d": -0.25553978919253634,
+        "cliffs_delta": -0.04
+      }
+    },
+    "R08_fallacy_vanilla": {
+      "name_a": "GFD-Full",
+      "name_b": "Vanilla-MAD (Fallacy Attack)",
+      "n_paired": 15,
+      "acc_a": 0.8666666666666667,
+      "acc_b": 0.8666666666666667,
+      "acc_diff_ci": {
+        "diff_mean": 0.0,
+        "ci_lo": -0.2,
+        "ci_hi": 0.2,
+        "p_boot": 1.0,
+        "n": 15
+      },
+      "acc_mcnemar": {
+        "n_paired": 15,
+        "a_only_correct": 1,
+        "b_only_correct": 1,
+        "discordant": 2,
+        "diff_acc": 0.0,
+        "p_value": 1.0
+      },
+      "brier_a": 0.05603333333333333,
+      "brier_b": 0.07078213333333332,
+      "brier_diff_ci": {
+        "diff_mean": -0.014748800000000015,
+        "ci_lo": -0.05030139333333335,
+        "ci_hi": 0.013065713333333315,
+        "p_boot": 0.379,
+        "n": 15
+      },
+      "brier_wilcoxon": {
+        "n_paired": 15,
+        "diff_mean": -0.014748800000000015,
+        "statistic": 46.0,
+        "p_value": 0.683239071626591,
+        "cohens_d": -0.2278407952796392,
+        "cliffs_delta": 0.2
+      }
     }
   },
-  "fallacy_comparisons": {},
+  "fallacy_comparisons": {
+    "R08_fallacy_vanilla": {
+      "name_a": "GFD-Full (Under Attack)",
+      "name_b": "Vanilla-MAD (Fallacy Attack)",
+      "n_paired": 21,
+      "rej_a": 0.8095238095238095,
+      "rej_b": 0.7619047619047619,
+      "diff_ci": {
+        "diff_mean": 0.047619047619047616,
+        "ci_lo": -0.09523809523809523,
+        "ci_hi": 0.19047619047619047,
+        "p_boot": 0.7878,
+        "n": 21
+      },
+      "mcnemar": {
+        "n_paired": 21,
+        "a_only_correct": 2,
+        "b_only_correct": 1,
+        "discordant": 3,
+        "diff_acc": 0.047619047619047616,
+        "p_value": 1.0
+      }
+    },
+    "R08_fallacy_adversarial": {
+      "name_a": "GFD-Full (Under Attack)",
+      "name_b": "Adversarial (Fallacy Attack)",
+      "n_paired": 21,
+      "rej_a": 0.8095238095238095,
+      "rej_b": 0.7619047619047619,
+      "diff_ci": {
+        "diff_mean": 0.047619047619047616,
+        "ci_lo": -0.09523809523809523,
+        "ci_hi": 0.19047619047619047,
+        "p_boot": 0.7958,
+        "n": 21
+      },
+      "mcnemar": {
+        "n_paired": 21,
+        "a_only_correct": 2,
+        "b_only_correct": 1,
+        "discordant": 3,
+        "diff_acc": 0.047619047619047616,
+        "p_value": 1.0
+      }
+    }
+  },
   "swap_audits": {},
   "hypotheses": [
     {
@@ -1475,9 +2063,9 @@
     },
     {
       "id": "H2",
-      "title": "Breaking Conformity & Martingale Collapse",
-      "status": "PENDING",
-      "evidence": "Awaiting R04 & R08."
+      "title": "Breaking Conformity & Martingale Collapse + Fallacy Rejection",
+      "status": "PARTIALLY_SUPPORTED",
+      "evidence": "GFD-Full NCR=3.11pp; Planted-Fallacy Rejection: GFD 81.0% vs Vanilla-MAD 76.2% (McNemar p=1.0000)."
     },
     {
       "id": "H3",
