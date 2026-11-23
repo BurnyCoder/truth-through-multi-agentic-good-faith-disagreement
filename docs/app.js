@@ -423,11 +423,14 @@ function renderCausal() {
             <td class="mono">${num(pair.holm_p_all_12?.[dim], 5)}</td>
           </tr>`;
         }).join('');
-        const extraNote = k.includes('single_direct')
+        const kl = k.toLowerCase();
+        const extraNote = kl.includes('single')
           ? '<span style="color:var(--orange);font-size:0.82rem;"> — Severely confounded: structured 1,600-char epistemic map vs. 373-char unstructured summary (<code>synthesis=None</code>).</span>'
-          : k.includes('vanilla')
+          : kl.includes('vanilla')
             ? '<span style="color:var(--green);font-size:0.82rem;"> — Length-matched (1,600 vs. 1,600 chars); all 4 axes survive strict Holm-Bonferroni correction.</span>'
-            : '<span style="color:var(--muted);font-size:0.82rem;"> — Length-matched (1,600 vs. 1,600 chars); high position instability (5–6 flips); 0/4 axes survive Holm correction.</span>';
+            : kl.includes('adversarial')
+              ? '<span style="color:var(--muted);font-size:0.82rem;"> — Length-matched (1,600 vs. 1,600 chars); high position instability (5–6 flips); 0/4 axes survive Holm correction.</span>'
+              : '';
         return `<div style="margin-bottom:16px;">
           <div style="margin-bottom:6px;"><strong>${esc(k)}</strong> (N=${pair.n})${extraNote}</div>
           <div class="table-wrap"><table><thead><tr>
