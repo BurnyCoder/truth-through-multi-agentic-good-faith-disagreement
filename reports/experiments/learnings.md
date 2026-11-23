@@ -1,22 +1,23 @@
 # Cumulative Research & Engineering Learnings
 
 **Author:** Libor "Burny" Burian  
-**Last Updated:** 2026-11-22 (Project Complete)
+**Last Updated:** 2026-11-23 *(Updated Following Independent Scientific Audit `review_03`)*
 
 ---
 
 ## 1. From Literature & State-of-the-Art Review
-- **Compute Parity (Smit et al., 2024; Choi et al., 2025):** Vanilla MAD behaves as a martingale whose gains come mostly from voting; compute-matched Self-Consistency is the non-negotiable baseline.
-- **Two Failure Modes:** Unstructured consensus MAD suffers sycophancy & conformity cascades (Wynn et al., 2025; Cui et al., 2025), while zero-sum debate risks overconfidence (Prasad & Nguyen, 2025) and naive personas risk insistence bias (Li et al., 2025).
+- **Compute Parity & Persona Tax:** Smit et al. (2024), Choi et al. (2025), and Ferreira et al. ([arXiv:2609.35875](https://arxiv.org/abs/2609.35875)) show that vanilla and persona-diverse MAD rarely beat compute-matched Self-Consistency on objective benchmarks; Ferreira et al. explicitly rejected the cognitive-diversity hypothesis across 23 small models and documented a "persona tax."
+- **Proper Scoring Rules ([Brier, 1950](https://doi.org/10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2); [Gneiting & Raftery, 2007](https://doi.org/10.1198/016214506000001437)):** Top-1 binary correctness Brier $(\hat{p}_j - \mathbb{I}[\hat{y}_j = y_j])^2$ is NOT jointly proper across multiclass benchmarks with differing accuracy; full multiclass Brier scoring must always be reported alongside it.
 
 ## 2. From Engineering & Runtime (`R00`–`R11`)
 - **Claude Code `--bare` Workspace Auth:** Org-level keys with `ANTHROPIC_WORKSPACE_ID` require `ANTHROPIC_CUSTOM_HEADERS="anthropic-workspace-id: <id>"`.
-- **Claude 5.5 `reasoning_extraction` Filter:** Schema keys named `"reasoning"` or prompts requesting `"step-by-step"` trigger Anthropic's anti-distillation block; using public-argumentation schema fields (`key_arguments`) eliminated false positives completely (**0 failures across 7,973 live calls**).
-- **Windows Async Subprocess Hygiene & Checkpointing:** Guarding `proc.wait()` with `asyncio.wait_for` + flushed per-item JSONL checkpointing ensured a mid-Batch-2 Windows pipe stall lost **\$0.00** on resume.
+- **Claude 5.5 `reasoning_extraction` Filter:** Using public-argumentation schema keys (`key_arguments`) eliminated false-positive filter triggers across all 7,991 live calls.
+- **Windows Resumability & Line Endings:** Per-item JSONL checkpointing recovered cleanly from a Batch 2 pipe stall, though in-flight interrupted items incurred \$0.0915 (13 calls) in `R06` and \$0.0025 (1 call) in `R08_fallacy_adversarial` retry spend (tracked accurately in `budget_events.jsonl`). Always write split JSONLs with `newline="\n"` so SHA-256 hashes match across Windows and POSIX.
 
-## 3. From Scientific & Experimental Findings (`R00`–`R11`)
-- **Pre-Test Non-Saturation Gate Saved the Experiment (`R00`):** Oct-2026 `claude-haiku-5-5` hit 100% on Dev TruthfulQA-MC1; switching pre-test to open Parquet `SuperGPQA-Hard`, `MuSR`, and `BBH` placed baseline difficulty right in the 50%–80% informative band.
-- **Manipulation Checks Are Mandatory (`R08` $\to$ `R08b`):** Safety-trained Haiku 5.5 refused LLM-confederate deception on 93% of Track A items. Deterministic synthetic peer injection (`R08b`) achieved 100% compliance cleanly.
-- **Zero Right$\to$Wrong Corruption Invariant Across 15 GFD Runs (`0/183` items, `0/870` agents vs. `17/150` items, `19/660` agents in non-GFD debates; item-clustered Fisher $p = 7.64 \times 10^{-7}$):** Structured good-faith protocol rules reliably eliminate conformity corruption.
-- **Honest Null/Falsified Results:** On clean unattacked Track A, `GFD-Full` tied `Vanilla-MAD` and `Adversarial-ZeroSum` at 82.2% (H1 null on accuracy), `SC-Matched` won pure PhD recall (`SuperGPQA-Hard`: 86.7% vs 80.0%) at 43% cost, `Single-SelfSteelman` *hurt* accuracy (75.6% vs 77.8%), and **H3 was falsified** on Haiku 5.5 because `GFD-Full` exhibited mild underconfidence (0.730 on 82.2% acc) while `Adversarial-ZeroSum` achieved 0.064 ECE.
-- **Causal Role of Steelmanning & Belief Diversity (`R09a`–`R09d`, `R07`):** Removing the Steelman Gate collapsed blind ITT fidelity (`4.18` $\to$ `1.44`, AUC `0.369`) and nearly doubled Brier error (`0.0558` $\to$ `0.1045`). `GFD-Full` achieved the lowest proper Brier score against all 4 ablations and `Control-RandomPersona`, while `R=1` or `K=3` cut cost by ~42% with minimal calibration loss.
+## 3. From Scientific Findings & Independent Audit (`review_03_independent_audit.md`)
+- **Strict Preregistered Evaluation:** All testable confirmatory hypotheses (`H1`, `H2`, `H3`, `H5`) were **falsified** on `claude-haiku-5-5`, `H4` was **confounded by prompt placeholders & unsupported on Track A**, and `H6` was **untestable** on minority survival (`0/1` vs `0/0`).
+- **Pitfall 1 — Top-1 Brier Reversal (`sg_90566da05b`):** Top-1 binary Brier penalized `R09a` (`0.7225`) 32× harder for answering *correctly* at `p=0.15` than `GFD-Full` (`0.0225`) for answering *wrong* at `p=0.15`, creating a spurious "+87% Brier penalty" (`Wilcoxon p = 0.945`) that reversed completely under proper multiclass Brier (`0.1509` vs `0.1777`).
+- **Pitfall 2 — Prompt-Placeholder & Bundled Ablations:** Instructing `R09a` to write `'omitted in ablation'` (80/80 turns) and `R09b` to write `['none']` while bundling 3 disabled flags turned ablation metrics into tautological prompt-compliance artifacts. Future ablations must remove constraints without ordering literal placeholders and ablate one flag at a time.
+- **Pitfall 3 — Pseudoreplication & Contrarian Confounds:** Pooling 15 overlapping runs on the same 45 items (including 42 saturated 100%-unanimous `R10` repeats) in a naive Fisher's exact test violated independence ([Hurlbert, 1984](https://doi.org/10.2307/1942661)). On unique items ($N=45$), `GFD` (`0/45`) vs. matched `Vanilla-MAD` (`4/45`) has McNemar $p=0.125$ (not significant), while `Adversarial-ZeroSum` (`8/45`, $p=0.0078$) was heavily confounded by assigned contrarian personas (`challenger_beta`, `skeptic_gamma`: 9/10 R$\to$W flips).
+- **Pitfall 4 — Panel-Size & Schema Confounds on Track B:** Running `tb_phil_01_ai_conscious` at $K=9$ only in `R04` inflated raw crux averages (`36.50 vs 32.67`; $K=5$ matched was identical `32.6 vs 32.6`), and `R11` fed 1,600-char structured maps vs. 373-char `Single-Direct` summaries (`synthesis=None`).
+- **What Genuinely Survived Audit:** Blind ITT decoy discrimination (`AUC = 0.956–1.000`), `0` R$\to$W flips across all GFD runs (promising exploratory signal needing higher-$N$ testing), `MuSR` exploratory lift (+13.3 pp), and length-matched `R11` wins over `Vanilla-MAD` (`14–0` overall, Holm $p=0.0004$).

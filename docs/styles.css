@@ -81,9 +81,20 @@ main { padding: 26px 20px 50px; }
 .hyp-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
 .status-pill { padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
 .status-SUPPORTED { background: rgba(63,185,80,0.18); color: var(--green); }
-.status-PARTIALLY_SUPPORTED, .status-INCONCLUSIVE_UNDERPOWERED { background: rgba(227,167,59,0.18); color: var(--orange); }
+.status-PARTIALLY_SUPPORTED, .status-INCONCLUSIVE_UNDERPOWERED, .status-INCONCLUSIVE_UNTESTABLE { background: rgba(227,167,59,0.18); color: var(--orange); }
+.status-CONFOUNDED_NOT_SUPPORTED { background: rgba(248,81,73,0.16); color: #ff948a; border: 1px solid rgba(248,81,73,0.35); }
 .status-FALSIFIED { background: rgba(248,81,73,0.18); color: var(--red); }
 .status-PENDING { background: rgba(147,163,186,0.15); color: var(--muted); }
+.audit-note {
+  background: rgba(227,167,59,0.08);
+  border-left: 3px solid var(--orange);
+  padding: 9px 12px;
+  border-radius: 6px;
+  margin: 10px 0 6px;
+  font-size: 0.84rem;
+  color: var(--text);
+}
+.card-wide { grid-column: 1 / -1; }
 
 .table-wrap { overflow-x: auto; padding: 8px 14px; }
 table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }

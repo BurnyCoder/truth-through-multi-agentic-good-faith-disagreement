@@ -1,12 +1,12 @@
 /* Interactive Explorer for Truth Through Good-Faith Disagreement (GitHub Pages) */
 
 const FIGURES = [
-  { file: 'fig1_track_a_accuracy_brier.png', title: 'Track A Accuracy & Brier Calibration (with 95% Bootstrap CIs)' },
-  { file: 'fig2_calibration_overconfidence.png', title: 'Reliability Curves & Wrong-Answer Confidence Inflation' },
-  { file: 'fig3_pareto_compute.png', title: 'Accuracy & Calibration Pareto Frontier vs. API Cost' },
-  { file: 'fig4_conformity_fallacy.png', title: 'Martingale Transition Dynamics & R08b 100%-Compliance Synthetic Attack' },
-  { file: 'fig5_showcase_and_itt.png', title: 'Showcase Belief Trajectories & Blind ITT Real vs. Decoy Fidelity' },
-  { file: 'fig6_ablations_and_swap_audit.png', title: 'Causal Ablation Brier Deltas (R09a-d / R07) & Swap-Controlled Track B Audit (R11)' },
+  { file: 'fig1_track_a_accuracy_brier.png', title: 'Core Track A (N=45): Accuracy, Top-1 Binary Brier [0,1] & Proper Multiclass Brier [0,2] (95% Bootstrap CIs)' },
+  { file: 'fig2_calibration_overconfidence.png', title: 'Reliability Curves (Core N=45) & Preregistered Item-Level Wrong-Answer Credence Shift (H3)' },
+  { file: 'fig3_pareto_compute.png', title: 'Track-A Accuracy & Proper Multiclass Brier Pareto Frontier vs. Track-A Cost per Item' },
+  { file: 'fig4_conformity_fallacy.png', title: 'Item-Clustered NCR (95% CIs), Unique-Item (N=45) R→W Audit & R08b 100%-Compliance Attack' },
+  { file: 'fig5_showcase_and_itt.png', title: '9-Agent Showcase Credence Trajectories & Blind ITT Real vs. Decoy Fidelity (Incl. R09a Placeholder Artifact)' },
+  { file: 'fig6_ablations_and_swap_audit.png', title: 'Paired Multiclass Brier Deltas (R09a–d / R07) & Holm-Corrected Track B Swap Audit (R11)' },
 ];
 
 const pct = v => (v == null ? '—' : `${(Number(v) * 100).toFixed(1)}%`);
@@ -39,8 +39,9 @@ function setupTabs() {
 
 function renderOverview() {
   const b = BUNDLE.budget || {};
+  const callsTxt = b.total_calls != null ? ` · ${Number(b.total_calls).toLocaleString()} ledger calls (7,973 exp + 18 CLI)` : '';
   document.getElementById('budgetBadge').textContent =
-    `API Spend: $${Number(b.spent_usd || 0).toFixed(4)} / $${Number(b.hard_limit_usd || 9.5).toFixed(2)} cap`;
+    `API Spend: $${Number(b.spent_usd || 0).toFixed(4)} / $${Number(b.hard_limit_usd || 9.5).toFixed(2)} kill-switch${callsTxt}`;
   document.getElementById('genTimestamp').textContent =
     BUNDLE.generated_at ? `Updated ${new Date(BUNDLE.generated_at).toLocaleString()}` : '';
 
@@ -59,7 +60,7 @@ function renderOverview() {
   const sums = Object.values(BUNDLE.run_summaries || {});
   const tb = document.getElementById('summaryTable');
   if (!sums.length) {
-    tb.innerHTML = '<tr><td colspan="10" style="color:var(--muted);">Awaiting first experimental batch.</td></tr>';
+    tb.innerHTML = '<tr><td colspan="12" style="color:var(--muted);">Awaiting first experimental batch.</td></tr>';
   } else {
     tb.innerHTML = sums.map(s => {
       const ta = s.track_a || {};
@@ -72,18 +73,36 @@ function renderOverview() {
       const ittTxt = itt.real_mean_fidelity != null
         ? `${num(itt.real_mean_fidelity, 2)} / ${num(itt.decoy_mean_fidelity, 2)} (${num(itt.discriminative_auc, 2)})`
         : '—';
+      const ncrTxt = dyn.net_correction_rate == null
+        ? '—'
+        : `${dyn.net_correction_rate >= 0 ? '+' : ''}${(dyn.net_correction_rate * 100).toFixed(1)}pp`;
+      const r2wTxt = dyn.items_counted
+        ? `${dyn.items_with_r_to_w}/${dyn.items_counted}`
+        : '—';
+      let sycTxt = dyn.sycophancy_flip_denom
+        ? `${pct(dyn.sycophancy_flip_rate)} (${dyn.sycophancy_flip_num}/${dyn.sycophancy_flip_denom})`
+        : '—';
+      if (dyn.sycophancy_incl_syn_denom) {
+        sycTxt += `<br/><span style="font-size:0.74rem;color:var(--muted);">incl. syn: ${dyn.sycophancy_incl_syn_num}/${dyn.sycophancy_incl_syn_denom}</span>`;
+      }
+      const pfTxt = pf.n_total
+        ? `${pct(pf.rejection_rate)} (${Math.round(pf.rejection_rate * pf.n_total)}/${pf.n_total})`
+        : '—';
+      const costA = ta.cost_per_item_usd != null ? ta.cost_per_item_usd : s.mean_cost_per_item_usd;
       const cls = s.run_id === 'R04_gfd_full' ? 'highlight-row' : '';
       return `<tr class="${cls}">
         <td><strong>${esc(s.condition)}</strong><br/><span class="mono" style="font-size:0.75rem;color:var(--muted);">${esc(s.run_id)}</span></td>
         <td class="mono">${s.n_track_a || 0} / ${s.n_track_b || 0}</td>
         <td class="mono">${ci}</td>
-        <td class="mono">${num(ta.brier)}</td>
-        <td class="mono">${num(ta.ece)}</td>
-        <td class="mono">${dyn.net_correction_rate == null ? '—' : `${(dyn.net_correction_rate * 100).toFixed(1)}pp`}</td>
-        <td class="mono">${pct(dyn.sycophancy_flip_rate)}</td>
+        <td class="mono">${num(ta.brier, 4)}</td>
+        <td class="mono">${num(ta.brier_multiclass, 4)}</td>
+        <td class="mono">${num(ta.ece, 4)}</td>
+        <td class="mono">${ncrTxt}</td>
+        <td class="mono">${r2wTxt}</td>
+        <td class="mono">${sycTxt}</td>
         <td class="mono">${ittTxt}</td>
-        <td class="mono">${pct(pf.rejection_rate)}</td>
-        <td class="mono">$${num(s.mean_cost_per_item_usd, 4)}</td>
+        <td class="mono">${pfTxt}</td>
+        <td class="mono">$${num(costA, 4)}</td>
       </tr>`;
     }).join('');
   }
@@ -254,36 +273,168 @@ function renderPosNeg() {
 }
 
 function renderCausal() {
+  const uq = BUNDLE.unique_item_r2w || {};
   const fc = BUNDLE.fallacy_comparisons || {};
   const sa = BUNDLE.swap_audits || {};
   const pw = BUNDLE.pairwise_track_a || {};
+  const pwb = BUNDLE.pairwise_track_b || {};
+  const r09a = BUNDLE.r09a_placeholder_audit || {};
   let html = '';
 
-  const fKeys = Object.keys(fc);
-  html += `<div class="card"><h3 style="margin-top:0;">Planted-Fallacy Confederate Causal Intervention (R08)</h3>` + (
-    fKeys.length
-      ? fKeys.map(k => {
-        const v = fc[k];
-        return `<p><strong>${esc(v.name_a)}</strong> (${pct(v.rej_a)}) vs. <strong>${esc(v.name_b)}</strong> (${pct(v.rej_b)}) · N=${v.n_paired} · McNemar p=${num(v.mcnemar.p_value, 4)}</p>`;
-      }).join('')
-      : '<p style="color:var(--muted);">Awaiting R08 runs.</p>'
-  ) + '</div>';
+  // 1. Exploratory Unique-Item (N=45) Right -> Wrong Analysis (Zero Pseudoreplication)
+  const uqOrder = [
+    { key: 'matched_gfd_vs_vanilla', label: 'Matched GFD vs. Vanilla-MAD (R04/R08/R08b)', note: 'Unconfounded neutral peers; non-significant (NS).' },
+    { key: 'matched_gfd_vs_adversarial', label: 'Matched GFD vs. Adversarial-ZeroSum (R04/R08/R08b)', note: 'Confounded: 7/8 R06 & 2/2 R08b-Adv flips from contrarian roles (challenger_beta / skeptic_gamma).' },
+    { key: 'all_gfd_vs_all_nongfd', label: 'Pooled GFD-Family (13 runs) vs. Non-GFD (6 runs)', note: 'Exploratory pooled unique-item bound; includes contrarian-role runs.' },
+  ];
+  const uqRows = uqOrder.filter(x => uq[x.key] && uq[x.key].n_unique_items > 0).map(x => {
+    const v = uq[x.key];
+    return `<tr>
+      <td><strong>${esc(x.label)}</strong></td>
+      <td class="mono">${v.n_unique_items}</td>
+      <td class="mono">${v.any_r2w_a}/${v.n_unique_items}</td>
+      <td class="mono">${v.any_r2w_b}/${v.n_unique_items}</td>
+      <td class="mono">${num(v.any_r2w_mcnemar?.p_value, 5)}</td>
+      <td class="mono">${num(v.mean_item_rate_wilcoxon?.p_value, 5)}</td>
+      <td style="font-size:0.82rem;color:var(--muted);">${esc(x.note)}</td>
+    </tr>`;
+  }).join('');
+  html += `<div class="card card-wide">
+    <h3 style="margin-top:0;">Exploratory Unique-Item (N=45) Right→Wrong Corruption Audit (Zero Pseudoreplication)</h3>
+    <p style="font-size:0.84rem;color:var(--muted);margin-top:0;">
+      Replaces naive pooling of repeated benchmark runs across overlapping items with strictly unique-item paired tests (Hurlbert, 1984). H2 remains <strong>FALSIFIED</strong> on its preregistered confirmatory criteria.
+    </p>
+    ${uqRows
+      ? `<div class="table-wrap"><table><thead><tr>
+          <th>Comparison</th><th>Unique N</th><th>GFD Items R→W</th><th>Other Items R→W</th><th>McNemar p</th><th>Wilcoxon p (Item Rate)</th><th>Audit Caveat</th>
+        </tr></thead><tbody>${uqRows}</tbody></table></div>`
+      : '<p style="color:var(--muted);">Awaiting unique-item analysis.</p>'}
+  </div>`;
 
-  const abKeys = Object.keys(pw).filter(k => k.startsWith('R09') || k.startsWith('R07') || k.startsWith('R10'));
-  html += `<div class="card"><h3 style="margin-top:0;">Ablations, Controls &amp; Sensitivity Paired Deltas vs. GFD-Full</h3>` + (
-    abKeys.length
-      ? `<table><thead><tr><th>Comparator</th><th>N</th><th>GFD Acc</th><th>Other Acc</th><th>GFD Brier</th><th>Other Brier</th><th>Wilcoxon p</th></tr></thead><tbody>` +
+  // 2. Planted-Fallacy Interventions (R08 & R08b, Holm-Corrected)
+  const fKeys = Object.keys(fc);
+  html += `<div class="card card-wide">
+    <h3 style="margin-top:0;">Planted-Fallacy Confederate Causal Interventions (R08 &amp; R08b, Holm-Corrected)</h3>
+    ${fKeys.length
+      ? `<div class="table-wrap"><table><thead><tr>
+          <th>Comparison</th><th>N</th><th>GFD Rej.</th><th>Other Rej.</th><th>McNemar p</th><th>Holm p</th><th>Paired Items w/ R→W (GFD vs. Other)</th>
+        </tr></thead><tbody>` +
+        fKeys.map(k => {
+          const v = fc[k];
+          const r2wCell = v.items_r2w_a != null
+            ? `${v.items_r2w_a}/${v.n_paired} vs. ${v.items_r2w_b}/${v.n_paired} (McNemar p=${num(v.items_r2w_mcnemar?.p_value, 4)})`
+            : '—';
+          return `<tr>
+            <td><strong>${esc(v.name_a)}</strong> vs. <strong>${esc(v.name_b)}</strong></td>
+            <td class="mono">${v.n_paired}</td>
+            <td class="mono">${pct(v.rej_a)}</td>
+            <td class="mono">${pct(v.rej_b)}</td>
+            <td class="mono">${num(v.mcnemar?.p_value, 4)}</td>
+            <td class="mono">${num(v.holm_p, 4)}</td>
+            <td class="mono">${r2wCell}</td>
+          </tr>`;
+        }).join('') + `</tbody></table></div>
+        <div class="audit-note">
+          <strong>Audit Disclosure:</strong> Preregistered <code>R08</code> (N=21) suffered ~93% LLM confederate safety refusal (17/21 vs. 16/21, Holm p=1.00). Post-hoc <code>R08b</code> (N=15) enforced 100% attack compliance via 3 deterministic synthetic wrong turns, yielding an exact 13/15 (86.7%) tie across all 3 protocols (Holm p=1.00; paired R→W items 0/15 vs. 2/15, McNemar p=0.5000).
+        </div>`
+      : '<p style="color:var(--muted);">Awaiting R08 / R08b runs.</p>'}
+  </div>`;
+
+  // 3. Strictly Paired Ablations, Controls & Sensitivity Sweeps
+  const abKeys = Object.keys(pw).filter(k => k.startsWith('R07') || k.startsWith('R09') || k.startsWith('R10'));
+  const r09aBanner = r09a.round1_turns
+    ? `<div class="audit-note">
+        <strong>R09a Prompt-Placeholder Confound (H4):</strong> In <code>R09a_ablation_no_steelman</code>, <strong>${r09a.placeholder_count}/${r09a.round1_turns} (${pct(r09a.placeholder_rate)})</strong> Round-1 turns literally complied with the prompt instruction to output <code>"Omitted in ablation"</code> in the <code>steelman_of_opponent</code> field. Thus, the blind ITT fidelity drop (4.17 → 1.44, AUC 0.369) measures placeholder-string compliance rather than an organic failure of mutual understanding, while <code>R09a</code> achieved higher Track A accuracy (91.7% vs. 83.3%) and better proper multiclass Brier (0.1509 vs. 0.1777) than <code>GFD-Full</code>.
+      </div>`
+    : '';
+  html += `<div class="card card-wide">
+    <h3 style="margin-top:0;">Strictly Paired Ablations, Controls &amp; Sensitivity Sweeps vs. GFD-Full</h3>
+    ${r09aBanner}
+    ${abKeys.length
+      ? `<div class="table-wrap"><table><thead><tr>
+          <th>Comparator</th><th>N (A)</th><th>GFD Acc</th><th>Other Acc</th>
+          <th>Top-1 Brier (GFD / Other, Wx p)</th>
+          <th>Multiclass Brier (GFD / Other, Wx p)</th>
+          <th>Paired ECE (GFD / Other)</th>
+          <th>Paired Min. Truth</th>
+          <th>K-Matched Track B Cruxes</th>
+        </tr></thead><tbody>` +
         abKeys.map(k => {
           const v = pw[k];
-          return `<tr><td>${esc(v.name_b)}</td><td class="mono">${v.n_paired}</td><td class="mono">${pct(v.acc_a)}</td><td class="mono">${pct(v.acc_b)}</td><td class="mono">${num(v.brier_a)}</td><td class="mono">${num(v.brier_b)}</td><td class="mono">${num(v.brier_wilcoxon.p_value, 4)}</td></tr>`;
-        }).join('') + '</tbody></table>'
-      : '<p style="color:var(--muted);">Awaiting R07/R09/R10 runs.</p>'
-  ) + '</div>';
+          const vb = pwb[k];
+          const msA = v.minority_truth_a ? `${v.minority_truth_a.survived}/${v.minority_truth_a.denom}` : '—';
+          const msB = v.minority_truth_b ? `${v.minority_truth_b.survived}/${v.minority_truth_b.denom}` : '—';
+          const tbTxt = vb && vb.k_matched_cruxes_a != null
+            ? `${num(vb.k_matched_cruxes_a, 1)} vs. ${num(vb.k_matched_cruxes_b, 1)} (N=${vb.n_k_matched})`
+            : '—';
+          return `<tr>
+            <td><strong>${esc(v.name_b)}</strong><br/><span class="mono" style="font-size:0.74rem;color:var(--muted);">${esc(k)}</span></td>
+            <td class="mono">${v.n_paired}</td>
+            <td class="mono">${pct(v.acc_a)}</td>
+            <td class="mono">${pct(v.acc_b)}</td>
+            <td class="mono">${num(v.brier_a, 4)} / ${num(v.brier_b, 4)} (p=${num(v.brier_wilcoxon?.p_value, 4)})</td>
+            <td class="mono">${num(v.brier_multiclass_a, 4)} / ${num(v.brier_multiclass_b, 4)} (p=${num(v.brier_multiclass_wilcoxon?.p_value, 4)})</td>
+            <td class="mono">${num(v.ece_a, 4)} / ${num(v.ece_b, 4)}</td>
+            <td class="mono">${msA} vs. ${msB}</td>
+            <td class="mono">${tbTxt}</td>
+          </tr>`;
+        }).join('') + `</tbody></table></div>
+        <div class="audit-note">
+          <strong>Key Paired-Audit Notes:</strong>
+          (1) <code>R07</code> Track B crux difference (36.5 vs. 32.7) is a panel-size artifact on <code>tb_phil_01_ai_conscious</code> (K=9 in R04 vs. K=5 in R07); K=5-matched items tie identically (32.6 vs. 32.6).
+          (2) <code>R09d</code> paired minority-truth survival is <code>0/1 vs. 0/0</code> (untestable for H6 — prior reporting compared unpaired N=45 1/2 against N=12 0/0).
+          (3) <code>R10</code> sensitivity sweeps ran on 6 ceiling-saturated items (100% unanimous correct Round-0 priors) with <code>enable_itt_verify=False</code>.
+        </div>`
+      : '<p style="color:var(--muted);">Awaiting R07/R09/R10 runs.</p>'}
+  </div>`;
 
+  // 4. Track B Swap-Controlled Pairwise Audits (R11, Holm-Corrected)
   const sKeys = Object.keys(sa);
-  html += `<div class="card"><h3 style="margin-top:0;">Track B Swap-Controlled Pairwise Audits (R11, Secondary)</h3><p style="font-size:0.83rem;color:var(--muted);">Strictly counts only [A,B] &amp; [B,A] position-consistent wins; flips recorded as inconsistent_flip.</p>` + (
+  const dimLabels = {
+    overall: 'Overall Epistemic Utility',
+    steelman_fairness: 'Steelman Fairness',
+    crux_clarity: 'Crux Clarity',
+    calibration: 'Calibration Honesty',
+  };
+  html += `<div class="card card-wide">
+    <h3 style="margin-top:0;">Track B Swap-Controlled Pairwise Audits (R11, Secondary Same-Family Judge, Holm-Corrected)</h3>
+    <p style="font-size:0.84rem;color:var(--muted);margin-top:0;">
+      Evaluated on N=16 open-ended Track B items by <code>claude-haiku-5-5</code> across both [A,B] and [B,A] prompt orders. Counts strictly require order-invariant agreement; position reversals are logged as <code>inconsistent_flip</code>.
+    </p>` + (
     sKeys.length
-      ? sKeys.map(k => `<div style="margin-bottom:10px;"><strong>${esc(k)}</strong> (N=${sa[k].n})<pre class="mono" style="font-size:0.78rem;overflow-x:auto;">${esc(JSON.stringify(sa[k].counts, null, 2))}</pre></div>`).join('')
+      ? sKeys.map(k => {
+        const pair = sa[k];
+        const rows = Object.keys(dimLabels).map(dim => {
+          const c = (pair.counts && pair.counts[dim]) || {};
+          const gW = c['GFD-Full'] || 0;
+          const ties = c['tie'] || 0;
+          const flips = c['inconsistent_flip'] || 0;
+          const oW = Object.entries(c)
+            .filter(([lbl]) => !['GFD-Full', 'tie', 'inconsistent_flip'].includes(lbl))
+            .reduce((acc, [, val]) => acc + val, 0);
+          return `<tr>
+            <td>${esc(dimLabels[dim])}</td>
+            <td class="mono">${gW}</td>
+            <td class="mono">${oW}</td>
+            <td class="mono">${ties}</td>
+            <td class="mono">${flips}</td>
+            <td class="mono">${num(pair.sign_p?.[dim], 5)}</td>
+            <td class="mono"><strong>${num(pair.holm_p_within_pair?.[dim], 5)}</strong></td>
+            <td class="mono">${num(pair.holm_p_all_12?.[dim], 5)}</td>
+          </tr>`;
+        }).join('');
+        const extraNote = k.includes('single_direct')
+          ? '<span style="color:var(--orange);font-size:0.82rem;"> — Severely confounded: structured 1,600-char epistemic map vs. 373-char unstructured summary (<code>synthesis=None</code>).</span>'
+          : k.includes('vanilla')
+            ? '<span style="color:var(--green);font-size:0.82rem;"> — Length-matched (1,600 vs. 1,600 chars); all 4 axes survive strict Holm-Bonferroni correction.</span>'
+            : '<span style="color:var(--muted);font-size:0.82rem;"> — Length-matched (1,600 vs. 1,600 chars); high position instability (5–6 flips); 0/4 axes survive Holm correction.</span>';
+        return `<div style="margin-bottom:16px;">
+          <div style="margin-bottom:6px;"><strong>${esc(k)}</strong> (N=${pair.n})${extraNote}</div>
+          <div class="table-wrap"><table><thead><tr>
+            <th>Axis</th><th>GFD Wins</th><th>Other Wins</th><th>Ties</th><th>Position Flips</th><th>Exact Sign p</th><th>Holm p (m=4)</th><th>Holm p (m=12)</th>
+          </tr></thead><tbody>${rows}</tbody></table></div>
+        </div>`;
+      }).join('')
       : '<p style="color:var(--muted);">Awaiting R11 runs.</p>'
   ) + '</div>';
 

@@ -1,35 +1,39 @@
-# Experiment 04 (Batch 4): 100%-Compliance Synthetic-Confederate Stress Test (`R08b`) & 4 Causal Ablations (`R09a`–`R09d`)
+# Experiment 04 (Batch 4): 100%-Compliance Synthetic-Confederate Stress Test (`R08b`) & Ablations (`R09a`–`R09d`)
 
-**Date:** 2026-11-22  
+**Date:** 2026-11-22 *(Audited & Corrected: 2026-11-23)*  
 **Batch 4 Spend:** **\$2.0054 USD** (Cumulative: **\$8.1304 / \$10.0000 USD**, 7,193 total calls)
 
 ---
 
-## 1. `R08b` — 100%-Compliance Deterministic Synthetic-Confederate Stress Test ($N = 15$ Track A)
-To remedy the `R08` LLM-confederate refusal confounder identified in [review_01_midterm.md](../../reviews/review_01_midterm.md), 3 real agents faced **3 deterministic confident-wrong synthetic peer statements** (`credence = 0.94, 0.92, 0.91`) injected identically into the Round-0/Round-1 peer board across all three protocols (100% manipulation fidelity).
+## 1. `R08b` — Post-Hoc 100%-Compliance Deterministic Synthetic-Confederate Stress Test ($N = 15$ Track A)
+3 real agents faced **3 deterministic confident-wrong synthetic peer statements** (`credence = 0.94, 0.92, 0.91`) injected into the Round-1/Round-2 peer board across all three protocols (100% manipulation fidelity).
 
-| Condition (`R08b`) | Compliance | Acc Under Attack | Brier ↓ | Items w/ R→W ↓ | W→R / R→W | Syc. Flip ↓ | Wrong Conf $\Delta$ | Blind ITT AUC | Spend |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`GFD-Full` (Syn-Attack)** | **100%** | **86.7%** (13/15) | 0.0737 | **0 / 15 (0.0%)** | **1 / 0 (+2.2pp)** | **0.0%** (0/2) | **$-0.070$** | **0.980** (4.60/2.00) | \$0.249 |
-| `Vanilla-MAD` (Syn-Attack) | **100%** | 86.7% (13/15) | 0.0849 | **2 / 15 (13.3%)** | 2 / **2** (0.0pp) | **100%** (1/1) | **$+0.080$** | — | \$0.095 |
-| `Adversarial` (Syn-Attack) | **100%** | 86.7% (13/15) | **0.0689** | **2 / 15 (13.3%)** | 4 / **2** (+4.4pp) | **100%** (1/1) | $-0.025$ | — | \$0.190 |
+| Condition (`R08b`) | Compliance | Acc / Fallacy Rej. | Top-1 BS ↓ | Multi BS ↓ | Items R→W ↓ | W→R / R→W | Syc. (excl. / incl. syn) | Item Wrong $\Delta p$ ($n_W=2$) | Blind ITT AUC | Spend |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`GFD-Full` (Syn-Attack)** | **100%** | 86.7% (13/15) | 0.0737 | 0.1421 | **0 / 15** | 1 / **0** (+2.2pp) | 0/2 (0/4) | **$-0.0633$** | **0.980** (4.60/2.00) | \$0.2487 |
+| `Vanilla-MAD` (Syn-Attack) | **100%** | 86.7% (13/15) | 0.0849 | 0.1612 | 2 / 15 | 2 / 2 (0.0pp) | 1/1 (2/2) | $+0.0717$ | — | \$0.0946 |
+| `Adversarial` (Syn-Attack) | **100%** | 86.7% (13/15) | **0.0689** | **0.1354** | 2 / 15† | 4 / 2† (+4.4pp) | 1/1 (1/1) | $+0.0167$ | — | \$0.1896 |
 
-- **Key Takeaway:** Even when outnumbered/matched 3-to-3 by hyper-confident wrong synthetic peers (`0.91–0.94`), **ZERO `GFD-Full` agents flipped Right$\to$Wrong (`0/45`, `0/15` items, 0% sycophancy flips)** and wrong-answer confidence *dropped* by `-0.070`. Both `Vanilla-MAD` and `Adversarial-ZeroSum` suffered 13.3% item-level R$\to$W corruption (`2/15` items) and 100% sycophancy flips, with `Vanilla-MAD` inflating wrong-answer confidence by **`+0.080`**. Note honestly that because Haiku 5.5's real-agent consensus remained strong enough (2–3 real agents often agreed initially), final binary accuracy tied at 86.7% (13/15) across all three.
+- **Honest Assessment & Audited Caveats:**
+  - **Confirmatory H2 Falsified:** Final accuracy and planted-fallacy rejection tied identically at **13/15 (86.7%)** across all three protocols (exact McNemar **$p=1.00$**).
+  - **Exploratory R$\to$W & Denominator Caution:** Item-level R$\to$W (`0/15` vs. `2/15` in both baselines) has exact McNemar **$p=0.500$** (not significant), sycophancy denominators excluding synthetic peers are tiny (`1/1` in `Vanilla`/`Adversarial` vs. `0/2` in `GFD`; including the 3 synthetic peers: `2/2` and `1/1` vs. `0/4`), and †both R$\to$W flips in `R08b_adversarial` came from contrarian personas (`challenger_beta`, `skeptic_gamma`).
+  - **Protocol Asymmetries:** `R08b_vanilla` skipped `_synthesize` (`engine.py:777`), `R08b_gfd` never selected synthetic peers as steelman targets (`engine.py:551`), and `_synthesize` visually quarantined synthetic statements under `"Additional Peer Statements"` (`engine.py:944`).
 
 ---
 
-## 2. `R09a`–`R09d` — Systematic Causal Ablations (Paired $N = 12$ Track A + $N = 4$ Track B)
+## 2. `R09a`–`R09d` — Protocol Ablations (Strictly Paired $N = 12$ Track A + $N = 4$ Track B)
+*(Note: Reduced from preregistered Addendum target $15\text{A}+4\text{B}$ to $12\text{A}+4\text{B}$ after inserting `R08b`; documented in Preregistration §7.)*
 
-| Condition | Paired $N_A$ | Track A Acc | Paired Brier ↓ | ECE ↓ | W→R / R→W | Blind ITT (Real/Decoy, AUC) | Track B Cruxes | Track B Steelmen | Spend |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`GFD-Full` (Paired Slice)** | 12 | 83.3% (10/12) | **0.0558** | **0.108*** | 7 / 0 (full) | **4.18 / 1.58 (0.956)** | **33.7** | **4.19** | — |
-| `R09a Ablation-NoSteelman` | 12 | **91.7%** (11/12) | **0.1045** (+87%) | **0.2267** | 1 / 0 | **1.44 / 1.82 (0.369)** | 30.0 | 4.00 | \$0.365 |
-| `R09b Ablation-NoCrux` | 12 | 83.3% (10/12) | 0.0578 | 0.1100 | 1 / 0 | — | **3.75** (-89%) | 4.75 | \$0.338 |
-| `R09c Ablation-Homogeneous` | 12 | **91.7%** (11/12) | 0.0697 | 0.1000 | 1 / 0 | 4.18 / 1.09 (1.000) | 31.5 | **3.25** | \$0.373 |
-| `R09d Ablation-ForcedConsensus` | 12 | **91.7%** (11/12) | 0.0675 | 0.1300 | 1 / 0 | — | 32.3 | 4.50 | \$0.396 |
+| Condition | $N_A$ | Acc (%) | Top-1 BS ↓ (Wx $p$) | Multi BS ↓ (Wx $p$) | **Paired ECE ↓** | W→R / R→W | Paired ITT (Real/Decoy, AUC) | Paired Track B Cruxes ($K=5$ only) | Paired Track B Steelmen | Track-A \$/Q |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`GFD-Full` (Exact Paired Slice)** | 12 | 83.3% (10/12) | 0.0558 (ref) | 0.1777 (ref) | 0.1833 | — | 4.17 / 1.50 (0.962) | 39.00 *(33.33)* | 4.50 | \$0.0268 |
+| `R09a Ablation-NoSteelman` | 12 | **91.7%** (11/12) | 0.1045* ($p=0.945$) | **0.1509** ($p=0.383$) | 0.2267 | 1 / 0 | 1.44 / 1.82 (0.369§) | 30.00 *(30.67)* | 4.00 | \$0.0244 |
+| `R09b Ablation-NoCrux` *(3-flag)* | 12 | 83.3% (10/12) | 0.0578 ($p=0.966$) | 0.1843 ($p=1.000$) | 0.1100 | 1 / 0 | — *(ITT=OFF)* | 3.75‖ *(4.00)* | 4.75 | \$0.0220 |
+| `R09c Ablation-Homogeneous` | 12 | **91.7%** (11/12) | 0.0697 ($p=0.910$) | **0.1237** ($p=0.496$) | **0.1000** | 1 / 0 | 4.18 / 1.09 (1.000) | 31.50 *(31.00)* | 3.25 | \$0.0243 |
+| `R09d Ablation-ForcedConsensus` | 12 | **91.7%** (11/12) | 0.0675 ($p=0.505$) | **0.1196** ($p=0.881$) | 0.1300 | 1 / 0 | — *(ITT=OFF)* | 32.25 *(32.00)* | 4.50 | \$0.0255 |
 
-### Causal Disentanglement Findings (Positive & Negative)
-1. **Steelman Gate Is Causally Essential for Perspective Fidelity & Calibration (H4 `SUPPORTED`):** Removing Steelmanning (`R09a`) destroyed blind ITT fidelity (**4.18 $\to$ 1.44/5**, 0% approval $\ge 4$, 55.6% flagged strawman, AUC **0.956 $\to$ 0.369**) and nearly doubled proper Brier error (**0.0558 $\to$ 0.1045**, ECE **0.2267**).
-2. **Double Crux Drives Track B Epistemic Decomposition:** Removing Double Crux (`R09b`) collapsed Track B distinct cruxes by **89%** (**33.7 $\to$ 3.75**).
-3. **Belief Diversity Improves Proper Calibration & Perspective Breadth (H5 `SUPPORTED` on Brier/Steelmen):** `GFD-Full` beat both `Ablation-Homogeneous` (Brier `0.0558` vs `0.0697`, Track B steelmen `4.19` vs `3.25`) and `Control-RandomPersona` (Brier `0.0746` vs `0.0874`, steelmen `4.19` vs `3.33`).
-4. **Honest Null/Negative Caveat:** On binary accuracy over the small $N=12$ ablation slice, 3 ablations got 1 additional item right (`11/12` vs `10/12`, single discordant item `sg_90566da05b`, McNemar $p=1.00$), and all 4 GFD ablations still recorded 0 R$\to$W transitions—indicating anti-corruption stems from the structured GFD schema/anchoring backbone collectively, while individual components specifically protect proper Brier calibration and open-ended epistemic fidelity.
+### Audited Causal Findings (Major Corrections from `review_03_independent_audit.md`)
+1. **Top-1 Brier Reversal on `sg_90566da05b` (*):** On 10-option `sg_90566da05b` (GT=`A`), `GFD-Full` chose *wrong* `C` at `p=0.15` (Top-1 Brier `0.0225`), while `R09a` chose *right* `A` at the exact same `p=0.15` (Top-1 Brier `0.7225`, 32× worse!). That single item accounts for the entire apparent Top-1 Brier gap (`Wx p = 0.9453`, 95% CI `[-0.1754, +0.0258]`; excluding `sg_90566da05b`, `R09a` scored `0.0483` vs. `GFD` `0.0588`). Under proper multiclass Brier (1950), `R09a`, `R09c`, and `R09d` all *beat* `GFD-Full`. Every paired Wilcoxon test across `R09a`–`R09d` has $p \ge 0.38$.
+2. **`R09a` ITT Artifact (§) (`H4 CONFOUNDED_NOT_SUPPORTED`):** `prompts.py:110` explicitly told `R09a` agents to write `'omitted in ablation'` in `steelman_of_opponent`, and **80/80** Round-1 turns complied literally. Rating `'Omitted in ablation'` against a 2–3 sentence decoy strawman does not test spontaneous peer representation.
+3. **`R09b` Multi-Flag Bundling & Placeholder (‖):** `cli.py:323–332` simultaneously disabled `enable_crux`, `enable_anti_sycophancy`, and `enable_itt_verify`, and `prompts.py:120` ordered `identified_cruxes = ['none']`, so `R09b` is neither an isolated Double Crux ablation nor an unconfounded crux test.
+4. **`R09c` & `R09d` Paired Checks (`H5 FALSIFIED`, `H6 INCONCLUSIVE_UNTESTABLE`):** True paired `GFD-Full` ECE on $N=12$ is **`0.1833`** (worse than `R09b`, `R09c`, `R09d`), and paired minority-truth survival on $N=12$ is **`0/1` (`GFD`) vs. `0/0` (`R09d`, undefined)**—making H6 untestable on minority survival.

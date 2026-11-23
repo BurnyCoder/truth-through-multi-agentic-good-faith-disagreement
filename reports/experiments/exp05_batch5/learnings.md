@@ -1,10 +1,11 @@
 # Learnings — Experiment 05 (Batch 5: `R10` Sensitivity & `R11` Swap Audits)
 
-**Date:** 2026-11-22
+**Date:** 2026-11-22 *(Audited & Corrected: 2026-11-23)*
 
-1. **Lean Good-Faith Disagreement (`K=3` or `R=1`) Captures Almost All Value at ~57% of the Cost:**
-   - Going from $K=5 \to K=7$ increased cost by +44% and slightly *worsened* Brier (`0.0418` vs `0.0347`), and `--effort medium` added +16% cost with negligible change (`0.0343`). Meanwhile, $R=1$ (`0.0277`) and $K=3$ (`0.0361`) cut cost by ~42% with 100% accuracy and 0 R$\to$W flips.
-2. **Swap-Control Caught Real Position Bias on Close Comparisons (`R11`):**
-   - On `GFD-Full vs. Adversarial-ZeroSum`, 5–6 of 16 Track B pairs flipped winner when `[A,B]` was swapped to `[B,A]`! Without swap control, single-order LLM judging would have overstated confidence. On swap-consistent pairs, `GFD-Full` decisively beat `Single-Direct` (16–0), `Vanilla-MAD` (14–0), and `Adversarial-ZeroSum` on Steelman Fairness (9–1, $p=0.0215$).
-3. **Final Budget Discipline:**
-   - All 26 experimental runs (`7,973` live Claude Code calls) finished cleanly at **\$9.1761 / \$10.0000 USD** (**\$0.324 below the \$9.50 hard stop**).
+1. **Sensitivity Subsets Must Include Genuine Disagreement Items (`R10`):**
+   - Selecting `N=6` stratified items without checking Round-0 disagreement produced 6 unanimous ceiling items (`100%` accuracy, `0 W->R / 0 R->W` across all 7 sweeps). While `R10` cleanly measured API cost scaling (`K=3` and `R=1` cut spend ~42%, noting `enable_itt_verify=False` saved \$0.0018), testing whether lean `K=3`/`R=1` preserves disagreement resolution requires harder non-unanimous items.
+2. **True Length Normalization & Multiple-Testing Correction Are Essential in LLM-as-a-Judge Audits (`R11`):**
+   - Truncating to `[:1600]` characters did *not* length-normalize `Single-Direct` (mean `372.7` chars, `synthesis=None`) against `GFD-Full` (`1,600.0` chars with explicit `Steelmen:` and `Cruxes:` headers), confounding the `16–0` sweep.
+   - Between length-matched debate syntheses (both `1,600` chars), AB/BA swap control caught 5–6/16 position flips vs. `Adversarial-ZeroSum` (where `9–1` Steelman Fairness fell to Holm $p=0.0859$ after correcting across the 4 axes), while `GFD-Full` retained Holm-significant wins over `Vanilla-MAD` (`14–0` overall, Holm $p=0.00037$; `15–0` calibration).
+3. **Complete Spend Reconciliation:**
+   - Experimental runs `R00`–`R11` finished at **\$9.1761** across **7,973** calls; one standalone `tgfd ask` CLI run (`custom_ask`, 18 calls, \$0.0219) brought `results/budget_ledger.json` to **\$9.1980 / \$10.0000 USD** (**7,991** total calls, \$0.302 below the \$9.50 hard stop).

@@ -35,15 +35,17 @@
 
 ## 2. Exact Protocol Diffs Across Conditions
 
-| Protocol Mechanism | `Single-Direct` | `Single-SelfSteelman` | `SC-Matched` | `Vanilla-MAD` | `Adversarial-ZeroSum` | `Control-RandomPersona` | `GFD-Full` | `NoSteelman` | `NoCrux` | `Homogeneous` | `ForcedConsensus` |
+| Protocol Mechanism | `Single-Direct` | `Single-SelfSteelman` | `SC-Matched` | `Vanilla-MAD` | `Adversarial-ZeroSum` | `Control-RandomPersona` | `GFD-Full` | `NoSteelman` (`R09a`) | `NoCrux` (`R09b`) | `Homogeneous` (`R09c`) | `ForcedConsensus` (`R09d`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Dynamic Epistemic Belief Spawner | — | — | — | — | Pro/Con Only | Random Irrel. | **ON** | ON | ON | **OFF** | ON |
 | Round 0 Private Priors + Falsification | — | — | Independent | Independent | Independent | ON | **ON** | ON | ON | ON | ON |
-| Steelman Gate (Rapoport Rules 1–3) | — | Self | — | — | **OFF (Attack)** | ON | **ON** | **OFF** | ON | ON | ON |
-| Blind Opponent ITT Score + Decoy Check | — | — | — | — | — | ON | **ON** | **OFF** | ON | ON | ON |
-| Double Crux Isolation | — | Self | — | — | — | ON | **ON** | ON | **OFF** | ON | ON |
-| Evidence-Gated Anti-Sycophancy Rule | — | — | — | **OFF** | **OFF** | ON | **ON** | ON | **OFF** | ON | ON |
-| Consensus-Free Trajectory Synthesis | — | — | Majority Vote | Majority Vote | Win Judge | ON | **ON** | ON | ON | ON | **OFF (Forced Consensus)** |
+| Steelman Gate (Rapoport Rules 1–3) | — | Self | — | — | **OFF (Attack)** | ON | **ON** | **OFF** *(placeholder)* | ON | ON | ON |
+| Blind Opponent ITT Score + Decoy Check | — | — | — | — | — | ON | **ON** | **ON** *(confounded)* | **OFF** *(executed)* | ON | **OFF** *(executed)* |
+| Double Crux Isolation | — | Self | — | — | — | ON | **ON** | ON | **OFF** *(placeholder)* | ON | ON |
+| Evidence-Gated Anti-Sycophancy Rule | — | — | — | **OFF** | **OFF** | ON | **ON** | ON | **OFF** *(bundled!)* | ON | ON |
+| Consensus-Free Trajectory Synthesis | — | — | Majority Vote | Majority Vote* | Win Judge | ON | **ON** | ON | ON | ON | **OFF (Forced Consensus)** |
+
+*Post-Execution Audit Note (2026-11-23):* Actual executed sample sizes (after the pre-test `R00` Addendum and post-hoc `R08b` addition) were: `R01`/`R02`/`R04`/`R05`/`R06` = `45A + 16B`, `R03` = `45A`, `R07` = `18A + 6B`, `R08` = `15A + 6B × 3`, `R08b` (post-hoc 3 real + 3 synthetic wrong peers) = `15A × 3`, `R09a`–`R09d` = `12A + 4B` (reduced from planned `15A + 4B`), `R10` = `6A × 7` (all with `enable_itt_verify=False`), `R11` = `16B × 3 × 2`. In `R05` (`Vanilla-MAD`), Track A used majority vote while Track B used `forced_consensus` synthesis; `R04` ran `tb_phil_01_ai_conscious` at $K=9$ while all comparators ran at $K=5$. See [review_03_independent_audit.md](reviews/review_03_independent_audit.md) for full details.
 
 ---
 

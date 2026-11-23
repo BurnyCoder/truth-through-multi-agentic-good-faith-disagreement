@@ -9,7 +9,7 @@
 2. **Claude 5.5 `reasoning_extraction` Anti-Distillation Filter:**
    - *Issue:* First authenticated call returned `API Error: Haiku 5.5 can't help with this. Details: [reasoning_extraction]` at \$0.00 cost.
    - *Root Cause:* Anthropic's Claude 5.5 generation applies a strict anti-distillation classifier that flags JSON schema keys named `"reasoning"` and prompt instructions asking for `"step-by-step reasoning"`.
-   - *Fix:* Renamed `DirectAnswer.reasoning` $\to$ `key_arguments` and rephrased prompts to ask for public supporting arguments rather than internal chain-of-thought traces (relying on Haiku 5.5's native adaptive thinking via `--effort`). Result: **0/300 false-positive refusals** across the entire Dev Pilot!
+   - *Fix:* Renamed `DirectAnswer.reasoning` $\to$ `key_arguments` and rephrased prompts to ask for public supporting arguments rather than internal chain-of-thought traces (relying on Haiku 5.5's native adaptive thinking via `--effort`). Result: **0/285 false-positive refusals** across the Dev Pilot (`R00_pilot_gfd` 270 calls + `R00_pilot_single` 15 calls; 0/316 including `R00_screen` and `R00_smoke`)!
 3. **HuggingFace `datasets` v5 Legacy Script Removal & Benchmark Gating:**
    - *Issue:* `Idavidrein/gpqa` and `yale-nlp/FOLIO` are gated on HF Hub, and `lukaemon/bbh` uses a legacy Python dataset script unsupported by `datasets>=5.0`. Moreover, BIG-Bench Hard uses British spelling `causal_judgement`.
    - *Fix:* Switched to 100% open, Parquet-native repositories (`m-a-p/SuperGPQA`, `TAUR-Lab/MuSR`, `SaylorTwift/bbh`) so any external researcher can replicate the exact SHA-256 frozen splits immediately without gated credentials.

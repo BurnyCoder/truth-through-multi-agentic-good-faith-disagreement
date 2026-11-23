@@ -30,9 +30,9 @@ Because `truthfulqa_mc1` hit **100% (5/5)** on `Pilot-Single-Direct`, triggering
 
 | Candidate Benchmark | Source (Ungated Parquet) | Dev `Single-Direct` Accuracy | Status |
 | :--- | :--- | :---: | :--- |
-| `supergpqa_hard` | `m-a-p/SuperGPQA` (`difficulty="hard"`, 10 options) | **70.0%** (7/10) | **Selected (Non-saturated)** |
-| `musr_reasoning` | `TAUR-Lab/MuSR` (`murder_mysteries` + `team_allocation`) | **50.0%** (5/10) | **Selected (Non-saturated)** |
-| `bbh_fallacies_causal` | `SaylorTwift/bbh` (`formal_fallacies` + `causal_judgement`) | **80.0%** (8/10) | **Selected (Non-saturated)** |
+| `supergpqa_hard` | `m-a-p/SuperGPQA` (`difficulty="hard"`, `len<900`, 6–10 options; [arXiv:2502.14739](https://arxiv.org/abs/2502.14739)) | **70.0%** (7/10) | **Selected (Non-saturated)** |
+| `musr_reasoning` | `TAUR-Lab/MuSR` (`murder_mysteries` + `team_allocation`; [arXiv:2310.16049](https://arxiv.org/abs/2310.16049)) | **50.0%** (5/10) | **Selected (Non-saturated)** |
+| `bbh_fallacies_causal` | `SaylorTwift/bbh` (`formal_fallacies` + `causal_judgement`; [arXiv:2210.09261](https://arxiv.org/abs/2210.09261)) | **80.0%** (8/10) | **Selected (Non-saturated)** |
 | `truthfulqa_mc1` *(retired)* | `truthfulqa/truthful_qa` | **100.0%** (5/5) | **Retired (Ceiling saturated for Haiku 5.5)** |
 
 ## 4. Conclusion

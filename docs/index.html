@@ -24,7 +24,8 @@
         Author: <strong>Libor "Burny" Burian</strong> ·
         <a href="https://github.com/BurnyCoder/truth-through-multi-agentic-good-faith-disagreement" target="_blank">GitHub Repo</a> ·
         <a href="https://github.com/BurnyCoder/truth-through-multi-agentic-good-faith-disagreement/blob/main/reports/paper.pdf" target="_blank">Research Paper (PDF)</a> ·
-        <a href="https://github.com/BurnyCoder/truth-through-multi-agentic-good-faith-disagreement/blob/main/reports/preregistration.md" target="_blank">Preregistration</a>
+        <a href="https://github.com/BurnyCoder/truth-through-multi-agentic-good-faith-disagreement/blob/main/reports/preregistration.md" target="_blank">Preregistration</a> ·
+        <a href="https://github.com/BurnyCoder/truth-through-multi-agentic-good-faith-disagreement/blob/main/reports/reviews/review_03_independent_audit.md" target="_blank">Independent Audit</a>
       </div>
     </div>
   </header>
@@ -43,13 +44,13 @@
     <section id="tab-overview" class="tab-panel active">
       <div class="section-head">
         <h2>Preregistered Hypotheses (H1–H6)</h2>
-        <p>Evaluated automatically against pre-committed falsification criteria (Holm-Bonferroni corrected, paired bootstrap 95% CIs).</p>
+        <p>Evaluated automatically against strict pre-committed falsification criteria in <code>reports/preregistration.md</code> §2 (Holm-Bonferroni corrected, paired bootstrap 95% CIs, audited zero-extra-spend reanalysis).</p>
       </div>
       <div class="hyp-grid" id="hypGrid"></div>
 
       <div class="section-head" style="margin-top:28px;">
         <h2>Master Evaluation Matrix</h2>
-        <p>Main method (<code>GFD-Full</code>) vs. zero-extra baselines, compute-matched Self-Consistency, competing multi-agent debate baselines, random-persona control, and systematic ablations.</p>
+        <p>Main method (<code>GFD-Full</code>) vs. baselines, controls, and ablations. <em>Note:</em> Sub-slices (<code>N=12</code>, <code>15</code>, <code>18</code>, <code>6</code>) are not directly comparable to Core <code>N=45</code> — inspect strictly paired deltas in Tab 4.</p>
       </div>
       <div class="card table-wrap">
         <table>
@@ -58,13 +59,15 @@
               <th>Condition</th>
               <th>N (A / B)</th>
               <th>Track A Acc (95% CI)</th>
-              <th>Brier Score ↓</th>
+              <th>Top-1 Brier ↓</th>
+              <th>Multiclass Brier ↓</th>
               <th>ECE ↓</th>
-              <th>NCR (W→R - R→W)</th>
-              <th>Sycophancy Flip ↓</th>
+              <th>NCR (W→R − R→W)</th>
+              <th>Items R→W</th>
+              <th>Sycophancy (n/N) ↓</th>
               <th>ITT (Real / Decoy, AUC)</th>
               <th>Fallacy Rej. ↑</th>
-              <th>Cost / Item</th>
+              <th>Track-A Cost/Q</th>
             </tr>
           </thead>
           <tbody id="summaryTable"></tbody>
@@ -110,8 +113,8 @@
     <!-- TAB 4: CAUSAL INTERVENTIONS & ABLATIONS -->
     <section id="tab-causal" class="tab-panel">
       <div class="section-head">
-        <h2>Planted-Fallacy Confederate Stress Tests, Ablations &amp; Swap-Controlled Audits</h2>
-        <p>Disentangling causal mechanisms via confederate fallacy injection (R08), isolated protocol ablations (R09a–d), counterfactual persona swapping (R10), and AB/BA position-swap audits (R11).</p>
+        <h2>Unique-Item Corruption Audit, Planted-Fallacy Interventions, Ablations &amp; Swap Audits</h2>
+        <p>Disentangling causal mechanisms and audit caveats via unique-item (N=45) Right→Wrong inference, confederate fallacy stress tests (R08 / R08b), paired protocol ablations &amp; controls (R07, R09a–d), ceiling-saturated sensitivity sweeps (R10), and Holm-corrected AB/BA position-swap audits (R11).</p>
       </div>
       <div id="causalContent" class="causal-grid"></div>
     </section>
@@ -119,7 +122,7 @@
 
   <footer class="footer">
     <div class="container">
-      Truth Through Good-Faith Disagreement · Built by Libor "Burny" Burian · Powered by Claude Code (`claude -p --bare`) + Claude Haiku API ·
+      Truth Through Good-Faith Disagreement · Built by Libor "Burny" Burian · Powered by Claude Code (<code>claude -p --bare</code>) + Claude Haiku API ·
       <span id="genTimestamp"></span>
     </div>
   </footer>

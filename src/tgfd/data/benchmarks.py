@@ -273,7 +273,8 @@ def prepare_all_splits(
 
     def _write_jsonl(path: Path, items: list[BenchmarkItem]) -> str:
         text = "\n".join(item.model_dump_json() for item in items) + "\n"
-        path.write_text(text, encoding="utf-8")
+        with path.open("w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
         return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
     manifest = {
