@@ -322,6 +322,7 @@ def build_analysis_bundle(
                 summ["itt"]["real_ci"] = mean_cis["real_ci"]
                 summ["itt"]["decoy_ci"] = mean_cis["decoy_ci"]
                 summ["itt"]["within_rater_tests"] = itt_within_rater_wilcoxon(items)
+                summ["itt"]["within_rater_wilcoxon_p"] = summ["itt"]["within_rater_tests"].get("wilcoxon_p")
 
             run_summaries[rid] = summ
 

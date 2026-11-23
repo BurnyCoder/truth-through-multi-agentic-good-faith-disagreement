@@ -58,7 +58,11 @@ def compute_multiclass_brier_per_item(
     probs: list[float],
     n_classes: list[int],
 ) -> list[float]:
-    """Per-item Brier (1950) multiclass Brier score in [0, 2] with uniform residual mass (1-p)/(C-1)."""
+    """Per-item Imputed Multiclass Brier score in [0, 2] with uniform residual mass (1-p)/(C-1).
+
+    Algebraically equals (C/(C-1))*(p - y)^2 + ((C-2)/(C-1))*(1 - y), strictly proper for
+    (argmax_c q_c, max_c q_c) over coherent predictions p >= 1/C (based on Brier, 1950).
+    """
     out: list[float] = []
     for yi, pi, c in zip(y_true, probs, n_classes):
         p = float(np.clip(pi, 0.0, 1.0))
@@ -420,6 +424,7 @@ def compute_trajectory_dynamics(
         "n_right_items": len(conf_deltas_right_item),
         "item_wrong_conf_deltas": conf_deltas_wrong_item,
         "item_right_conf_deltas": conf_deltas_right_item,
+        "item_all_conf_deltas": conf_deltas_all_item,
         "mean_r0_conf": float(np.mean(mean_r0_conf_all)) if mean_r0_conf_all else float("nan"),
         "mean_rf_conf": float(np.mean(mean_rf_conf_all)) if mean_rf_conf_all else float("nan"),
     }
