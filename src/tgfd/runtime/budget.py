@@ -25,6 +25,12 @@ class BudgetSnapshot:
     total_input_tokens: int
     total_output_tokens: int
     by_run_usd: dict[str, float]
+    total_cache_read_tokens: int = 0
+    total_cache_creation_tokens: int = 0
+
+    @property
+    def total_input_tokens_incl_cache(self) -> int:
+        return self.total_input_tokens + self.total_cache_read_tokens + self.total_cache_creation_tokens
 
     @property
     def remaining_usd(self) -> float:
@@ -59,6 +65,8 @@ class BudgetLedger:
             data.setdefault("spent_usd", 0.0)
             data.setdefault("total_calls", 0)
             data.setdefault("total_input_tokens", 0)
+            data.setdefault("total_cache_read_tokens", 0)
+            data.setdefault("total_cache_creation_tokens", 0)
             data.setdefault("total_output_tokens", 0)
             data.setdefault("by_run_usd", {})
             return data
@@ -67,6 +75,8 @@ class BudgetLedger:
             "hard_limit_usd": self.hard_limit_usd,
             "total_calls": 0,
             "total_input_tokens": 0,
+            "total_cache_read_tokens": 0,
+            "total_cache_creation_tokens": 0,
             "total_output_tokens": 0,
             "by_run_usd": {},
             "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -90,6 +100,8 @@ class BudgetLedger:
             total_input_tokens=int(self._state["total_input_tokens"]),
             total_output_tokens=int(self._state["total_output_tokens"]),
             by_run_usd=dict(self._state["by_run_usd"]),
+            total_cache_read_tokens=int(self._state.get("total_cache_read_tokens", 0)),
+            total_cache_creation_tokens=int(self._state.get("total_cache_creation_tokens", 0)),
         )
 
     async def reserve(self, estimated_usd: float) -> float:
@@ -131,6 +143,8 @@ class BudgetLedger:
             self._state["spent_usd"] = round(float(self._state["spent_usd"]) + cost, 8)
             self._state["total_calls"] = int(self._state["total_calls"]) + 1
             self._state["total_input_tokens"] = int(self._state["total_input_tokens"]) + int(input_tokens)
+            self._state["total_cache_read_tokens"] = int(self._state.get("total_cache_read_tokens", 0)) + int(cache_read_tokens)
+            self._state["total_cache_creation_tokens"] = int(self._state.get("total_cache_creation_tokens", 0)) + int(cache_creation_tokens)
             self._state["total_output_tokens"] = int(self._state["total_output_tokens"]) + int(output_tokens)
             by_run = self._state["by_run_usd"]
             by_run[run_id] = round(float(by_run.get(run_id, 0.0)) + cost, 8)

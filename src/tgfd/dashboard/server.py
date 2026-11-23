@@ -102,7 +102,8 @@ async function refresh() {
     document.getElementById('budgetBar').style.width = frac.toFixed(1) + '%';
     document.getElementById('budgetNote').textContent = `${frac.toFixed(1)}% of $${limit.toFixed(2)} hard stop`;
     document.getElementById('calls').textContent = b.total_calls || 0;
-    document.getElementById('tokens').textContent = `${(b.total_input_tokens||0).toLocaleString()} in / ${(b.total_output_tokens||0).toLocaleString()} out`;
+    const inTot = b.total_input_tokens_incl_cache != null ? b.total_input_tokens_incl_cache : (b.total_input_tokens || 0);
+    document.getElementById('tokens').textContent = `${inTot.toLocaleString()} in (incl. cache) / ${(b.total_output_tokens||0).toLocaleString()} out`;
     document.getElementById('runsCount').textContent = data.runs.length;
     document.getElementById('lastUpdate').textContent = 'Updated ' + new Date().toLocaleTimeString();
 
@@ -172,6 +173,19 @@ def create_app(results_dir: Path = RESULTS_DIR, runs_dir: Path = RUNS_DIR) -> Fa
     async def live_state() -> dict[str, Any]:
         ledger_path = results_dir / "budget_ledger.json"
         budget = json.loads(ledger_path.read_text(encoding="utf-8")) if ledger_path.exists() else {}
+        events_path = results_dir / "budget_events.jsonl"
+        if events_path.exists():
+            in_nc = cr = cc = 0
+            for ln in events_path.read_text(encoding="utf-8").splitlines():
+                if not ln.strip():
+                    continue
+                ev = json.loads(ln)
+                in_nc += int(ev.get("input_tokens", 0))
+                cr += int(ev.get("cache_read_tokens", 0))
+                cc += int(ev.get("cache_creation_tokens", 0))
+            budget["total_cache_read_tokens"] = cr
+            budget["total_cache_creation_tokens"] = cc
+            budget["total_input_tokens_incl_cache"] = in_nc + cr + cc
 
         runs: list[dict[str, Any]] = []
         recent_turns: list[dict[str, Any]] = []

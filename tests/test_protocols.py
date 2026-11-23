@@ -178,6 +178,12 @@ async def test_gfd_full_round0_isolation_itt_and_checkpoint_resume(tmp_path: Pat
     decoy_itt = [x for x in rec["itt_records"] if not x["is_real_steelman"]]
     assert real_itt[0]["fidelity_score"] == 5
     assert decoy_itt[0]["fidelity_score"] == 2
+    # Verify decoy strawman transcript is archived in turns.jsonl for independent auditability
+    import json
+    turns_saved = [json.loads(ln) for ln in (tmp_path / "R04_test" / "turns.jsonl").read_text(encoding="utf-8").splitlines() if ln.strip()]
+    decoy_turns = [t for t in turns_saved if t.get("stage") == "decoy_strawman"]
+    assert len(decoy_turns) == 1
+    assert "Caricatured" in decoy_turns[0]["output"]["strawman_summary"]
 
     # Resume check: re-running execute_run on same item makes ZERO additional API calls!
     calls_before = len(mock.calls)
@@ -217,3 +223,30 @@ async def test_all_baselines_interventions_and_swap_audit(tmp_path: Path) -> Non
         label_b="Single-Direct",
     )
     assert aud[0]["overall"] == "GFD-Full"
+
+
+async def test_forced_consensus_aligns_confidence_when_overriding_synthesizer(tmp_path: Path) -> None:
+    class OverrideMockClient(MockLLMClient):
+        async def invoke_structured(self, *, response_model: type[T], **kwargs: Any) -> LLMCallResult:
+            res = await super().invoke_structured(response_model=response_model, **kwargs)
+            if response_model is GoodFaithTurn:
+                # All panelists converge to B at credence 0.65
+                res.parsed = res.parsed.model_copy(update={"updated_choice": "B", "updated_credence": 0.65})
+            elif response_model is EpistemicSynthesis:
+                # Synthesizer prefers A at 0.91, which forced_consensus must override to B with supporters' mean 0.65
+                res.parsed = res.parsed.model_copy(update={"final_choice": "A", "calibrated_confidence": 0.91})
+            return res
+
+    engine = DeliberationEngine(OverrideMockClient(), runs_dir=tmp_path)
+    cfg = ProtocolConfig(
+        run_id="r9d_override",
+        condition="ForcedConsensus",
+        protocol_family="gfd",
+        panel_size=3,
+        rounds=2,
+        aggregation_mode="forced_consensus",
+        enable_itt_verify=False,
+    )
+    out = await engine.execute_run(items=[_sample_item()], cfg=cfg, item_concurrency=1)
+    assert out[0]["final_choice"] == "B"
+    assert out[0]["calibrated_confidence"] == 0.65

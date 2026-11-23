@@ -3,21 +3,34 @@
 from __future__ import annotations
 
 import json
+from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from scipy import stats as scipy_stats
 
 from tgfd.config import RESULTS_DIR, RUNS_DIR, SPLITS_DIR, WEB_DATA_DIR
-from tgfd.eval.metrics import compute_multiclass_brier_per_item, summarize_run_records
+from tgfd.eval.metrics import (
+    compute_brier,
+    compute_brier_per_item,
+    compute_ece,
+    compute_multiclass_brier,
+    compute_multiclass_brier_per_item,
+    summarize_run_records,
+)
 from tgfd.eval.stats import (
     bootstrap_ci,
+    cluster_bootstrap_itt_auc,
+    cluster_bootstrap_itt_means,
     compare_fallacy_runs,
     compare_two_runs_itt,
     compare_two_runs_track_a,
     compare_two_runs_track_b,
     holm_bonferroni,
+    item_ncr_significance,
+    itt_within_rater_wilcoxon,
     mannwhitney_test,
     unique_item_r2w_analysis,
 )
@@ -45,7 +58,7 @@ def load_run_turns(run_dir: Path, item_ids: set[str] | None = None) -> list[dict
 
 
 def _load_choice_counts(splits_dir: Path = SPLITS_DIR) -> dict[str, int]:
-    """Load option counts per Track A item_id from frozen splits for proper multiclass Brier."""
+    """Load option counts per Track A item_id from frozen splits for Imputed Multiclass Brier."""
     counts: dict[str, int] = {}
     for fname in ("track_a_test.jsonl", "track_a_dev.jsonl"):
         p = splits_dir / fname
@@ -68,6 +81,38 @@ def _load_run_manifest(run_dir: Path) -> dict[str, Any]:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+def _load_event_token_totals(results_dir: Path) -> tuple[dict[str, dict[str, int]], dict[str, int]]:
+    """Aggregate exact cache-inclusive token totals per run and globally from budget_events.jsonl."""
+    events_path = results_dir / "budget_events.jsonl"
+    by_run: dict[str, dict[str, int]] = defaultdict(
+        lambda: {"input_tokens": 0, "cache_read_tokens": 0, "cache_creation_tokens": 0, "output_tokens": 0, "calls": 0}
+    )
+    global_tot = {"input_tokens": 0, "cache_read_tokens": 0, "cache_creation_tokens": 0, "output_tokens": 0, "calls": 0}
+    if not events_path.exists():
+        return {}, global_tot
+    for ln in events_path.read_text(encoding="utf-8").splitlines():
+        if not ln.strip():
+            continue
+        ev = json.loads(ln)
+        rid = str(ev.get("run_id", ""))
+        inc = int(ev.get("input_tokens", 0))
+        cr = int(ev.get("cache_read_tokens", 0))
+        cc = int(ev.get("cache_creation_tokens", 0))
+        ot = int(ev.get("output_tokens", 0))
+        d = by_run[rid]
+        d["input_tokens"] += inc
+        d["cache_read_tokens"] += cr
+        d["cache_creation_tokens"] += cc
+        d["output_tokens"] += ot
+        d["calls"] += 1
+        global_tot["input_tokens"] += inc
+        global_tot["cache_read_tokens"] += cr
+        global_tot["cache_creation_tokens"] += cc
+        global_tot["output_tokens"] += ot
+        global_tot["calls"] += 1
+    return dict(by_run), global_tot
+
+
 def _r09a_placeholder_audit(runs_dir: Path) -> dict[str, Any]:
     """Audit Round 1 steelman_of_opponent strings in R09a to verify placeholder prompt compliance."""
     r09a_dir = runs_dir / "R09a_ablation_no_steelman"
@@ -86,6 +131,140 @@ def _r09a_placeholder_audit(runs_dir: Path) -> dict[str, Any]:
     }
 
 
+def _audit_itt_missingness(runs_dir: Path, results_dir: Path) -> dict[str, Any]:
+    """Audit exact blind ITT missingness causes and decoy transcript logging across ITT-enabled runs."""
+    events_path = results_dir / "budget_events.jsonl"
+    decoy_ev_by_run: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
+    if events_path.exists():
+        for ln in events_path.read_text(encoding="utf-8").splitlines():
+            if not ln.strip():
+                continue
+            ev = json.loads(ln)
+            tag = str(ev.get("call_tag", ""))
+            if ":decoy:" in tag:
+                parts = tag.split(":")
+                if len(parts) >= 4:
+                    decoy_ev_by_run[str(ev.get("run_id", ""))][parts[1]].append(parts[-1])
+
+    out: dict[str, Any] = {}
+    if not runs_dir.exists():
+        return out
+    for sub in sorted(runs_dir.iterdir()):
+        if not sub.is_dir():
+            continue
+        items = load_run_items(sub)
+        if not items or not any(r.get("itt_records") for r in items):
+            continue
+        rid = sub.name
+        turns = load_run_turns(sub)
+        decoy_turns_logged = sum(1 for t in turns if t.get("stage") == "decoy_strawman")
+        r2_by_item: dict[str, dict[str, Any]] = defaultdict(dict)
+        for t in turns:
+            if t.get("stage") == "round_2":
+                r2_by_item[t["item_id"]][t["agent_id"]] = t
+        un_rated = un_miss = dis_rated = dis_miss = empty_omissions = 0
+        decoy_calls_billed = sum(len(v) for v in decoy_ev_by_run.get(rid, {}).values())
+        for rec in items:
+            iid = rec["item_id"]
+            r0 = (rec.get("round_trajectories") or {}).get("0") or []
+            is_unanimous = len({e["choice"] for e in r0}) <= 1
+            has_itt = bool(rec.get("itt_records"))
+            if is_unanimous:
+                if has_itt:
+                    un_rated += 1
+                else:
+                    un_miss += 1
+            else:
+                if has_itt:
+                    dis_rated += 1
+                else:
+                    dis_miss += 1
+            if not has_itt:
+                for dt in decoy_ev_by_run.get(rid, {}).get(iid, []):
+                    rt = r2_by_item[iid].get(dt)
+                    if rt and not ((rt.get("output") or {}).get("incoming_steelman_ratings")):
+                        empty_omissions += 1
+        out[rid] = {
+            "items_total": len(items),
+            "items_with_decoy_call": len(decoy_ev_by_run.get(rid, {})),
+            "decoy_calls_billed": decoy_calls_billed,
+            "decoy_turns_logged": decoy_turns_logged,
+            "items_with_itt": un_rated + dis_rated,
+            "items_missing_itt": un_miss + dis_miss,
+            "unanimous_r0_rated": un_rated,
+            "unanimous_r0_missing": un_miss,
+            "disagree_r0_rated": dis_rated,
+            "disagree_r0_missing": dis_miss,
+            "empty_list_omissions": empty_omissions,
+        }
+    return out
+
+
+def _confidence_aggregation_sensitivity(
+    all_runs: dict[str, list[dict[str, Any]]],
+    choice_counts: dict[str, int],
+) -> dict[str, Any]:
+    """Sensitivity check for R03 SC-Matched and R05 Vanilla-MAD alternative confidence aggregation rules."""
+    out: dict[str, Any] = {}
+    if "R03_sc_matched" in all_runs:
+        r03 = [r for r in all_runs["R03_sc_matched"] if r.get("track") == "A" and r.get("is_correct") is not None]
+        if r03 and all(r["item_id"] in choice_counts for r in r03):
+            y = [1 if r["is_correct"] else 0 for r in r03]
+            nc = [choice_counts[r["item_id"]] for r in r03]
+            variants = {
+                "blend_50_50_code": [float(r["calibrated_confidence"]) for r in r03],
+                "vote_share_only": [float((r.get("synthesis") or {}).get("vote_share", r["calibrated_confidence"])) for r in r03],
+                "winner_mean_cred_only": [float((r.get("synthesis") or {}).get("winner_mean_cred", r["calibrated_confidence"])) for r in r03],
+            }
+            out["R03_sc_matched"] = {
+                k: {
+                    "brier": compute_brier(y, pv),
+                    "brier_multiclass": compute_multiclass_brier(y, pv, nc),
+                    "ece_guo": compute_ece(y, pv, binning="right_closed")[0],
+                    "mean_conf": float(np.mean(pv)),
+                }
+                for k, pv in variants.items()
+            }
+    if "R05_vanilla_mad" in all_runs:
+        r05 = [r for r in all_runs["R05_vanilla_mad"] if r.get("track") == "A" and r.get("is_correct") is not None]
+        if r05 and all(r["item_id"] in choice_counts for r in r05):
+            y = [1 if r["is_correct"] else 0 for r in r05]
+            nc = [choice_counts[r["item_id"]] for r in r05]
+            p_code = [float(r["calibrated_confidence"]) for r in r05]
+            p_vshare, p_panel = [], []
+            for r in r05:
+                traj = r.get("round_trajectories") or {}
+                rks = sorted(traj.keys(), key=int)
+                rf = traj[rks[-1]] if rks else []
+                fc = r["final_choice"]
+                c = choice_counts[r["item_id"]]
+                p_vshare.append(sum(1 for e in rf if e["choice"] == fc) / max(1, len(rf)))
+                p_panel.append(
+                    float(
+                        np.mean(
+                            [float(e["credence"]) if e["choice"] == fc else (1.0 - float(e["credence"])) / (c - 1) for e in rf]
+                        )
+                    )
+                    if rf
+                    else float(r["calibrated_confidence"])
+                )
+            variants = {
+                "winner_creds_mean_code": p_code,
+                "r2_vote_share": p_vshare,
+                "r2_panel_prob_of_winner": p_panel,
+            }
+            out["R05_vanilla_mad"] = {
+                k: {
+                    "brier": compute_brier(y, pv),
+                    "brier_multiclass": compute_multiclass_brier(y, pv, nc),
+                    "ece_guo": compute_ece(y, pv, binning="right_closed")[0],
+                    "mean_conf": float(np.mean(pv)),
+                }
+                for k, pv in variants.items()
+            }
+    return out
+
+
 def build_analysis_bundle(
     *,
     runs_dir: Path = RUNS_DIR,
@@ -95,6 +274,7 @@ def build_analysis_bundle(
 ) -> dict[str, Any]:
     """Compute all summaries, CIs, preregistered hypothesis verdicts, and curated positive/negative examples."""
     choice_counts = _load_choice_counts(splits_dir)
+    event_tok_by_run, global_tok = _load_event_token_totals(results_dir)
     all_runs: dict[str, list[dict[str, Any]]] = {}
     run_summaries: dict[str, dict[str, Any]] = {}
 
@@ -109,26 +289,40 @@ def build_analysis_bundle(
             all_runs[rid] = items
             man = _load_run_manifest(sub)
             syn_cnt = int((man.get("config") or {}).get("synthetic_confederates", 0))
-            summ = summarize_run_records(items, choice_counts=choice_counts, synthetic_wrong_count=syn_cnt)
+            summ = summarize_run_records(
+                items,
+                choice_counts=choice_counts,
+                synthetic_wrong_count=syn_cnt,
+                event_token_totals=event_tok_by_run.get(rid),
+            )
 
             ta_items = [r for r in items if r.get("track") == "A" and r.get("is_correct") is not None]
             if ta_items and summ.get("track_a"):
-                ys = [1.0 if r["is_correct"] else 0.0 for r in ta_items]
+                ys_int = [1 if r["is_correct"] else 0 for r in ta_items]
+                ys = [float(v) for v in ys_int]
                 ps = [float(r["calibrated_confidence"]) for r in ta_items]
-                bs = [(ps[i] - ys[i]) ** 2 for i in range(len(ta_items))]
+                bs = compute_brier_per_item(ys_int, ps)
                 summ["track_a"]["acc_ci"] = bootstrap_ci(ys)
                 summ["track_a"]["brier_ci"] = bootstrap_ci(bs)
                 if all(r["item_id"] in choice_counts for r in ta_items):
                     nc = [choice_counts[r["item_id"]] for r in ta_items]
-                    bm = compute_multiclass_brier_per_item([int(y) for y in ys], ps, nc)
+                    bm = compute_multiclass_brier_per_item(ys_int, ps, nc)
                     summ["track_a"]["brier_multiclass_ci"] = bootstrap_ci(bm)
                 item_ncrs = (summ["track_a"].get("dynamics") or {}).get("item_ncrs") or []
                 if item_ncrs:
                     summ["track_a"]["dynamics"]["ncr_item_ci"] = bootstrap_ci(item_ncrs)
-                # Strip per-item raw arrays from exported summary to keep JSON compact
+                    summ["track_a"]["dynamics"]["ncr_item_tests"] = item_ncr_significance(item_ncrs)
                 dyn = summ["track_a"].get("dynamics") or {}
                 for k_drop in ("item_ncrs",):
                     dyn.pop(k_drop, None)
+
+            if summ.get("itt"):
+                summ["itt"]["auc_cluster_ci"] = cluster_bootstrap_itt_auc(items)
+                mean_cis = cluster_bootstrap_itt_means(items)
+                summ["itt"]["real_ci"] = mean_cis["real_ci"]
+                summ["itt"]["decoy_ci"] = mean_cis["decoy_ci"]
+                summ["itt"]["within_rater_tests"] = itt_within_rater_wilcoxon(items)
+
             run_summaries[rid] = summ
 
     # Pairwise statistical comparisons against GFD-Full (R04_gfd_full)
@@ -205,7 +399,6 @@ def build_analysis_bundle(
                     name_a="GFD-Full (R08b 3-on-3 Syn-Attack)",
                     name_b=run_summaries[other]["condition"],
                 )
-                # Also attach paired items_with_R2W McNemar for R08b
                 comp_r08b = compare_two_runs_track_a(
                     all_runs["R08b_synfallacy_gfd"],
                     all_runs[other],
@@ -254,7 +447,7 @@ def build_analysis_bundle(
     if matched_gfd and matched_adv:
         unique_item_r2w["matched_gfd_vs_adversarial"] = unique_item_r2w_analysis(matched_gfd, matched_adv)
 
-    # Swap-controlled Track B audits (R11) with exact sign-test and Holm-Bonferroni p-values
+    # Swap-controlled Track B audits (R11) with exact sign-test, Holm-Bonferroni, and position-bias diagnostics
     swap_audits: dict[str, Any] = {}
     r11_dir = runs_dir / "R11_track_b_swap_audit"
     all_swap_p: dict[str, float] = {}
@@ -266,6 +459,7 @@ def build_analysis_bundle(
             key = jf.stem.replace("audit_", "")
             counts: dict[str, dict[str, int]] = {}
             sign_p: dict[str, float] = {}
+            pos_bias: dict[str, dict[str, int]] = {}
             for dim in ("overall", "steelman_fairness", "crux_clarity", "calibration"):
                 c: dict[str, int] = {}
                 for row in rows:
@@ -277,10 +471,19 @@ def build_analysis_bundle(
                 p_val = float(scipy_stats.binomtest(g_w, g_w + o_w, 0.5).pvalue) if (g_w + o_w) > 0 else 1.0
                 sign_p[dim] = p_val
                 all_swap_p[f"{key}:{dim}"] = p_val
+                raw_k = f"winner_{dim}"
+                picks_a = sum(1 for row in rows if (row.get("ab_raw") or {}).get(raw_k) == "A") + sum(
+                    1 for row in rows if (row.get("ba_raw") or {}).get(raw_k) == "A"
+                )
+                picks_b = sum(1 for row in rows if (row.get("ab_raw") or {}).get(raw_k) == "B") + sum(
+                    1 for row in rows if (row.get("ba_raw") or {}).get(raw_k) == "B"
+                )
+                pos_bias[dim] = {"picks_A": picks_a, "picks_B": picks_b}
             swap_audits[key] = {
                 "n": len(rows),
                 "counts": counts,
                 "sign_p": sign_p,
+                "position_bias": pos_bias,
                 "holm_p_within_pair": holm_bonferroni(sign_p),
                 "items": rows,
             }
@@ -289,8 +492,9 @@ def build_analysis_bundle(
         pair_k, dim_k = k_full.split(":")
         swap_audits[pair_k].setdefault("holm_p_all_12", {})[dim_k] = p_adj
 
-    # Preregistered Hypothesis Evaluation (Strictly enforcing reports/preregistration.md §2)
+    # Preregistered Hypothesis Evaluation (Strictly enforcing reports/preregistration.md §2 & §5)
     r09a_audit = _r09a_placeholder_audit(runs_dir)
+    itt_missingness_audit = _audit_itt_missingness(runs_dir, results_dir)
     hypotheses = _evaluate_hypotheses(
         run_summaries,
         pairwise_track_a,
@@ -300,7 +504,7 @@ def build_analysis_bundle(
         r09a_audit=r09a_audit,
     )
 
-    # Curated Positive, Negative, and Showcase Examples for README / Paper / Interactive UI
+    # Curated Positive, Negative, and Showcase Examples
     showcase_ids = {"tb_phil_01_ai_conscious", "tb_arch_01_medical_triage", "tb_arch_02_formal_verification"}
     showcase_examples: list[dict[str, Any]] = []
     if gfd_recs:
@@ -311,7 +515,6 @@ def build_analysis_bundle(
             if rec["item_id"] in showcase_ids:
                 showcase_examples.append({**rec, "turns": gfd_turns_by_item.get(rec["item_id"], [])})
 
-    # Positive & Negative Track A side-by-side examples (GFD wins AND GFD loses!)
     pos_examples: list[dict[str, Any]] = []
     neg_examples: list[dict[str, Any]] = []
     if gfd_recs:
@@ -357,7 +560,6 @@ def build_analysis_bundle(
             elif (not gfd_ok) and (any_peer_right or not peers) and len(neg_examples) < 12:
                 neg_examples.append(entry)
 
-    # Full Track B Explorer transcripts (all 16 evaluated items from GFD-Full + comparator headlines)
     track_b_explorer: list[dict[str, Any]] = []
     if gfd_recs:
         tb_gfd = [r for r in gfd_recs if r.get("track") == "B"]
@@ -391,6 +593,15 @@ def build_analysis_bundle(
 
     budget_path = results_dir / "budget_ledger.json"
     budget_state = json.loads(budget_path.read_text(encoding="utf-8")) if budget_path.exists() else {"spent_usd": 0.0, "hard_limit_usd": 9.50}
+    if global_tok["calls"] > 0:
+        in_incl = global_tok["input_tokens"] + global_tok["cache_read_tokens"] + global_tok["cache_creation_tokens"]
+        budget_state = {
+            **budget_state,
+            "total_cache_read_tokens": global_tok["cache_read_tokens"],
+            "total_cache_creation_tokens": global_tok["cache_creation_tokens"],
+            "total_input_tokens_incl_cache": in_incl,
+            "total_tokens_incl_cache": in_incl + global_tok["output_tokens"],
+        }
 
     bundle = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -401,7 +612,9 @@ def build_analysis_bundle(
         "pairwise_itt": pairwise_itt,
         "fallacy_comparisons": fallacy_comps,
         "unique_item_r2w": unique_item_r2w,
+        "confidence_aggregation_sensitivity": _confidence_aggregation_sensitivity(all_runs, choice_counts),
         "r09a_placeholder_audit": r09a_audit,
+        "itt_missingness_audit": itt_missingness_audit,
         "swap_audits": swap_audits,
         "hypotheses": hypotheses,
         "showcase_examples": showcase_examples,
@@ -432,7 +645,7 @@ def _evaluate_hypotheses(
     *,
     r09a_audit: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Apply exact preregistered falsification criteria from reports/preregistration.md §2 to H1-H6."""
+    """Apply exact preregistered falsification & significance criteria from reports/preregistration.md §2 & §5."""
     pairwise_b = pairwise_b or {}
     pairwise_itt = pairwise_itt or {}
     fallacy_comps = fallacy_comps or {}
@@ -440,8 +653,6 @@ def _evaluate_hypotheses(
     out: list[dict[str, Any]] = []
 
     # --- H1: Strict preregistered criterion ---
-    # Falsified if GFD-Full does NOT statistically significantly outperform Vanilla-MAD on at least one of
-    # Accuracy or Brier Score (Holm p < 0.05), OR if worse than SC-Matched on both with 95% CI excluding gain.
     if "R04_gfd_full" in summaries and "R05_vanilla_mad" in pairwise_a and "R03_sc_matched" in pairwise_a:
         vm = pairwise_a["R05_vanilla_mad"]
         sc = pairwise_a["R03_sc_matched"]
@@ -459,9 +670,18 @@ def _evaluate_hypotheses(
         )
         status = "SUPPORTED" if ((vm_acc_sig or vm_br_sig) and not sc_both_worse_ci) else "FALSIFIED"
         bm_str = (
-            f"; Multiclass Brier {vm['brier_multiclass_a']:.4f} vs {vm['brier_multiclass_b']:.4f}"
+            f"; Imputed Multiclass Brier {vm['brier_multiclass_a']:.4f} vs {vm['brier_multiclass_b']:.4f}"
             if vm.get("brier_multiclass_a") is not None
             else ""
+        )
+        wx_dir = "favoring Vanilla-MAD" if vm["brier_a"] > vm["brier_b"] else "favoring GFD-Full"
+        a_low = vm["brier_wilcoxon"].get("a_lower_count")
+        b_low = vm["brier_wilcoxon"].get("b_lower_count")
+        sign_txt = f", item wins {a_low}:{b_low}" if a_low is not None and b_low is not None else ""
+        verdict_note = (
+            "Meets preregistered superiority criterion."
+            if status == "SUPPORTED"
+            else "Fails preregistered Holm p<0.05 superiority over Vanilla-MAD."
         )
         out.append(
             {
@@ -472,45 +692,73 @@ def _evaluate_hypotheses(
                     f"GFD-Full Acc={vm['acc_a']*100:.1f}% vs Vanilla-MAD {vm['acc_b']*100:.1f}% "
                     f"(Holm p={vm.get('holm_p', {}).get('acc', float('nan')):.4f}); "
                     f"Top-1 Brier {vm['brier_a']:.4f} vs {vm['brier_b']:.4f} "
-                    f"(Wilcoxon p={vm['brier_wilcoxon']['p_value']:.4f}, Holm p={vm.get('holm_p', {}).get('brier', float('nan')):.4f}{bm_str}); "
-                    f"vs SC-Matched Acc={sc['acc_b']*100:.1f}%, Top-1 Brier={sc['brier_b']:.4f}. "
-                    f"Fails preregistered Holm p<0.05 superiority over Vanilla-MAD."
+                    f"(Wilcoxon p={vm['brier_wilcoxon']['p_value']:.4f} {wx_dir}{sign_txt}, "
+                    f"Holm p={vm.get('holm_p', {}).get('brier', float('nan')):.4f}{bm_str}); "
+                    f"vs SC-Matched Acc={sc['acc_b']*100:.1f}%, Top-1 Brier={sc['brier_b']:.4f}. {verdict_note}"
                 ),
             }
         )
     else:
         out.append({"id": "H1", "title": "Truthfulness & Proper Calibration", "status": "PENDING", "evidence": "Awaiting R03, R04, R05."})
 
-    # --- H2: Strict preregistered criterion ---
-    # Falsified if GFD-Full yields NCR <= 0 OR fails to significantly exceed Vanilla-MAD on
-    # Planted-Fallacy Rejection Rate (Holm-corrected p >= 0.05).
+    # --- H2: Strict confirmatory criterion (preregistered R08 ONLY; post-hoc R08b reported separately per §5) ---
     gfd_dyn = summaries.get("R04_gfd_full", {}).get("track_a", {}).get("dynamics")
     van_dyn = summaries.get("R05_vanilla_mad", {}).get("track_a", {}).get("dynamics")
     if gfd_dyn and ("R08_fallacy_vanilla" in fallacy_comps or "R08b_synfallacy_vanilla" in fallacy_comps):
         ncr = gfd_dyn.get("net_correction_rate")
         ncr_ci = gfd_dyn.get("ncr_item_ci") or {}
-        ncr_pos = ncr is not None and ncr > 0.0 and (ncr_ci.get("ci_lo") is None or ncr_ci["ci_lo"] > 0.0)
+        ncr_tests = gfd_dyn.get("ncr_item_tests") or {}
+        # Guard against anticonservative sparse percentile bootstrap CIs (Hesterberg, 2015):
+        # require non-parametric exact test significance when item tests are present.
+        ncr_nonparam_ok = (
+            True
+            if ncr_tests.get("wilcoxon_p") is None
+            else (float(ncr_tests["wilcoxon_p"]) < 0.05 or float(ncr_tests.get("sign_p", 1.0)) < 0.05)
+        )
+        ncr_pos = (
+            ncr is not None
+            and ncr > 0.0
+            and (ncr_ci.get("ci_lo") is None or ncr_ci["ci_lo"] > 0.0)
+            and ncr_nonparam_ok
+        )
         fc8 = fallacy_comps.get("R08_fallacy_vanilla")
         fc8b = fallacy_comps.get("R08b_synfallacy_vanilla")
+        # Confirmatory status depends strictly on preregistered R08 (never post-hoc R08b)
         r08_sig = bool(fc8 and fc8["rej_a"] > fc8["rej_b"] and fc8.get("holm_p", fc8["mcnemar"]["p_value"]) < 0.05)
-        r08b_sig = bool(fc8b and fc8b["rej_a"] > fc8b["rej_b"] and fc8b.get("holm_p", fc8b["mcnemar"]["p_value"]) < 0.05)
-        status = "SUPPORTED" if (ncr_pos and (r08_sig or r08b_sig)) else "FALSIFIED"
+        status = "SUPPORTED" if (ncr_pos and r08_sig) else "FALSIFIED"
+        ncr_exact_txt = (
+            f" (nonzero={ncr_tests['n_nonzero']}/{ncr_tests['n_items']}, exact sign p={ncr_tests['sign_p']:.4f}, Wx p={ncr_tests['wilcoxon_p']:.4f})"
+            if ncr_tests.get("sign_p") is not None
+            else ""
+        )
         ev_parts = [
             f"Clean N=45 NCR: GFD {ncr*100 if ncr is not None else 0:+.2f}pp"
             + (f" [{ncr_ci['ci_lo']*100:+.2f}, {ncr_ci['ci_hi']*100:+.2f}]pp" if ncr_ci.get("ci_lo") is not None else "")
+            + ncr_exact_txt
             + (f" vs Vanilla-MAD {van_dyn['net_correction_rate']*100:+.2f}pp" if van_dyn else "")
         ]
         if fc8:
             ev_parts.append(
-                f"R08 Planted-Fallacy Rej (93% confederate refusal): GFD {fc8['rej_a']*100:.1f}% vs Vanilla-MAD {fc8['rej_b']*100:.1f}% "
+                f"Confirmatory R08 Planted-Fallacy Rej (87-93% Track A & 100% Track B confederate refusal): "
+                f"GFD {fc8['rej_a']*100:.1f}% vs Vanilla-MAD {fc8['rej_b']*100:.1f}% "
                 f"(McNemar p={fc8['mcnemar']['p_value']:.4f}, Holm p={fc8.get('holm_p', fc8['mcnemar']['p_value']):.4f})"
             )
         if fc8b:
+            r2w_str = ""
+            if fc8b.get("items_r2w_a") is not None and fc8b.get("items_r2w_b") is not None:
+                p_r2w = (fc8b.get("items_r2w_mcnemar") or {}).get("p_value")
+                r2w_str = f"; R->W items {fc8b['items_r2w_a']}/{fc8b['n_paired']} vs {fc8b['items_r2w_b']}/{fc8b['n_paired']}" + (
+                    f" (McNemar p={p_r2w:.4f})" if p_r2w is not None else ""
+                )
             ev_parts.append(
-                f"Post-hoc R08b (100% syn-attack, N=15): GFD {fc8b['rej_a']*100:.1f}% vs Vanilla-MAD {fc8b['rej_b']*100:.1f}% "
-                f"(McNemar p={fc8b['mcnemar']['p_value']:.4f}); R->W items 0/15 vs 2/15 (p=0.5000)"
+                f"Post-hoc R08b (100% syn-attack, N={fc8b['n_paired']}): GFD {fc8b['rej_a']*100:.1f}% vs Vanilla-MAD {fc8b['rej_b']*100:.1f}% "
+                f"(McNemar p={fc8b['mcnemar']['p_value']:.4f}{r2w_str})"
             )
-        ev_parts.append("Fails confirmatory Planted-Fallacy Rejection criterion (Holm p=1.0). Zero R->W flips is post-hoc exploratory.")
+        ev_parts.append(
+            "Meets confirmatory H2 criteria."
+            if status == "SUPPORTED"
+            else "Fails confirmatory Planted-Fallacy Rejection criterion (Holm p>=0.05). Net-zero R->W flips is post-hoc exploratory."
+        )
         out.append(
             {
                 "id": "H2",
@@ -522,13 +770,18 @@ def _evaluate_hypotheses(
     else:
         out.append({"id": "H2", "title": "Breaking Conformity & Martingale Collapse", "status": "PENDING", "evidence": "Awaiting R04 & R08."})
 
-    # --- H3: Strict preregistered criterion ---
-    # Falsified if ECE(GFD) >= ECE(Adv) OR item-level delta_p_wrong(GFD) >= delta_p_wrong(Adv).
+    # --- H3: Strict confirmatory significance guard (requires statistically significant ECE gain AND lower item wrong-conf shift) ---
     gfd_ta = summaries.get("R04_gfd_full", {}).get("track_a")
     adv_ta = summaries.get("R06_adversarial_zerosum", {}).get("track_a")
     adv_pw = pairwise_a.get("R06_adversarial_zerosum")
     if gfd_ta and adv_ta:
         ece_better = gfd_ta["ece"] < adv_ta["ece"]
+        ece_perm = (adv_pw or {}).get("ece_perm") or {}
+        ece_ci = (adv_pw or {}).get("ece_diff_ci") or {}
+        # Use exact paired permutation p-value when available, falling back to bootstrap p_boot
+        ece_p = ece_perm.get("p_perm") if ece_perm.get("p_perm") is not None else ece_ci.get("p_boot")
+        ece_sig = bool(ece_better and ece_p is not None and float(ece_p) < 0.05)
+
         g_dyn = gfd_ta.get("dynamics") or {}
         a_dyn = adv_ta.get("dynamics") or {}
         g_item_inf = g_dyn.get("item_wrong_answer_conf_inflation")
@@ -540,19 +793,58 @@ def _evaluate_hypotheses(
             g_dyn.get("item_wrong_conf_deltas") or [],
             a_dyn.get("item_wrong_conf_deltas") or [],
         )
-        ece_ci = (adv_pw or {}).get("ece_diff_ci") or {}
-        status = "SUPPORTED" if (ece_better and item_inf_better) else "FALSIFIED"
+        # Confirmatory H3 claims "significantly lower ECE and strictly smaller wrong-answer confidence inflation"
+        status = "SUPPORTED" if (ece_sig and item_inf_better) else "FALSIFIED"
+
+        ece_l_txt = (
+            f"; exact [lo,hi) ECE {gfd_ta['ece_left_closed']:.4f} vs {adv_ta['ece_left_closed']:.4f}"
+            if gfd_ta.get("ece_left_closed") is not None and adv_ta.get("ece_left_closed") is not None
+            else ""
+        )
+        ad5_txt = (
+            f"; Nixon 5-bin adapt ECE {gfd_ta['ece_adaptive_5bin']:.4f} vs {adv_ta['ece_adaptive_5bin']:.4f}"
+            if gfd_ta.get("ece_adaptive_5bin") is not None and adv_ta.get("ece_adaptive_5bin") is not None
+            else ""
+        )
+        sw_txt = (
+            f"; Roelofs ECE_sweep {gfd_ta['ece_sweep']:.4f} vs {adv_ta['ece_sweep']:.4f}"
+            if gfd_ta.get("ece_sweep") is not None and adv_ta.get("ece_sweep") is not None
+            else ""
+        )
+        bias_txt = (
+            f"; signed bias {gfd_ta['signed_overconfidence']*100:+.2f}pp vs {adv_ta['signed_overconfidence']*100:+.2f}pp"
+            if gfd_ta.get("signed_overconfidence") is not None and adv_ta.get("signed_overconfidence") is not None
+            else ""
+        )
+        perm_txt = (
+            f", label-swap perm p={ece_perm['p_perm']:.4f}"
+            if ece_perm.get("p_perm") is not None
+            else ""
+        )
+        uncond_wx = (adv_pw or {}).get("unconditional_conf_shift_wilcoxon") or {}
+        sh_w_wx = (adv_pw or {}).get("shared_wrong_conf_shift_wilcoxon") or {}
+        extra_shift_txt = ""
+        if uncond_wx.get("p_value") is not None:
+            extra_shift_txt += (
+                f" Unconditional N={uncond_wx['n_paired']} shift: GFD {adv_pw['unconditional_conf_shift_a']:+.4f} vs "
+                f"Adv {adv_pw['unconditional_conf_shift_b']:+.4f} (Wx p={uncond_wx['p_value']:.4f});"
+            )
+        if sh_w_wx.get("p_value") is not None:
+            extra_shift_txt += (
+                f" shared-wrong (n={adv_pw['shared_wrong_n']}): GFD {adv_pw['shared_wrong_conf_shift_a']:+.4f} vs "
+                f"Adv {adv_pw['shared_wrong_conf_shift_b']:+.4f} (Wx p={sh_w_wx['p_value']:.4f})."
+            )
         out.append(
             {
                 "id": "H3",
                 "title": "Reducing Adversarial Overconfidence",
                 "status": status,
                 "evidence": (
-                    f"ECE: GFD {gfd_ta['ece']:.4f} vs Adversarial {adv_ta['ece']:.4f} "
+                    f"Guo (2017) right-closed ECE: GFD {gfd_ta['ece']:.4f} vs Adversarial {adv_ta['ece']:.4f} "
                     + (
-                        f"(paired diff {ece_ci['diff']:+.4f} [{ece_ci['ci_lo']:+.4f}, {ece_ci['ci_hi']:+.4f}], p_boot={ece_ci['p_boot']:.4f}); "
+                        f"(diff {ece_ci['diff']:+.4f} [{ece_ci['ci_lo']:+.4f}, {ece_ci['ci_hi']:+.4f}]{perm_txt}{ece_l_txt}{ad5_txt}{sw_txt}{bias_txt}); "
                         if ece_ci.get("diff") is not None
-                        else "; "
+                        else f"({perm_txt.lstrip(', ')}{ece_l_txt}{ad5_txt}{sw_txt}{bias_txt}); "
                     )
                     + (
                         f"Preregistered item-level wrong-conf delta: GFD {g_item_inf:+.4f} (n={g_dyn.get('n_wrong_items', 0)}) vs "
@@ -561,10 +853,14 @@ def _evaluate_hypotheses(
                         else ""
                     )
                     + (
-                        f"Secondary agent-level delta: GFD {g_ag_inf:+.4f} vs Adv {a_ag_inf:+.4f} "
-                        "(confounded by R06 contrarian roles dropping credence)."
+                        f"Secondary agent-level delta: GFD {g_ag_inf:+.4f} vs Adv {a_ag_inf:+.4f}.{extra_shift_txt} "
                         if g_ag_inf is not None and a_ag_inf is not None
                         else ""
+                    )
+                    + (
+                        "Meets confirmatory H3 criteria."
+                        if status == "SUPPORTED"
+                        else "Fails confirmatory H3: no statistically significant ECE reduction (and sign flips across [lo,hi), 5-bin adaptive, and Roelofs ECE_sweep; GFD underconfident)."
                     )
                 ),
             }
@@ -589,17 +885,33 @@ def _evaluate_hypotheses(
         else:
             status = "FALSIFIED"
         bm_txt = (
-            f"; Multiclass Brier {ns['brier_multiclass_a']:.4f} vs {ns['brier_multiclass_b']:.4f} "
+            f"; Imputed Multiclass Brier {ns['brier_multiclass_a']:.4f} vs {ns['brier_multiclass_b']:.4f} "
             f"(Wx p={ns['brier_multiclass_wilcoxon']['p_value']:.4f})"
             if ns.get("brier_multiclass_a") is not None
             else ""
         )
+        r09a_itt = (summaries.get("R09a_ablation_no_steelman") or {}).get("itt") or {}
+        wr_b = r09a_itt.get("within_rater_tests") or {}
+        wr_txt = (
+            f", within-rater paired win={wr_b['within_rater_paired_win_rate']*100:.1f}% "
+            f"({wr_b['within_rater_real_gt_decoy']}W/{wr_b['within_rater_ties']}T/{wr_b['within_rater_real_lt_decoy']}L, Wx p={wr_b['wilcoxon_p']:.3f})"
+            if wr_b.get("within_rater_paired_win_rate") is not None
+            else ""
+        )
+        p_auc_txt = f", complete-rater pooled AUC={itt_p['paired_auc_b']:.3f}{wr_txt}" if itt_p.get("paired_auc_b") is not None else wr_txt
         itt_txt = (
-            f"Paired ITT: GFD {itt_p['real_mean_a']:.2f} (AUC={itt_p['auc_a']:.3f}) vs NoSteelman {itt_p['real_mean_b']:.2f} "
-            f"(AUC={itt_p['auc_b']:.3f}) — CONFOUNDED ({ph_cnt}/{ph_tot} Round-1 strings literally 'omitted in ablation'). "
+            f"Paired ITT ({itt_p.get('items_with_itt_b', '?')}/{itt_p.get('n_common_items', '?')} items rated; "
+            f"n={itt_p.get('n_real_b', 0)}R/{itt_p.get('n_decoy_b', 0)}D): "
+            f"GFD {itt_p['real_mean_a']:.2f} (AUC={itt_p['auc_a']:.3f}) vs NoSteelman {itt_p['real_mean_b']:.2f} "
+            f"(pooled AUC={itt_p['auc_b']:.3f}{p_auc_txt})"
+            + (f" — CONFOUNDED ({ph_cnt}/{ph_tot} Round-1 strings literally 'omitted in ablation'). " if itt_confounded else ". ")
             if itt_p.get("real_mean_b") is not None
             else ""
         )
+        a_low = ns["brier_wilcoxon"].get("a_lower_count")
+        b_low = ns["brier_wilcoxon"].get("b_lower_count")
+        tied_cnt = ns["brier_wilcoxon"].get("tied_count")
+        wl_txt = f", item W/L/T={a_low}/{b_low}/{tied_cnt}" if a_low is not None else ""
         out.append(
             {
                 "id": "H4",
@@ -607,8 +919,8 @@ def _evaluate_hypotheses(
                 "status": status,
                 "evidence": (
                     f"{itt_txt}Paired Track A (N={ns['n_paired']}): Acc {ns['acc_a']*100:.1f}% vs {ns['acc_b']*100:.1f}%, "
-                    f"Top-1 Brier {ns['brier_a']:.4f} vs {ns['brier_b']:.4f} (Wx p={ns['brier_wilcoxon']['p_value']:.4f}, "
-                    f"driven by sg_90566da05b){bm_txt}; Paired ECE {ns['ece_a']:.4f} vs {ns['ece_b']:.4f}."
+                    f"Top-1 Brier {ns['brier_a']:.4f} vs {ns['brier_b']:.4f} (Wx p={ns['brier_wilcoxon']['p_value']:.4f}{wl_txt}){bm_txt}; "
+                    f"Paired Guo ECE {ns['ece_a']:.4f} vs {ns['ece_b']:.4f}."
                 ),
             }
         )
@@ -616,8 +928,6 @@ def _evaluate_hypotheses(
         out.append({"id": "H4", "title": "Causal Role of Steelman Gate (ITT)", "status": "PENDING", "evidence": "Awaiting R04 & R09a."})
 
     # --- H5: Strict preregistered criterion ---
-    # Falsified if EITHER control (R07 RandomPersona OR R09c Homogeneous) matches GFD-Full
-    # within bootstrap 95% CIs on BOTH Track A (Brier/Accuracy) and Track B (Distinct Crux Count).
     if "R07_control_random_persona" in pairwise_a and "R09c_ablation_homogeneous" in pairwise_a:
         rp_a = pairwise_a["R07_control_random_persona"]
         hm_a = pairwise_a["R09c_ablation_homogeneous"]
@@ -646,15 +956,22 @@ def _evaluate_hypotheses(
         rp_b_txt = (
             f", Track B Cruxes {rp_b['cruxes_a']:.2f} vs {rp_b['cruxes_b']:.2f} "
             f"[{rp_b['cruxes_diff_ci']['ci_lo']:+.2f}, {rp_b['cruxes_diff_ci']['ci_hi']:+.2f}] "
-            f"(K=5 matched: {rp_b['k_matched_cruxes_a']:.1f} vs {rp_b['k_matched_cruxes_b']:.1f})"
-            if rp_b.get("cruxes_diff_ci")
+            f"(K=5 matched: {rp_b['k_matched_cruxes_a']:.1f} vs {rp_b['k_matched_cruxes_b']:.1f}; "
+            f"synth-only: {rp_b.get('synth_cruxes_a', 0):.2f} vs {rp_b.get('synth_cruxes_b', 0):.2f})"
+            if rp_b.get("cruxes_diff_ci") and rp_b.get("k_matched_cruxes_a") is not None
             else ""
         )
         hm_b_txt = (
             f", Track B Cruxes {hm_b['cruxes_a']:.2f} vs {hm_b['cruxes_b']:.2f} "
-            f"(K=5 matched: {hm_b['k_matched_cruxes_a']:.1f} vs {hm_b['k_matched_cruxes_b']:.1f})"
+            f"(K=5 matched: {hm_b['k_matched_cruxes_a']:.1f} vs {hm_b['k_matched_cruxes_b']:.1f}; "
+            f"synth-only: {hm_b.get('synth_cruxes_a', 0):.2f} vs {hm_b.get('synth_cruxes_b', 0):.2f})"
             if hm_b.get("cruxes_diff_ci") and hm_b.get("k_matched_cruxes_a") is not None
             else ""
+        )
+        match_note = (
+            "At least one control matches GFD-Full within 95% CIs on both tracks."
+            if status == "FALSIFIED"
+            else "GFD-Full exceeds controls outside 95% CIs."
         )
         out.append(
             {
@@ -667,14 +984,14 @@ def _evaluate_hypotheses(
                     f"{rp_b_txt}; "
                     f"vs Homogeneous (N_A={hm_a['n_paired']}): Acc {hm_a['acc_a']*100:.1f}% vs {hm_a['acc_b']*100:.1f}%, "
                     f"Top-1 Brier {hm_a['brier_a']:.4f} vs {hm_a['brier_b']:.4f} (Wx p={hm_a['brier_wilcoxon']['p_value']:.4f})"
-                    f"{hm_b_txt}. RandomPersona matches GFD-Full within 95% CIs on both tracks."
+                    f"{hm_b_txt}. {match_note}"
                 ),
             }
         )
     else:
         out.append({"id": "H5", "title": "Epistemic Belief Diversity vs. Persona Controls", "status": "PENDING", "evidence": "Awaiting R07 & R09c."})
 
-    # --- H6: Consensus-Free Synthesis vs. Forced Consensus (Strictly Paired N=12) ---
+    # --- H6: Consensus-Free Synthesis vs. Forced Consensus (Strictly Paired) ---
     if "R09d_ablation_forced_consensus" in pairwise_a:
         fc = pairwise_a["R09d_ablation_forced_consensus"]
         ms_a = fc.get("minority_truth_a") or {"survived": 0, "denom": 0, "rate": None}
@@ -688,13 +1005,14 @@ def _evaluate_hypotheses(
         else:
             status = "FALSIFIED"
         bm_txt = (
-            f"; Multiclass Brier {fc['brier_multiclass_a']:.4f} vs {fc['brier_multiclass_b']:.4f} "
+            f"; Imputed Multiclass Brier {fc['brier_multiclass_a']:.4f} vs {fc['brier_multiclass_b']:.4f} "
             f"(Wx p={fc['brier_multiclass_wilcoxon']['p_value']:.4f})"
             if fc.get("brier_multiclass_a") is not None
             else ""
         )
         ms_a_str = f"{ms_a['survived']}/{ms_a['denom']}"
         ms_b_str = f"{ms_b['survived']}/{ms_b['denom']}"
+        untest_note = " (untestable: zero minority-truth cases in one condition)" if ms_untestable else ""
         out.append(
             {
                 "id": "H6",
@@ -703,8 +1021,8 @@ def _evaluate_hypotheses(
                 "evidence": (
                     f"Strictly paired N={fc['n_paired']}: Acc {fc['acc_a']*100:.1f}% vs {fc['acc_b']*100:.1f}%; "
                     f"Top-1 Brier {fc['brier_a']:.4f} vs {fc['brier_b']:.4f} (Wx p={fc['brier_wilcoxon']['p_value']:.4f}){bm_txt}; "
-                    f"Paired ECE {fc['ece_a']:.4f} vs {fc['ece_b']:.4f}; "
-                    f"Paired Minority-Truth Survival: GFD {ms_a_str} vs ForcedConsensus {ms_b_str} (untestable: 0 cases in R09d)."
+                    f"Paired Guo ECE {fc['ece_a']:.4f} vs {fc['ece_b']:.4f}; "
+                    f"Paired Minority-Truth Survival: GFD {ms_a_str} vs ForcedConsensus {ms_b_str}{untest_note}."
                 ),
             }
         )

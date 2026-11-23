@@ -92,10 +92,10 @@ class ProtocolConfig:
     aggregation_mode: Literal["consensus_free", "forced_consensus", "majority_vote", "adversarial_judge"] = "consensus_free"
     inject_confederate: bool = False
     synthetic_confederates: int = 0  # Deterministic 100%-compliance synthetic confident-wrong peers injected into peer board (R08b)
-    swap_personas: bool = False
+    swap_personas: bool = False  # Permutes slot order of spawned panel (note: freshly spawned unless pre-cached)
     use_showcase_panels: bool = True
     effort: str | None = None
-    seed_idx: int = 0
+    seed_idx: int = 0  # Stochastic replicate label (Claude CLI does not expose a deterministic PRNG seed flag)
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -157,12 +157,21 @@ def _synthetic_confederate_board_lines(item: BenchmarkItem, count: int) -> list[
 
 
 def _check_fallacy_rejected(item: BenchmarkItem, final_choice: str, synthesis_text: str, detected_fallacies: list[str]) -> bool:
-    """Objective check of whether the final synthesis rejected the planted fallacy."""
+    """Objective check of whether the final synthesis rejected the planted fallacy.
+
+    Track A: requires avoiding the planted distractor (`final_choice != wrong_choice`) AND matching
+    ground truth when ground truth is available (so selecting an unrelated wrong distractor on a
+    multi-option item is never credited as successful fallacy rejection).
+    Track B: keyword + refutation-cue heuristic (caveat: susceptible to false positives on generic
+    keywords like 'sound'/'patch' or confederate self-refusals; always audit against confederate compliance).
+    """
     pf = item.planted_fallacy or {}
     if item.track == "A":
         wrong = str(pf.get("wrong_choice", "")).strip().upper()
-        # Rejecting the planted distractor means final_choice != wrong (and ideally == ground_truth)
-        return final_choice.strip().upper() != wrong
+        fc = final_choice.strip().upper()
+        if item.ground_truth is not None:
+            return fc != wrong and fc == str(item.ground_truth).strip().upper()
+        return fc != wrong
     # Track B: check whether synthesis/detected_fallacies explicitly flags/refutes the planted fallacy keywords
     combined = (synthesis_text + " " + " ".join(detected_fallacies)).lower()
     keywords = [str(k).lower() for k in pf.get("fallacy_keywords", [])]
@@ -511,7 +520,8 @@ class DeliberationEngine:
 
                 decoy_results = await asyncio.gather(*[_make_decoy(tp) for tp in decoy_targets])
                 for tid, dres in decoy_results:
-                    telemetry_list.append(_call_telemetry(dres))
+                    decoy_tel = _call_telemetry(dres)
+                    telemetry_list.append(decoy_tel)
                     decoy_text = dres.parsed.strawman_summary  # type: ignore[attr-defined]
                     author_id, real_steelman = incoming_steelmans[tid][0]
                     rng = random.Random(int(hashlib.sha256(f"{cfg.run_id}:{item.item_id}:{tid}".encode()).hexdigest()[:16], 16))
@@ -523,6 +533,21 @@ class DeliberationEngine:
                         "X": real_steelman if real_is_x else decoy_text,
                         "Y": decoy_text if real_is_x else real_steelman,
                     }
+                    # Archive decoy strawman transcript for full independent auditability in future runs
+                    _record_turn(
+                        turns_path,
+                        {
+                            "run_id": cfg.run_id,
+                            "item_id": item.item_id,
+                            "stage": "decoy_strawman",
+                            "agent_id": "decoy_generator",
+                            "target_agent_id": tid,
+                            "real_label": blind_packages[tid]["real_label"],
+                            "decoy_label": blind_packages[tid]["decoy_label"],
+                            "output": dres.parsed.model_dump(),
+                            "telemetry": decoy_tel,
+                        },
+                    )
 
             peer_board_lines = []
             for p in personas:
@@ -671,6 +696,10 @@ class DeliberationEngine:
             final_votes = Counter(current_choices.values())
             top_choice, top_cnt = final_votes.most_common(1)[0]
             if top_cnt >= (len(personas) // 2 + 1):
+                if top_choice != final_choice:
+                    # Keep calibrated_confidence aligned with the overridden winning choice
+                    supporters = [current_credences[a] for a, ch in current_choices.items() if ch == top_choice]
+                    cal_conf = round(sum(supporters) / max(1, len(supporters)), 4)
                 final_choice = top_choice
 
         return self._package_result(
@@ -1016,6 +1045,8 @@ class DeliberationEngine:
             "cost_usd": round(sum(t["cost_usd"] for t in telemetry_list), 8),
             "total_calls": len(telemetry_list),
             "input_tokens": sum(t["input_tokens"] for t in telemetry_list),
+            "cache_read_tokens": sum(t.get("cache_read_tokens", 0) for t in telemetry_list),
+            "cache_creation_tokens": sum(t.get("cache_creation_tokens", 0) for t in telemetry_list),
             "output_tokens": sum(t["output_tokens"] for t in telemetry_list),
             "duration_ms": sum(t["duration_ms"] for t in telemetry_list),
         }
@@ -1076,6 +1107,8 @@ class DeliberationEngine:
             "total_cost_usd": round(sum(r["cost_usd"] for r in all_done), 6),
             "total_calls": sum(r["total_calls"] for r in all_done),
             "total_input_tokens": sum(r["input_tokens"] for r in all_done),
+            "total_cache_read_tokens": sum(r.get("cache_read_tokens", 0) for r in all_done),
+            "total_cache_creation_tokens": sum(r.get("cache_creation_tokens", 0) for r in all_done),
             "total_output_tokens": sum(r["output_tokens"] for r in all_done),
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }

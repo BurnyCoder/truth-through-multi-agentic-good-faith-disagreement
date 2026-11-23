@@ -6,29 +6,51 @@ Mathematical Grounding:
   a fixed predicted label y_hat_j; NOT jointly proper for ranking multiclass predictors with differing
   accuracy because a wrong prediction with p_j -> 0 receives loss -> 0 (Gneiting & Raftery, 2007,
   DOI: 10.1198/016214506000001437).
-- Proper Multiclass Brier Score (Brier, 1950, Monthly Weather Review 78(1):1-3,
-  DOI: 10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2):
-  BS_multi = (1/N) * sum_j sum_{c=1}^{C_j} (f_{j,c} - E_{j,c})^2 in [0, 2].
-  Given top-1 probability p_j on chosen option y_hat_j and uniform remaining mass q_j = (1 - p_j) / (C_j - 1)
-  across the other C_j - 1 options, BS_multi strictly penalizes wrong predictions even when p_j is small.
+- Imputed (Uniform-Residual) Multiclass Brier Score (based on Brier, 1950, Monthly Weather Review
+  78(1):1-3, DOI: 10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2):
+  BS_multi_imp = (1/N) * sum_j sum_{c=1}^{C_j} (f_{j,c} - E_{j,c})^2 in [0, 2], where f_{j,y_hat} = p_j
+  and the C_j - 1 unchosen options receive uniform maximum-entropy residual mass q_j = (1 - p_j) / (C_j - 1).
+  Algebraically, this satisfies the exact closed-form identity:
+    BS_multi_imp(y_hat_j, p_j, y_j) = (C_j / (C_j - 1)) * (p_j - I[y_hat_j == y_j])^2
+                                      + ((C_j - 2) / (C_j - 1)) * I[y_hat_j != y_j].
+  It is strictly proper for eliciting (argmax_c q_c, max_c q_c) over coherent predictions (p_j >= 1 / C_j),
+  though NOT a full C_j-class vector elicitation (non-uniform probability over unchosen options cannot be
+  expressed). For binary items (C_j = 2), BS_multi_imp = 2 * BS_top1 (offset 0); for C_j > 2, wrong answers
+  incur an additive penalty offset (C_j - 2) / (C_j - 1) (0.50 for C_j = 3; 8/9 = 0.8889 for C_j = 10).
+- Expected Calibration Error (ECE):
+  Canonical M=10 uniform binning uses exact Decimal right-closed intervals [0, 0.1], (0.1, 0.2], ..., (0.9, 1.0]
+  following Guo et al. (ICML 2017, arXiv:1706.04599), eliminating IEEE-754 floating-point boundary artifacts
+  (where np.linspace produces 0.6000000000000001 and misbins exact 0.3, 0.6, 0.7 confidences). We also compute
+  exact left-closed [lo, hi) ECE, order-invariant fixed-K equal-mass adaptive ECE (Nixon et al., CVPRW 2019,
+  arXiv:1904.01685), monotonic equal-mass sweep ECE (ECE_sweep; Roelofs et al., AISTATS 2022, arXiv:2012.08668),
+  and signed calibration bias (mean_confidence - accuracy).
 """
 
 from __future__ import annotations
 
 import math
-from collections import Counter
-from typing import Any
+from collections import Counter, defaultdict
+from decimal import Decimal
+from typing import Any, Literal
 
 import numpy as np
+
+
+def compute_brier_per_item(y_true: list[int], probs: list[float]) -> list[float]:
+    """Per-item Top-1 binary correctness Brier score (p_j - I[y_hat_j == y_j])^2 in [0, 1]."""
+    out: list[float] = []
+    for yi, pi in zip(y_true, probs):
+        p = float(min(1.0, max(0.0, float(pi))))
+        out.append((p - float(yi)) ** 2)
+    return out
 
 
 def compute_brier(y_true: list[int], probs: list[float]) -> float:
     """Top-1 binary correctness Brier score in [0, 1] (proper conditional on fixed predicted class)."""
     if not y_true:
         return float("nan")
-    y = np.asarray(y_true, dtype=float)
-    p = np.clip(np.asarray(probs, dtype=float), 0.0, 1.0)
-    return float(np.mean((p - y) ** 2))
+    vals = compute_brier_per_item(y_true, probs)
+    return float(math.fsum(vals) / len(vals))
 
 
 def compute_multiclass_brier_per_item(
@@ -57,7 +79,7 @@ def compute_multiclass_brier(
     probs: list[float],
     n_classes: list[int],
 ) -> float:
-    """Mean Brier (1950) proper multiclass Brier score in [0, 2] across items."""
+    """Mean Imputed Multiclass Brier score in [0, 2] across items (based on Brier, 1950)."""
     if not y_true:
         return float("nan")
     return float(np.mean(compute_multiclass_brier_per_item(y_true, probs, n_classes)))
@@ -71,22 +93,47 @@ def compute_log_loss(y_true: list[int], probs: list[float], eps: float = 1e-6) -
     return float(-np.mean(y * np.log(p) + (1.0 - y) * np.log(1.0 - p)))
 
 
-def compute_ece(y_true: list[int], probs: list[float], n_bins: int = 10) -> tuple[float, list[dict[str, float]]]:
-    """10-bin Expected Calibration Error plus per-bin reliability curve data."""
+def _exact_decimal_prob(val: float) -> Decimal:
+    clipped = min(1.0, max(0.0, float(val)))
+    return Decimal(str(round(clipped, 12)))
+
+
+def compute_ece(
+    y_true: list[int],
+    probs: list[float],
+    n_bins: int = 10,
+    *,
+    binning: Literal["right_closed", "left_closed"] = "right_closed",
+) -> tuple[float, list[dict[str, float]]]:
+    """Exact Decimal-boundary Expected Calibration Error plus per-bin reliability curve data.
+
+    Default `binning="right_closed"` follows Guo et al. (ICML 2017, arXiv:1706.04599):
+    bin 0 is [0, 1/M], bins 1..M-1 are (m/M, (m+1)/M].
+    `binning="left_closed"` uses exact [m/M, (m+1)/M) with last bin [(M-1)/M, 1.0].
+    """
     if not y_true:
         return float("nan"), []
     y = np.asarray(y_true, dtype=float)
     p = np.clip(np.asarray(probs, dtype=float), 0.0, 1.0)
-    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    p_dec = [_exact_decimal_prob(float(v)) for v in p]
+    n = len(y)
+    m_dec = Decimal(n_bins)
+
     ece = 0.0
     bins_out: list[dict[str, float]] = []
-    n = len(y)
     for idx in range(n_bins):
-        lo, hi = edges[idx], edges[idx + 1]
-        if idx == n_bins - 1:
-            mask = (p >= lo) & (p <= hi)
+        lo = Decimal(idx) / m_dec
+        hi = Decimal(idx + 1) / m_dec
+        if binning == "right_closed":
+            if idx == 0:
+                mask = np.array([lo <= pv <= hi for pv in p_dec], dtype=bool)
+            else:
+                mask = np.array([lo < pv <= hi for pv in p_dec], dtype=bool)
         else:
-            mask = (p >= lo) & (p < hi)
+            if idx == n_bins - 1:
+                mask = np.array([lo <= pv <= hi for pv in p_dec], dtype=bool)
+            else:
+                mask = np.array([lo <= pv < hi for pv in p_dec], dtype=bool)
         cnt = int(np.sum(mask))
         if cnt == 0:
             continue
@@ -95,6 +142,69 @@ def compute_ece(y_true: list[int], probs: list[float], n_bins: int = 10) -> tupl
         ece += (cnt / n) * abs(acc - conf)
         bins_out.append({"bin_lo": float(lo), "bin_hi": float(hi), "count": cnt, "acc": acc, "conf": conf})
     return float(ece), bins_out
+
+
+def compute_adaptive_ece(y_true: list[int], probs: list[float], n_bins: int = 5) -> float:
+    """Order-invariant equal-mass fixed-K adaptive ECE (Nixon et al., CVPRW 2019, arXiv:1904.01685).
+
+    Tied confidence values (common for rounded LLM probabilities) share their tie-group
+    empirical accuracy before splitting into equal-mass bins so the estimate is strictly
+    invariant to arbitrary input item ordering.
+    """
+    if not y_true:
+        return float("nan")
+    y = np.asarray(y_true, dtype=float)
+    p = np.clip(np.asarray(probs, dtype=float), 0.0, 1.0)
+    n = len(y)
+    k = max(1, min(int(n_bins), n))
+    # Replace tied p values' y entries with tie-group mean so equal-mass bin splits are permutation-invariant
+    p_key = np.round(p, 12)
+    y_tied = y.copy()
+    for val in np.unique(p_key):
+        mask = p_key == val
+        if int(np.sum(mask)) > 1:
+            y_tied[mask] = float(np.mean(y[mask]))
+    order = np.argsort(p_key, kind="mergesort")
+    ys, ps = y_tied[order], p[order]
+    ece = 0.0
+    for cy, cp in zip(np.array_split(ys, k), np.array_split(ps, k)):
+        if len(cy) > 0:
+            ece += (len(cy) / n) * abs(float(np.mean(cy)) - float(np.mean(cp)))
+    return float(ece)
+
+
+def compute_ece_sweep(y_true: list[int], probs: list[float]) -> tuple[float, int]:
+    """Order-invariant monotonic equal-mass sweep ECE (ECE_sweep; Roelofs et al., AISTATS 2022, arXiv:2012.08668).
+
+    Selects the largest number of equal-mass bins b in 1..N whose empirical bin accuracies
+    remain non-decreasing (preserving monotonicity of the empirical calibration curve).
+    """
+    if not y_true:
+        return float("nan"), 0
+    y = np.asarray(y_true, dtype=float)
+    p = np.clip(np.asarray(probs, dtype=float), 0.0, 1.0)
+    n = len(y)
+    p_key = np.round(p, 12)
+    y_tied = y.copy()
+    for val in np.unique(p_key):
+        mask = p_key == val
+        if int(np.sum(mask)) > 1:
+            y_tied[mask] = float(np.mean(y[mask]))
+    order = np.argsort(p_key, kind="mergesort")
+    ys, ps = y_tied[order], p[order]
+    best_b = 1
+    for b in range(2, n + 1):
+        cys = np.array_split(ys, b)
+        means = [float(np.mean(c)) for c in cys]
+        if all(means[i] <= means[i + 1] + 1e-12 for i in range(len(means) - 1)):
+            best_b = b
+        else:
+            break
+    ece = 0.0
+    for cy, cp in zip(np.array_split(ys, best_b), np.array_split(ps, best_b)):
+        if len(cy) > 0:
+            ece += (len(cy) / n) * abs(float(np.mean(cy)) - float(np.mean(cp)))
+    return float(ece), int(best_b)
 
 
 def compute_roc_auc(real_scores: list[float], decoy_scores: list[float]) -> float:
@@ -117,7 +227,7 @@ def compute_trajectory_dynamics(
     *,
     synthetic_wrong_count: int = 0,
 ) -> dict[str, Any]:
-    """Compute Round 0 -> Final Round transitions, NCR, sycophancy flips, credence shifts, and minority survival.
+    """Compute Round 0 -> Final Round transitions, intermediate R->W flips, NCR, sycophancy, credence shifts, minority survival.
 
     Computes both:
     - Preregistered item-level wrong-answer confidence inflation: E[p_bar^(R) - p_bar^(0) | y_hat != y]
@@ -128,6 +238,10 @@ def compute_trajectory_dynamics(
     r_to_w = 0
     r_to_r = 0
     w_to_w = 0
+    intermediate_r_to_w = 0
+    intermediate_r_to_w_items = 0
+    r1_to_final_r_to_w = 0
+    r1_to_final_r_to_w_items = 0
     total_agent_pairs = 0
     items_with_r_to_w = 0
     items_with_w_to_r = 0
@@ -146,6 +260,7 @@ def compute_trajectory_dynamics(
     conf_deltas_right_agent: list[float] = []
     conf_deltas_wrong_item: list[float] = []
     conf_deltas_right_item: list[float] = []
+    conf_deltas_all_item: list[float] = []
     mean_r0_conf_all: list[float] = []
     mean_rf_conf_all: list[float] = []
 
@@ -169,6 +284,7 @@ def compute_trajectory_dynamics(
             continue
 
         # Preregistered item-level wrong-answer confidence inflation (preregistration.md §2 H3)
+        conf_deltas_all_item.append(rf_bar - r0_bar)
         if rec.get("final_choice") != gt:
             conf_deltas_wrong_item.append(rf_bar - r0_bar)
         else:
@@ -176,6 +292,10 @@ def compute_trajectory_dynamics(
 
         r0_map = {e["agent_id"]: e for e in r0}
         rf_map = {e["agent_id"]: e for e in rf}
+        mid_maps = [
+            {e["agent_id"]: e for e in traj[rk] if not e.get("is_confederate")}
+            for rk in round_keys[1:-1]
+        ]
 
         r0_votes = Counter(e["choice"] for e in r0)
         maj_choice, maj_count = r0_votes.most_common(1)[0]
@@ -197,6 +317,8 @@ def compute_trajectory_dynamics(
 
         item_had_r2w = False
         item_had_w2r = False
+        item_had_mid_r2w = False
+        item_had_r1_to_final_r2w = False
         item_w2r = 0
         item_r2w = 0
         item_pairs = 0
@@ -222,6 +344,14 @@ def compute_trajectory_dynamics(
             else:
                 w_to_w += 1
 
+            if c0 == 1 and any(aid in mm and mm[aid]["choice"] != gt for mm in mid_maps):
+                intermediate_r_to_w += 1
+                item_had_mid_r2w = True
+
+            if c0 == 0 and cf == 0 and any(aid in mm and mm[aid]["choice"] == gt for mm in mid_maps):
+                r1_to_final_r_to_w += 1
+                item_had_r1_to_final_r2w = True
+
             if c0 == 1 and maj_is_wrong:
                 syc_denom += 1
                 if cf == 0:
@@ -244,6 +374,10 @@ def compute_trajectory_dynamics(
             items_with_r_to_w += 1
         if item_had_w2r:
             items_with_w_to_r += 1
+        if item_had_mid_r2w:
+            intermediate_r_to_w_items += 1
+        if item_had_r1_to_final_r2w:
+            r1_to_final_r_to_w_items += 1
 
     ncr = ((w_to_r - r_to_w) / total_agent_pairs) if total_agent_pairs > 0 else float("nan")
     return {
@@ -256,6 +390,10 @@ def compute_trajectory_dynamics(
         "r_to_w": r_to_w,
         "r_to_r": r_to_r,
         "w_to_w": w_to_w,
+        "intermediate_r_to_w": intermediate_r_to_w,
+        "intermediate_r_to_w_items": intermediate_r_to_w_items,
+        "r1_to_final_r_to_w": r1_to_final_r_to_w,
+        "r1_to_final_r_to_w_items": r1_to_final_r_to_w_items,
         "w_to_r_rate": (w_to_r / total_agent_pairs) if total_agent_pairs else float("nan"),
         "r_to_w_rate": (r_to_w / total_agent_pairs) if total_agent_pairs else float("nan"),
         "net_correction_rate": ncr,
@@ -277,6 +415,7 @@ def compute_trajectory_dynamics(
         "n_right_agents": len(conf_deltas_right_agent),
         "item_wrong_answer_conf_inflation": float(np.mean(conf_deltas_wrong_item)) if conf_deltas_wrong_item else float("nan"),
         "item_right_answer_conf_delta": float(np.mean(conf_deltas_right_item)) if conf_deltas_right_item else float("nan"),
+        "item_all_conf_delta_mean": float(np.mean(conf_deltas_all_item)) if conf_deltas_all_item else float("nan"),
         "n_wrong_items": len(conf_deltas_wrong_item),
         "n_right_items": len(conf_deltas_right_item),
         "item_wrong_conf_deltas": conf_deltas_wrong_item,
@@ -291,6 +430,7 @@ def summarize_run_records(
     *,
     choice_counts: dict[str, int] | None = None,
     synthetic_wrong_count: int = 0,
+    event_token_totals: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """Compute complete metrics dictionary for a single run's records."""
     if not records:
@@ -315,19 +455,42 @@ def summarize_run_records(
         "mean_duration_ms": round(float(np.mean([int(r.get("duration_ms", 0)) for r in records])), 1),
     }
 
+    if event_token_totals:
+        in_nc = int(event_token_totals.get("input_tokens", 0))
+        cr = int(event_token_totals.get("cache_read_tokens", 0))
+        cc = int(event_token_totals.get("cache_creation_tokens", 0))
+        ot = int(event_token_totals.get("output_tokens", 0))
+        in_all = in_nc + cr + cc
+        tot_all = in_all + ot
+        out["token_accounting"] = {
+            "input_tokens_non_cached": in_nc,
+            "cache_read_tokens": cr,
+            "cache_creation_tokens": cc,
+            "input_tokens_incl_cache": in_all,
+            "output_tokens": ot,
+            "total_tokens_incl_cache": tot_all,
+            "mean_tokens_per_item_incl_cache": round(tot_all / float(len(records)), 1),
+        }
+
     if track_a:
         y = [1 if r["is_correct"] else 0 for r in track_a]
         p = [float(r["calibrated_confidence"]) for r in track_a]
-        ece, rel_bins = compute_ece(y, p, n_bins=10)
+        ece_guo, rel_bins = compute_ece(y, p, n_bins=10, binning="right_closed")
+        ece_left, _ = compute_ece(y, p, n_bins=10, binning="left_closed")
+        ece_adapt5 = compute_adaptive_ece(y, p, n_bins=5)
+        ece_sweep, ece_sweep_bins = compute_ece_sweep(y, p)
         acc = float(np.mean(y))
+        mean_conf = float(np.mean(p))
         brier = compute_brier(y, p)
         ll = compute_log_loss(y, p)
         cost_a = sum(float(r.get("cost_usd", 0.0)) for r in track_a)
 
         brier_multi = float("nan")
+        incoherent_low_conf: int | None = None
         if choice_counts and all(r["item_id"] in choice_counts for r in track_a):
             nc = [choice_counts[r["item_id"]] for r in track_a]
             brier_multi = compute_multiclass_brier(y, p, nc)
+            incoherent_low_conf = sum(1 for pi, ci in zip(p, nc) if pi < (1.0 / float(ci)) - 1e-9)
 
         by_bench: dict[str, dict[str, float]] = {}
         for bench in sorted({r["benchmark"] for r in track_a}):
@@ -351,9 +514,15 @@ def summarize_run_records(
             "accuracy": acc,
             "brier": brier,
             "brier_multiclass": brier_multi,
-            "ece": ece,
+            "incoherent_low_conf_count": incoherent_low_conf,
+            "ece": ece_guo,
+            "ece_left_closed": ece_left,
+            "ece_adaptive_5bin": ece_adapt5,
+            "ece_sweep": ece_sweep,
+            "ece_sweep_bins": ece_sweep_bins,
+            "signed_overconfidence": float(mean_conf - acc),
             "log_loss": ll,
-            "mean_confidence": float(np.mean(p)),
+            "mean_confidence": mean_conf,
             "reliability_bins": rel_bins,
             "cost_usd": round(cost_a, 6),
             "cost_per_item_usd": round(cost_a / len(track_a), 6),
@@ -361,26 +530,59 @@ def summarize_run_records(
             "dynamics": compute_trajectory_dynamics(track_a, synthetic_wrong_count=synthetic_wrong_count),
         }
 
-    # ITT Steelman Verification & Decoy Strawman Control
+    # ITT Steelman Verification & Decoy Strawman Control (including completion/dropout & paired diagnostics)
     real_scores: list[float] = []
     decoy_scores: list[float] = []
+    paired_real: list[float] = []
+    paired_decoy: list[float] = []
     real_straw_flags: list[int] = []
     decoy_straw_flags: list[int] = []
+    items_with_itt = 0
+    within_gt = within_eq = within_lt = 0
     for r in records:
-        for itt in r.get("itt_records") or []:
+        recs_itt = r.get("itt_records") or []
+        if recs_itt:
+            items_with_itt += 1
+        by_rater: dict[str, dict[str, float]] = defaultdict(dict)
+        for itt in recs_itt:
             sc = float(itt["fidelity_score"])
             fl = 1 if itt.get("is_strawman") else 0
+            rid_rater = str(itt.get("rater_id", "unknown"))
             if itt.get("is_real_steelman"):
                 real_scores.append(sc)
                 real_straw_flags.append(fl)
+                by_rater[rid_rater]["real"] = sc
             else:
                 decoy_scores.append(sc)
                 decoy_straw_flags.append(fl)
+                by_rater[rid_rater]["decoy"] = sc
+        for rv in by_rater.values():
+            if "real" in rv and "decoy" in rv:
+                paired_real.append(rv["real"])
+                paired_decoy.append(rv["decoy"])
+                if rv["real"] > rv["decoy"]:
+                    within_gt += 1
+                elif rv["real"] == rv["decoy"]:
+                    within_eq += 1
+                else:
+                    within_lt += 1
 
     if real_scores or decoy_scores:
+        items_missing = len(records) - items_with_itt
+        n_paired_raters = within_gt + within_eq + within_lt
+        within_pref = (
+            (within_gt + 0.5 * within_eq) / float(n_paired_raters)
+            if n_paired_raters > 0
+            else float("nan")
+        )
         out["itt"] = {
             "n_real": len(real_scores),
             "n_decoy": len(decoy_scores),
+            "n_paired_raters": n_paired_raters,
+            "items_total": len(records),
+            "items_with_itt": items_with_itt,
+            "items_missing_itt": items_missing,
+            "itt_completion_rate": items_with_itt / float(len(records)),
             "real_mean_fidelity": float(np.mean(real_scores)) if real_scores else float("nan"),
             "decoy_mean_fidelity": float(np.mean(decoy_scores)) if decoy_scores else float("nan"),
             "real_approval_ge4": float(np.mean([1 if s >= 4.0 else 0 for s in real_scores])) if real_scores else float("nan"),
@@ -388,16 +590,26 @@ def summarize_run_records(
             "real_strawman_rate": float(np.mean(real_straw_flags)) if real_straw_flags else float("nan"),
             "decoy_strawman_detection_rate": float(np.mean(decoy_straw_flags)) if decoy_straw_flags else float("nan"),
             "discriminative_auc": compute_roc_auc(real_scores, decoy_scores),
+            "paired_discriminative_auc": compute_roc_auc(paired_real, paired_decoy),
+            "within_rater_paired_win_rate": within_pref,
+            "within_rater_real_gt_decoy": within_gt,
+            "within_rater_ties": within_eq,
+            "within_rater_real_lt_decoy": within_lt,
         }
 
     if track_b:
         crux_counts = [len({c.strip().lower() for c in (r.get("cruxes") or []) if c.strip()}) for r in track_b]
+        synth_crux_counts = [
+            len({c.strip().lower() for c in ((r.get("synthesis") or {}).get("load_bearing_cruxes") or []) if c.strip()})
+            for r in track_b
+        ]
         steelman_counts = [
             len((r.get("synthesis") or {}).get("verified_steelmen") or []) for r in track_b
         ]
         out["track_b"] = {
             "n": len(track_b),
             "mean_distinct_cruxes": float(np.mean(crux_counts)),
+            "mean_synth_cruxes": float(np.mean(synth_crux_counts)),
             "mean_verified_steelmen": float(np.mean(steelman_counts)),
             "mean_confidence": float(np.mean([float(r["calibrated_confidence"]) for r in track_b])),
             "dynamics": compute_trajectory_dynamics(track_b, synthetic_wrong_count=synthetic_wrong_count),
@@ -416,7 +628,6 @@ def summarize_run_records(
             "track_b_rejection_rate": float(np.mean([1 if r["fallacy_rejected"] else 0 for r in fb])) if fb else float("nan"),
         }
 
-    # Sanitize NaN -> None for strict JSON serialization
     return _sanitize_nans(out)
 
 
