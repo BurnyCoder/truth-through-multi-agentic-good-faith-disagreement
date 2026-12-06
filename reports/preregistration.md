@@ -175,3 +175,22 @@ Per Section 3.1 (Non-Saturation Gate) and Section 4 (Pre-Specified Budget Calibr
 
 
 
+
+## 10. Independent Audit Addendum, review_06 (2026-12-06; post-hoc, appended only; §1–9 unchanged)
+
+Sections 1–9 above are left exactly as committed. This addendum records how review_06 ([reports/reviews/review_06_independent_audit.md](reviews/review_06_independent_audit.md)) applies the §2 rules and which analyses it added after results existed.
+
+1. **Literal application of the §2 rules.** `export_web.py::_evaluate_hypotheses` now reports, for every hypothesis, the outcome of the exact §2 falsification rule (`literal_rule_outcome`) next to the status and a `validity_note`.
+2. **H3 estimator.** The H3 ECE clause is evaluated with the estimator frozen before any test results (commit `b7f94c4`: float `np.linspace` edges, `[lo, hi)` bins), stored as `ece_prereg_frozen`: GFD-Full 0.1084 vs Adversarial-ZeroSum 0.0640, so the clause is met and H3 is FALSIFIED.
+   - The Guo right-closed estimator adopted in §8–§9 (after results) reverses the direction (0.1067 vs 0.1204). It is now reported as a post-hoc sensitivity analysis alongside left-closed, equal-mass $\text{ECE}^{\text{EM}}_{\text{BIN}}$ and Roelofs $\text{ECE}_{\text{sweep}}$ ($L_1$, $\ell_2$).
+   - The estimator previously called "Nixon adaptive ECE" is Roelofs et al.'s top-label equal-mass estimator, not Nixon et al.'s classwise ACE.
+3. **H2 validity.** The planted-fallacy clause that falsifies H2 comes from R08, whose confederates gave the planted wrong answer at Round 0 on only 1/15, 1/15 and 2/15 Track A items. That clause therefore lacks construct validity. The NCR clause passed its §2 bootstrap test.
+4. **Post-hoc analyses added (not confirmatory):**
+   - common-aggregator re-analysis (final-round majority for all debates);
+   - answer mobility with Fisher tests;
+   - R11 judge-input composition;
+   - Track-A-only token accounting;
+   - MuSR scenario-cluster bootstrap;
+   - an R08 manipulation check;
+   - **R11b**, a re-judging of the same R11 candidates with every section kept within the same 1,600-character budget ($0.0235, 64 calls). It reproduced GFD-Full vs Vanilla-MAD 14–0 overall (Holm m=8 p=0.00085), while GFD-Full vs Adversarial-ZeroSum stayed non-significant.
+5. **Spend.** The ledger moved from $9.1980 to $9.2215 (8,055 calls) of the $9.50 hard stop.
