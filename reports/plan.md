@@ -53,10 +53,10 @@ All LLM calls executed through **Claude Code (`claude -p --bare`)** using **Clau
   - Generated tables and claims tests; Figure 7.
   - Citation fixes; paper header and AI statement.
   - Ledger: $9.2215 / 8,055 calls.
-- [ ] **Stage 13 (R12 seed replication, in progress, 2026-12-06):** seeds 2 and 3 of the six core conditions (R01–R06) on the 45 Track A items, so each condition has 3 runs and run-to-run variance enters the CIs.
-  - Preregistered in [preregistration §11](preregistration.md) and pushed before any R12 call; run rows in [planned-runs.md](planned-runs.md).
-  - The owner raised the hard stop from \$9.50 to \$17.00 (soft stop \$16.50); estimated R12 cost ≈ \$6.47 (≈ 6,036 calls).
-  - Command: `uv run tgfd run --stage seeds` (resumable; logs to `results/runs_seeds/`, so the seed-1 bundle is unchanged).
+- [x] **Stage 13 (R12 seed replication, 2026-12-06/07, \$6.4316, 5,946 calls):** seeds 2 and 3 of the six core conditions (R01–R06) on the 45 Track A items, so each condition has 3 runs ([exp07_seeds](experiments/exp07_seeds/experiment.md), audit [review_07](reviews/review_07_seed_replication_audit.md)).
+  - Preregistered in [preregistration §11](preregistration.md) and merged (PR #2) before any R12 call; execution addendum in §12.
+  - All 12 cells complete (45/45 items); prompt hashes identical to seed 1; the \$17.00 hard stop was not reached.
+  - Results: H1 falsified pooled and in every seed; H3 falsified under all six estimators (not significant); seed-to-seed variation as large as protocol differences.
 - [ ] **Next (needs new spend):**
   - A common-aggregator design.
   - A cross-family or human Track B judge.

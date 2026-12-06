@@ -29,9 +29,9 @@
 | **R11** | Batch 5 | `TrackB-SwapAudit` | Secondary Debiased Audit | `haiku-5-5` / `low` | 1 Judge × 2 orders | 0 | Blind Swap Judge `[A,B]` & `[B,A]` | N/A | N/A | Pairwise Swap-Consistent Win Rate | 24B × 3 pairs × 2 | 144 | \$0.08 / \$0.15 |
 
 | **R11b** | Post-hoc (review_06) | `TrackB-SwapAudit-Balanced` | Post-hoc audit repair | `haiku-5-5` / `low` | 1 Judge × 2 orders | 0 | Same as R11, balanced per-section 1,600-char inputs | N/A | N/A | Pairwise Swap-Consistent Win Rate | 16B × 2 pairs × 2 | 64 | \$0.0235 (actual) |
-| **R12** | Seed replication (prereg §11, 2026-12-06) | `R12_s{2,3}_*` replicates of R01–R06 | Replicates (seeds 2, 3; seed 1 = R01–R06) | `haiku-5-5` / `low` | as R01–R06 | as R01–R06 | as R01–R06 | as R01–R06 | as R01–R06 | as R01–R06 | 45A (frozen test) × 6 conditions × 2 seeds | as R01–R06 (67.1/item summed) | ≈ 6,036 | \$6.47 (2 × seed-1 Track A cost \$3.2375 from `budget_events.jsonl`) / hard stop raised to \$17.00 |
+| **R12** | Seed replication (prereg §11, 2026-12-06) | `R12_s{2,3}_*` replicates of R01–R06 | Replicates (seeds 2, 3; seed 1 = R01–R06) | `haiku-5-5` / `low` | as R01–R06 | as R01–R06 | as R01–R06 | as R01–R06 | as R01–R06 | as R01–R06 | 45A (frozen test) × 6 conditions × 2 seeds | as R01–R06 (67.1/item summed) | ≈ 6,036 (actual 5,946) | \$6.47 estimate (2 × seed-1 Track A cost \$3.2375 from `budget_events.jsonl`); actual in `results/budget_ledger.json` (`R12_*` keys) / hard stop raised to \$17.00, never reached |
 
-**Total Expected Spend (`claude-haiku-5-5`):** **~\$7.45 USD** for R00–R11 (well inside \$8.50 soft target and \$9.50 hard runtime kill-switch). Actual through R11b: \$9.2215. R12 (owner-approved budget raise, 2026-12-06): +≈ \$6.47, new hard stop \$17.00.  
+**Total Expected Spend (`claude-haiku-5-5`):** **~\$7.45 USD** for R00–R11 (well inside \$8.50 soft target and \$9.50 hard runtime kill-switch). Actual through R11b: \$9.2215. R12 (owner-approved budget raise, 2026-12-06): estimate +≈ \$6.47, actual +\$6.4316 (5,946 calls), ledger \$15.6531 of the \$17.00 hard stop.  
 *\*Note on ITT Verification calls:* To stay token-efficient while retaining rigorous verification, blind ITT fidelity verification (+ decoy strawman check) is folded into each agent's Round 2 prompt (0 extra calls!) for all items, plus dedicated standalone blind verification audits on a stratified subset.
 
 ---

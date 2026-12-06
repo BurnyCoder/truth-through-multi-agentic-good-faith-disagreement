@@ -1,8 +1,8 @@
 # Master Experiments Log: Truth Through Good-Faith Disagreement (TGFD)
 
 **Author:** Libor "Burny" Burian  
-**Last Updated:** 2026-12-06 *(independent audit [`review_06`](../reviews/review_06_independent_audit.md); earlier: `review_05`)*  
-**Final Cumulative Spend (`results/budget_ledger.json`):** **\$9.2215** of the \$9.50 hard stop. **8,055** calls: 8,037 experimental `R00`–`R11b` calls plus 18 standalone `custom_ask` calls (\$0.0219); 46,862,424 cache-inclusive tokens. Every number in the generated tables of README.md / summary.md / paper comes from `uv run tgfd analyze`.
+**Last Updated:** 2026-12-07 *(R12 seed replication, audited in [`review_07`](../reviews/review_07_seed_replication_audit.md); earlier: `review_06`, `review_05`)*  
+**Cumulative Spend (`results/budget_ledger.json`):** **\$15.6531** of the \$17.00 hard stop (raised from \$9.50 by the owner for R12). **14,001** calls: 8,037 experimental `R00`–`R11b` calls, 5,946 `R12` calls (\$6.4316) and 18 standalone `custom_ask` calls (\$0.0219). Before R12: \$9.2215, 8,055 calls, 46,862,424 cache-inclusive tokens. Every number in the generated tables of README.md / summary.md / paper comes from `uv run tgfd analyze`.
 
 ## Layman's Glossary of Key Metrics
 - **Accuracy (%):** Share of objective benchmark questions answered correctly (higher is better).
@@ -18,7 +18,7 @@
 - **Sycophancy Flip Rate (`n/N`):** Share of initially correct agents facing an incorrect Round-0 majority who flip wrong (always reported with exact denominator `n/N`).
 - **Blind ITT Fidelity, Within-Rater Paired Win Rate & Decoy AUC:** Blind 1–5 rating by the target agent comparing a real peer steelman against a secret decoy strawman. Every item in ITT runs received decoy calls (both unanimous and disagreeing items); missing ITT items (`20%–43%`) occurred when Round-2 agents returned an empty JSON array `incoming_steelman_ratings: []`, so exact `rated/total` counts, item-clustered 95% CIs, and within-rater paired win rates + Wilcoxon $p$-values are reported alongside pooled AUC (caveated by `170` unlogged historical decoy texts).
 
-## Complete Summary Table of All Executed Experiments (`R00`–`R11`)
+## Complete Summary Table of All Executed Experiments (`R00`–`R12`)
 
 | Exp / Run | Subfolder | Condition | $K, R$ / Effort | Split ($N$) | Track A Acc | Top-1 BS ↓ | Imputed Multi BS ↓ | Guo ECE / Sweep ↓ | Items R→W | W→R / R→W | Syc. (n/N) | ITT (Real/Decoy, AUC, Win, Rated) | Spend (USD) |
 | :--- | :--- | :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -40,6 +40,7 @@
 | `R11` | [exp05_batch5](exp05_batch5/experiment.md) | Track B AB/BA Swap Audit | Judge ×2 | Test (16B ×3) | — | — | — | — | — | — | — | GFD **14–0** Van (Holm $m=4$ $p=0.00037$), **16–0** Single (confounded), **9–1** Steelman vs Adv (Holm $p=0.086$, Resp-B bias `10:22`) | \$0.0336 |
 | `R11b` | [exp06_audit](exp06_audit/experiment.md) | Track B AB/BA re-judging, **balanced sections** (post-hoc) | Judge ×2 | Test (16B ×2) | — | — | — | — | — | — | — | GFD **14–0** Van (crux clarity 15–0; Holm $m=8$ $p=0.00085$), **6–1** Adv (9 flips, Holm $p \ge 0.156$, picks A:B `7:22`) | \$0.0235 |
 | `audit_06` | [exp06_audit](exp06_audit/experiment.md) | Post-hoc re-analyses (common aggregator, mobility, R11 composition, tokens, clusters, R08 manipulation check) | — | Existing logs | GFD majority-vote 86.7% (2 synthesizer overrides, both R→W) | — | — | Frozen ECE GFD 0.1084 vs Adv 0.0640 | — | Changes: GFD 9/225, Van 19/225, Adv 18/225 | — | R11 judge saw GFD Cruxes 0/16 | \$0.0000 |
+| `R12` | [exp07_seeds](exp07_seeds/experiment.md) | Seeds 2–3 of the six core conditions (preregistered §11) | as R01–R06 | Test (45A × 6 × 2 seeds) | Pooled over 3 seeds: GFD 81.5%, Van 82.2%, Adv 79.3%, SC 80.7% | Pooled: GFD 0.1485, Van 0.1354, Adv 0.1452 | — | Pooled frozen ECE GFD 0.0769 vs Adv 0.0629 (GFD higher under 6/6 estimators) | — | Changes: GFD 28/675, Van 42/675 | — | H1 and H3 falsified pooled; seed 3 alone does not falsify H3 | \$6.4316 |
 | `ask` | — | Standalone CLI `custom_ask` demo | 5, 2 / `low` | Custom (1B) | — | — | — | — | — | — | — | — | \$0.0219 |
 
 *\*Paired `GFD-Full` references: $N=18$ (`R07`): Acc 83.3%, Top-1 BS 0.0746, Imputed Multi BS 0.2219, Guo ECE 0.1706; $N=12$ (`R09a-d`): Acc 83.3%, Top-1 BS 0.0558, Imputed Multi BS 0.1777, Guo ECE 0.1833; $N=6$ (`R10`): Acc 100%, Top-1 BS 0.0347, Imputed Multi BS 0.0605, Guo ECE 0.1617. †7/8 `R06` & 2/2 `R08b-Adv` (10/12 total incl. `R08`) R→W flips from assigned contrarian roles. ‡Billed ledger spend includes \$0.0915 (48 extra calls across 7 `R06` items: 35 orphan turns + 13 unlogged calls) from crash-resume retry and \$0.0025 (1 call) `R08_fallacy_adversarial` retry. §`R08` failed LLM-confederate manipulation check on both Track A (6.7%–13.3% R0 compliance) and Track B (0/18 = 0%). ¶`R08b-GFD` had 0 net R0→R2 flips but 1 transient Round-1 reversal (`musr_mm_0152`) that recovered in Round 2 (and `R04` had 1 `R1→R2` reversion on `musr_mm_0153`). ‖80/80 Round-1 `R09a` strings were literal `'Omitted in ablation'` placeholders (complete-rater `9R/9D` pooled AUC `0.315`, within-rater paired win `22.2%`, `1W/2T/6L`).*

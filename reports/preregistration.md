@@ -225,3 +225,15 @@ With seed-1 paired SDs (Brier: 0.098 vs Vanilla-MAD, 0.082 vs Adversarial, 0.167
 
 ### 11.5 Exclusions and deviations
 Items with an unparseable answer (`is_correct` = null) are dropped pairwise, and their counts are reported. Any deviation from §11 will be appended as a new section; this section stays unchanged.
+
+## 12. R12 Execution Addendum (2026-12-07; appended after the R12 runs; §1–11 unchanged)
+
+This section records how R12 was executed and what readers need to interpret §11. It changes no hypothesis, metric, test or rule. The generated R12 tables are in `README.md` and `reports/paper.pdf`.
+
+1. **Completeness.** All 12 new cells (6 conditions × seeds 2 and 3) finished all 45 items, with no unparseable answer and no missing confidence. No item was excluded. Runs took place between 2026-12-06 16:58 and 21:07 UTC, in the preregistered order (seed 2: R01→R06, then seed 3).
+2. **Fidelity.** Each R12 `manifest.json` has the same model, effort, prompt version and prompt-bundle SHA-256 as its seed-1 run. The 11 pydantic JSON schemas sent to the model are byte-identical to the seed-1 commits (`tests/test_seeds.py`, PR #2).
+3. **Budget.** R12 cost $6.4316 over 5,946 calls (sum of the `R12_*` keys of `results/budget_ledger.json`), against the $6.47 estimate; the ledger ended at $15.6531. The ledger never reached the $17.00 hard stop, and the cap was not changed during the run. An early cost alarm during seed-2 SC-Matched came from the first few items and did not persist.
+4. **Temporal confound (disclosure).** Seed 1 ran on 2026-11-22; seeds 2 and 3 ran on 2026-12-06 with Claude Code CLI 2.1.336 (`results/runs_seeds/environment.jsonl`). The seed-1 CLI version was never logged. Seed-to-seed variance therefore mixes sampling stochasticity with any model-serving or CLI drift over those two weeks. The generated `seed_cost` table shows Track A output tokens per item 0.6–6.6% higher in seeds 2–3 for five conditions. Adversarial-ZeroSum is the exception: seed 1's R06 contains duplicate calls from a crash-resume (17.1 vs 16.0 calls per item; Appendix B of the paper).
+5. **Exclusion rule as implemented.** `seed_replication_analysis` enters a seed only if all six conditions are complete for it (`seeds_used`). This is stricter than §11.1, which keeps every complete seed×condition cell. The two rules give identical results here because every cell completed.
+6. **RA1 majority-rule re-analysis as implemented.** The "re-run RH1 with majority aggregation" analysis of §11.3 is reported as two exploratory paired comparisons (GFD-Full and Adversarial-ZeroSum vs Vanilla-MAD, all majority-aggregated; Wilcoxon on per-item means), without a separate Holm family.
+7. **ECE uncertainty caveat.** The item-cluster bootstrap CIs for pooled ECE differences are percentile intervals of a plug-in estimator. Plug-in ECE is biased upward at small n and is not smooth in the data ([Kumar et al., NeurIPS 2019](https://arxiv.org/abs/1909.10155); [Roelofs et al., AISTATS 2022](https://arxiv.org/abs/2012.08668)), so these intervals are approximate. The binding RH3 rule compares point estimates, as preregistered.

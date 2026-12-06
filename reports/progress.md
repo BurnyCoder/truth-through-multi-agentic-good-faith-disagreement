@@ -1,8 +1,8 @@
 # Progress Report: Truth Through Good-Faith Disagreement (TGFD)
 
 **Last Updated:** 2026-12-06  
-**Overall Completion:** seed-1 study complete and audited (review_06); **R12 seed replication (Stage 13) preregistered and running**  
-**Cumulative API Spend before R12 (`results/budget_ledger.json`):** **\$9.2215** of the original \$9.50 hard stop, now raised to \$17.00 for R12 (**8,055** calls, including the post-hoc R11b re-judging at \$0.0235 / 64 calls; 46,862,424 cache-inclusive tokens; \$0.2785 below the original hard stop)
+**Overall Completion:** **100%: seed-1 study complete and audited (review_06); R12 seed replication (Stage 13) complete and audited (review_07)**  
+**Cumulative API Spend (`results/budget_ledger.json`):** **\$15.6531** of the \$17.00 hard stop, **14,001** calls, including R12 (\$6.4316, 5,946 calls). Before R12: \$9.2215 of the original \$9.50 hard stop (**8,055** calls, including the post-hoc R11b re-judging at \$0.0235 / 64 calls; 46,862,424 cache-inclusive tokens; \$0.2785 below the original hard stop)
 
 ---
 
@@ -23,10 +23,10 @@
   - **Generated numbers:** script-generated Markdown/Typst tables spliced into README, summary and paper, with `tests/test_claims.py` guarding against drift; Figure 7.
   - **Corrections:** citation fixes (Free-MAD venue, Li et al. scope, Ferreira caveat, Yang safety finding, Chung & Romano wording) and the paper header and AI statement.
 
-- [ ] **Stage 13 (R12 seed replication, in progress, 2026-12-06):** seeds 2 and 3 of the six core conditions (R01–R06) on the 45 Track A items, so each condition has 3 runs and run-to-run variance enters the CIs.
-  - Preregistered in [preregistration §11](preregistration.md) and pushed before any R12 call; run rows in [planned-runs.md](planned-runs.md).
-  - The owner raised the hard stop from \$9.50 to \$17.00 (soft stop \$16.50); estimated R12 cost ≈ \$6.47 (≈ 6,036 calls).
-  - Command: `uv run tgfd run --stage seeds` (resumable; logs to `results/runs_seeds/`, so the seed-1 bundle is unchanged).
+- [x] **Stage 13 (R12 seed replication, 2026-12-06/07, \$6.4316, 5,946 calls):** seeds 2 and 3 of the six core conditions (R01–R06) on the 45 Track A items, so each condition has 3 runs ([exp07_seeds](experiments/exp07_seeds/experiment.md), audit [review_07](reviews/review_07_seed_replication_audit.md)).
+  - Preregistered in [preregistration §11](preregistration.md) and merged (PR #2) before any R12 call; execution addendum in §12.
+  - All 12 cells complete (45/45 items); prompt hashes identical to seed 1; the \$17.00 hard stop was not reached.
+  - Results: H1 falsified pooled and in every seed; H3 falsified under all six estimators (not significant); seed-to-seed variation as large as protocol differences.
 
 ## Final Audited Headline Summary
 - **Confirmatory Verdicts:** **H1, H2, H3, and H5 are falsified** under the literal preregistered rules. Caveats (review_06): H2's falsifying clause rests on R08, which failed its manipulation check; H3 depends on the estimator (frozen 0.1084 vs 0.0640; the post-hoc Guo estimator reverses it); H5 is a low-power CI-overlap rule. **H4 was confounded and unsupported on Track A** (`80/80` `'Omitted in ablation'` ITT placeholders + `sg_90566da05b` Top-1 Brier artifact reversed by imputed multiclass Brier); **H6 was untestable** on minority survival (`0/1` vs `0/0`) and null on Track A.
