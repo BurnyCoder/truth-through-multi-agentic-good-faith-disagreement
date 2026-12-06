@@ -8,6 +8,7 @@ const FIGURES = [
   { file: 'fig5_showcase_and_itt.png', title: '9-Agent Showcase Credence Trajectories & Blind ITT Real vs. Decoy Fidelity (Item-Clustered CIs & R09a Artifact)' },
   { file: 'fig6_ablations_and_swap_audit.png', title: 'Paired Top-1 & Imputed Multiclass Brier Deltas (R09a–d / R07) & Holm-Corrected Track B Swap Audit (R11)' },
   { file: 'fig7_audit_aggregator_mobility_r11.png', title: 'review_06 (post-hoc): Same Aggregation Rule for Every Debate, Answer Mobility, and What the R11 / R11b Judge Saw' },
+  { file: 'fig8_seed_replication.png', title: 'R12 (preregistration §11): Each Condition in Every Seed, and GFD-Full vs. Comparators with Item-Cluster 95% CIs over 3 Seeds' },
 ];
 
 const pct = v => (v == null ? '—' : `${(Number(v) * 100).toFixed(1)}%`);
@@ -460,7 +461,7 @@ function renderCausal() {
       }).join('')
       : '<p style="color:var(--muted);">Awaiting R11 runs.</p>'
   ) + '</div>';
-  html += renderR11b(dimLabels) + renderAudit06();
+  html += renderSeeds() + renderR11b(dimLabels) + renderAudit06();
 
   document.getElementById('causalContent').innerHTML = html;
 }
@@ -537,13 +538,54 @@ function renderAudit06() {
   </div>`;
 }
 
+// R12 seed replication (preregistration §11): seeds 1-3 of R01-R06 on the 45 Track A items, read from bundle.seed_replication.
+function renderSeeds() {
+  const sr = BUNDLE.seed_replication;
+  if (!sr) return '';
+  const tbl = (head, rows) => `<div class="table-wrap"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  const intro = '<p style="font-size:0.84rem;color:var(--muted);margin-top:0;">Seed 1 is the logged R01–R06 runs; seeds 2–3 are R12 runs with byte-identical prompts, schemas and configs. The seed index is a replicate label: the Claude CLI exposes no sampling seed. Confirmatory tests use per-item means over seeds (Wilcoxon, Holm m=6) and item-cluster bootstrap CIs (10,000 resamples). Analysis: <code>src/tgfd/eval/seeds.py</code>; plan: <code>reports/preregistration.md</code> §11.</p>';
+  if (!sr.per_seed) {
+    const counts = Object.entries(sr.item_counts || {}).map(([n, c]) => `${esc(n)}: ${Object.entries(c).map(([k, v]) => `seed ${k} ${v}`).join(', ')}`).join('; ');
+    return `<div class="card card-wide"><h3 style="margin-top:0;">R12 Seed Replication</h3>${intro}<p>Status: <strong>${esc(sr.status)}</strong>${counts ? ` (${counts})` : ''}. Results appear here once at least two complete seeds exist.</p></div>`;
+  }
+  const seeds = sr.seeds_used.map(String);
+  const sum = Object.entries(sr.per_seed).map(([n, v]) => `<tr><td><strong>${esc(v.condition)}</strong></td>
+    <td class="mono">${seeds.map(k => pct(v.by_seed[k].accuracy)).join(' / ')} (SD ${pct(v.sd.accuracy)})</td>
+    <td class="mono">${seeds.map(k => num(v.by_seed[k].brier, 4)).join(' / ')}</td>
+    <td class="mono">${seeds.map(k => num(v.by_seed[k].ece_frozen, 4)).join(' / ')}</td>
+    <td class="mono">${Math.round(v.item_instability * sr.n_items)}/${sr.n_items}</td>
+    <td class="mono">${pct(sr.pooled[n].accuracy)} / ${num(sr.pooled[n].brier, 4)}</td></tr>`).join('');
+  const label = n => sr.per_seed[n]?.condition || n;
+  const tests = Object.entries(sr.rh1.tests).flatMap(([c, by]) => Object.entries(by).map(([m, t]) => `<tr><td>${esc(label(c))}</td><td>${m}</td>
+    <td class="mono">${m === 'accuracy' ? pct(t.mean_a) : num(t.mean_a, 4)}</td><td class="mono">${m === 'accuracy' ? pct(t.mean_b) : num(t.mean_b, 4)}</td>
+    <td class="mono">${num(t.item_ci.diff_mean, 4)} [${num(t.item_ci.ci_lo, 4)}, ${num(t.item_ci.ci_hi, 4)}]</td>
+    <td class="mono">${num(t.wilcoxon.p_value, 4)}</td><td class="mono"><strong>${num(sr.rh1.holm[`${c}:${m}`], 4)}</strong></td></tr>`)).join('');
+  const e = sr.rh3.ece_frozen, d = sr.rh3.dp_wrong;
+  const psl = sr.per_seed_literal || {};
+  const verdicts = `<tr><td>H1 / RH1</td><td><strong>${esc(sr.rh1.literal_outcome)}</strong></td>${seeds.map(k => `<td>${esc(psl[k]?.h1?.literal_outcome)}</td>`).join('')}</tr>
+    <tr><td>H3 / RH3 (frozen ECE ${num(e.ece_a, 4)} vs ${num(e.ece_b, 4)}, diff CI [${num(e.ci_lo, 4)}, ${num(e.ci_hi, 4)}]; Δp_wrong ${num(d.mean_a, 4)} vs ${num(d.mean_b, 4)}; ${sr.rh3.estimator_robust ? 'estimator-robust' : 'estimator-dependent'})</td>
+    <td><strong>${esc(sr.rh3.literal_outcome)}</strong></td>${seeds.map(k => `<td>${esc(psl[k]?.h3?.literal_outcome)}</td>`).join('')}</tr>`;
+  const o = sr.ra1.overrides, pg = sr.rm1.pooled.gfd_full, pv = sr.rm1.pooled.vanilla_mad;
+  return `<div class="card card-wide">
+    <h3 style="margin-top:0;">R12 Seed Replication: ${seeds.length} Seeds × ${sr.n_items} Track A Items (Preregistered, §11)</h3>${intro}
+    <h4>(1) Every condition in every seed</h4>
+    ${tbl(['Condition', `Accuracy, seeds ${seeds.join('/')}`, 'Top-1 Brier by seed', 'Frozen ECE by seed', 'Items with seed-dependent correctness', 'Pooled accuracy / Brier'], sum)}
+    <h4>(2) RH1: GFD-Full vs. comparators on per-item means over seeds</h4>
+    ${tbl(['Comparator', 'Metric', 'GFD-Full', 'Comparator', 'Diff [item-cluster 95% CI]', 'Wilcoxon p', 'Holm p (m=6)'], tests)}
+    <h4>(3) Literal rules, pooled and per seed</h4>
+    ${tbl(['Rule', 'Pooled (§11)', ...seeds.map(k => `Seed ${k} alone`)], verdicts)}
+    <h4>(4) Secondary (pooled over seeds)</h4>
+    <p style="font-size:0.88rem;">GFD synthesizer overrides of its own final-round majority: ${o.r_to_w} right→wrong, ${o.w_to_r} wrong→right, ${o.w_to_w} wrong→wrong of ${o.n_item_runs} item-runs (exact binomial p=${num(o.binom_p, 3)}). Answer changes, Round 0 → final: GFD-Full ${pg.any_change}/${pg.pairs} vs. Vanilla-MAD ${pv.any_change}/${pv.pairs} (Wilcoxon on per-item rates p=${num(sr.rm1.wilcoxon.p_value, 4)}).</p>
+  </div>`;
+}
+
 async function init() {
   setupTabs();
   try {
     const res = await fetch('data/bundle.json', { cache: 'no-store' });
     BUNDLE = await res.json();
   } catch (e) {
-    BUNDLE = { budget: { spent_usd: 0, hard_limit_usd: 9.5 }, hypotheses: [], run_summaries: {} };
+    BUNDLE = { budget: { spent_usd: 0, hard_limit_usd: 17.0 }, hypotheses: [], run_summaries: {} };
   }
   renderOverview();
   renderDebates();

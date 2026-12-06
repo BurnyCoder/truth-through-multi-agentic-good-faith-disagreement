@@ -9,6 +9,7 @@ from typing import Any
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 import numpy as np
 
 from tgfd.config import DOCS_DIR, FIGURES_DIR
@@ -593,6 +594,11 @@ def generate_all_figures(
     if a6.get("common_aggregator") and a6.get("mobility"):
         _fig7_audit(bundle, a6, fig_dir, target_assets)
         generated.append("fig7_audit_aggregator_mobility_r11.png")
+
+    sr = bundle.get("seed_replication") or {}
+    if sr.get("per_seed"):
+        _fig8_seeds(sr, fig_dir, target_assets)
+        generated.append("fig8_seed_replication.png")
     return generated
 
 
@@ -673,3 +679,81 @@ def _fig7_audit(bundle: dict[str, Any], a6: dict[str, Any], fig_dir: Path, asset
     fig.suptitle("Figure 7 (review_06, post-hoc): aggregation, answer mobility, and judge-input truncation", fontsize=11, fontweight="bold", y=1.02)
     fig.tight_layout()
     _save_both(fig, "fig7_audit_aggregator_mobility_r11.png", fig_dir, assets_dir)
+
+
+def _fig8_seeds(sr: dict[str, Any], fig_dir: Path, assets_dir: Path) -> None:
+    """R12 Figure 8 (preregistration §11): seed-to-seed spread per condition and the pooled confirmatory contrasts.
+
+    (a)/(b): one marker per seed (seed 1 = logged R01-R06, seeds 2-3 = R12) and the pooled mean as a black bar, so the
+    reader sees run-to-run variation directly; dot plots need no zero baseline, and the y-label says so.
+    (c)/(d): GFD-Full minus each comparator with item-cluster bootstrap 95% CIs (10,000 resamples, items resampled with
+    all their seeds); Holm-adjusted p (m=6) is printed for the RH1 rows. Every number is read from the bundle.
+    """
+    per, seeds = sr["per_seed"], [str(k) for k in sr["seeds_used"]]
+    names = list(per)
+    conds = [per[n]["condition"] for n in names]
+    markers = {"1": "o", "2": "s", "3": "^"}
+    fig, axes = plt.subplots(2, 2, figsize=(13.5, 9.0))
+    x = np.arange(len(names))
+
+    for ax, metric, scale, ylab, title in (
+        (axes[0, 0], "accuracy", 100.0, "Track A accuracy (%), axis not from 0", "(a) Accuracy in each seed (N=45 items per seed)"),
+        (axes[0, 1], "brier", 1.0, "Top-1 Brier (lower is better), axis not from 0", "(b) Top-1 Brier in each seed"),
+    ):
+        offs = np.linspace(-0.18, 0.18, len(seeds))
+        for j, k in enumerate(seeds):
+            vals = [scale * per[n]["by_seed"][k][metric] for n in names]
+            ax.scatter(x + offs[j], vals, marker=markers.get(k, "o"), s=42, c=[PALETTE.get(c, "#777") for c in conds],
+                       edgecolors="#222", linewidths=0.6, zorder=3)
+        pooled = [scale * sr["pooled"][n][metric] for n in names]
+        ax.hlines(pooled, x - 0.3, x + 0.3, colors="#111", linewidths=2.0, zorder=4)
+        ax.set_xticks(x)
+        # Between-seed SD sits in the tick label, so it can never overlap a marker.
+        wrapped = [c.replace("-", "-\n", 1) for c in conds]  # Horizontal two-line names: rotated labels collided.
+        ax.set_xticklabels([f"{w}\nSD {scale * per[n]['sd'][metric]:.{1 if metric == 'accuracy' else 3}f}" for w, n in zip(wrapped, names)], fontsize=7.2)
+        ax.set_ylabel(ylab)
+        ax.set_title(title)
+        ax.margins(y=0.18)
+        # Proxy handles in neutral grey: colour encodes the condition, marker shape encodes the seed.
+        proxies = [Line2D([], [], ls="", marker=markers.get(k, "o"), mfc="#DDDDDD", mec="#222", label=f"seed {k}" + (" (logged R01-R06)" if k == "1" else " (R12)")) for k in seeds]
+        proxies.append(Line2D([], [], color="#111", lw=2.0, label="pooled over seeds"))
+        ax.legend(handles=proxies, fontsize=7, loc="best", framealpha=0.95)
+
+    label = {n: per[n]["condition"] for n in names}
+    rh1 = sr["rh1"]
+
+    def forest(ax: plt.Axes, rows: list[tuple[str, float, float, float, str]], xlab: str, title: str) -> None:
+        y = np.arange(len(rows))[::-1]
+        for yi, (lab, d, lo, hi, note) in zip(y, rows):
+            ax.errorbar(d, yi, xerr=[[d - lo], [hi - d]], fmt="o", color="#0072B2", ecolor="#0072B2", capsize=3, markersize=5)
+            ax.annotate(note, (hi, yi), xytext=(6, 0), textcoords="offset points", va="center", fontsize=7)
+        ax.axvline(0, color="#444", lw=0.9, ls="--")
+        ax.set_yticks(y)
+        ax.set_yticklabels([r[0] for r in rows], fontsize=8)
+        ax.set_xlabel(xlab)
+        ax.set_title(title)
+        lo_all, hi_all = min(r[2] for r in rows), max(r[3] for r in rows)
+        span = hi_all - lo_all or 1.0
+        ax.set_xlim(lo_all - 0.1 * span, hi_all + 0.6 * span)  # Right headroom for the p-value notes.
+
+    acc_rows = []
+    for c, t in rh1["tests"].items():
+        ic = t["accuracy"]["item_ci"]
+        acc_rows.append((f"vs {label[c]}", 100 * ic["diff_mean"], 100 * ic["ci_lo"], 100 * ic["ci_hi"],
+                         f"p={t['accuracy']['wilcoxon']['p_value']:.3f}, Holm {rh1['holm'][c + ':accuracy']:.3f}"))
+    forest(axes[1, 0], acc_rows, "GFD-Full minus comparator, accuracy (pp; > 0 favours GFD)", f"(c) RH1 accuracy, per-item means over {len(seeds)} seeds")
+
+    prob_rows = []
+    for c, t in rh1["tests"].items():
+        ic = t["brier"]["item_ci"]
+        prob_rows.append((f"Brier vs {label[c]}", ic["diff_mean"], ic["ci_lo"], ic["ci_hi"],
+                          f"p={t['brier']['wilcoxon']['p_value']:.3f}, Holm {rh1['holm'][c + ':brier']:.3f}"))
+    for key, lab in (("ece_frozen", "frozen ECE (binding)"), ("ece_guo", "Guo ECE (post-hoc)")):
+        e = sr["rh3"][key]
+        prob_rows.append((f"{lab} vs Adversarial", e["diff"], e["ci_lo"], e["ci_hi"], f"{e['ece_a']:.3f} vs {e['ece_b']:.3f}"))
+    forest(axes[1, 1], prob_rows, "GFD-Full minus comparator, probability units (< 0 favours GFD)", "(d) RH1 Brier and RH3 calibration (pooled)")
+
+    fig.suptitle(f"Figure 8 (R12, preregistration §11): {len(seeds)} seeds × {sr['n_items']} Track A items per condition",
+                 fontsize=11, fontweight="bold", y=1.0)
+    fig.tight_layout()
+    _save_both(fig, "fig8_seed_replication.png", fig_dir, assets_dir)
