@@ -84,6 +84,7 @@ main { padding: 26px 20px 50px; }
 .status-PARTIALLY_SUPPORTED, .status-INCONCLUSIVE_UNDERPOWERED, .status-INCONCLUSIVE_UNTESTABLE { background: rgba(227,167,59,0.18); color: var(--orange); }
 .status-CONFOUNDED_NOT_SUPPORTED { background: rgba(248,81,73,0.16); color: #ff948a; border: 1px solid rgba(248,81,73,0.35); }
 .status-FALSIFIED { background: rgba(248,81,73,0.18); color: var(--red); }
+.status-NOT_SUPPORTED, .status-SUPPORTED_NOT_ROBUST { background: rgba(227,167,59,0.18); color: var(--orange); }
 .status-PENDING { background: rgba(147,163,186,0.15); color: var(--muted); }
 .audit-note {
   background: rgba(227,167,59,0.08);

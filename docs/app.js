@@ -7,6 +7,7 @@ const FIGURES = [
   { file: 'fig4_conformity_fallacy.png', title: 'Core N=45 Transition Dynamics (Item-Clustered NCR CIs) & Post-Hoc R08b 100%-Compliance Synthetic Attack' },
   { file: 'fig5_showcase_and_itt.png', title: '9-Agent Showcase Credence Trajectories & Blind ITT Real vs. Decoy Fidelity (Item-Clustered CIs & R09a Artifact)' },
   { file: 'fig6_ablations_and_swap_audit.png', title: 'Paired Top-1 & Imputed Multiclass Brier Deltas (R09a–d / R07) & Holm-Corrected Track B Swap Audit (R11)' },
+  { file: 'fig7_audit_aggregator_mobility_r11.png', title: 'review_06 (post-hoc): Same Aggregation Rule for Every Debate, Answer Mobility, and What the R11 / R11b Judge Saw' },
 ];
 
 const pct = v => (v == null ? '—' : `${(Number(v) * 100).toFixed(1)}%`);
@@ -59,6 +60,8 @@ function renderOverview() {
           <span class="status-pill status-${esc(h.status)}">${esc(h.status)}</span>
         </div>
         <div style="font-size:0.87rem;color:var(--muted);">${esc(h.evidence)}</div>
+        ${h.literal_rule_outcome ? `<div style="font-size:0.82rem;margin-top:6px;"><strong>Literal preregistered rule:</strong> ${esc(h.literal_rule_outcome)}</div>` : ''}
+        ${h.validity_note ? `<div class="audit-note" style="margin-top:6px;"><strong>Caveat (review_06):</strong> ${esc(h.validity_note)}</div>` : ''}
       </div>`).join('')
     : '<div class="card">No experimental runs completed yet (pre-results state).</div>';
 
@@ -444,14 +447,10 @@ function renderCausal() {
             <td class="mono">${num(pair.holm_p_all_12?.[dim], 5)}</td>
           </tr>`;
         }).join('');
-        const kl = k.toLowerCase();
-        const extraNote = kl.includes('single')
-          ? '<span style="color:var(--orange);font-size:0.82rem;"> — Severely confounded: structured 1,600-char epistemic map vs. 373-char unstructured summary (<code>synthesis=None</code>).</span>'
-          : kl.includes('vanilla')
-            ? '<span style="color:var(--green);font-size:0.82rem;"> — Length-matched (1,600 vs. 1,600 chars); mild Response-B tilt; all 4 axes survive strict Holm-Bonferroni correction (m=4 &amp; m=12).</span>'
-            : kl.includes('adversarial')
-              ? '<span style="color:var(--muted);font-size:0.82rem;"> — Length-matched (1,600 vs. 1,600 chars); strong Response-B bias (10:22 overall, 5–6 flips); 0/4 axes survive Holm correction.</span>'
-              : '';
+        const other = k.replace('GFD-Full_vs_', '');
+        const comp = (BUNDLE.audit_06?.r11_composition?.legacy) || {};
+        const sec = lbl => comp[lbl] ? `${lbl}: raw ${Math.round(comp[lbl].raw_len_mean).toLocaleString()} chars, Cruxes reached judge ${comp[lbl].sections_surviving.Cruxes}/${comp[lbl].sections_present.Cruxes}` : '';
+        const extraNote = `<span style="color:var(--orange);font-size:0.82rem;"> — Original R11 inputs were hard-cut at 1,600 chars (${esc(sec('GFD-Full'))}; ${esc(sec(other))}). Equal length did not mean equal content; see R11b below.</span>`;
         return `<div style="margin-bottom:16px;">
           <div style="margin-bottom:6px;"><strong>${esc(k)}</strong> (N=${pair.n})${extraNote}</div>
           <div class="table-wrap"><table><thead><tr>
@@ -461,8 +460,81 @@ function renderCausal() {
       }).join('')
       : '<p style="color:var(--muted);">Awaiting R11 runs.</p>'
   ) + '</div>';
+  html += renderR11b(dimLabels) + renderAudit06();
 
   document.getElementById('causalContent').innerHTML = html;
+}
+
+// review_06 panels: post-hoc R11b balanced-section judge audit and the audit_06 re-analyses (all read from bundle.json).
+function renderR11b(dimLabels) {
+  const sb = BUNDLE.swap_audits_r11b || {};
+  const keys = Object.keys(sb);
+  if (!keys.length) return '';
+  const rows = keys.map(k => Object.keys(dimLabels).map(dim => {
+    const c = sb[k].counts?.[dim] || {};
+    const gW = c['GFD-Full'] || 0;
+    const oW = Object.entries(c).filter(([l]) => !['GFD-Full', 'tie', 'inconsistent_flip'].includes(l)).reduce((a, [, v]) => a + v, 0);
+    const pb = sb[k].position_bias?.[dim];
+    const holmAll = Object.entries(sb[k]).find(([kk]) => kk.startsWith('holm_p_all_'))?.[1] || {};
+    return `<tr><td>${esc(k.replace('GFD-Full_vs_', 'GFD vs. '))}</td><td>${esc(dimLabels[dim])}</td><td class="mono">${gW}</td><td class="mono">${oW}</td>
+      <td class="mono">${c.tie || 0} / ${c.inconsistent_flip || 0}</td><td class="mono">${pb ? `${pb.picks_A}:${pb.picks_B}` : '—'}</td>
+      <td class="mono">${num(sb[k].sign_p?.[dim], 5)}</td><td class="mono">${num(holmAll[dim], 5)}</td></tr>`;
+  }).join('')).join('');
+  return `<div class="card card-wide">
+    <h3 style="margin-top:0;">R11b: Balanced-Section Re-Run of the Swap Audit (Post-Hoc, review_06)</h3>
+    <p style="font-size:0.84rem;color:var(--muted);margin-top:0;">Same judge, same AB/BA swap control, same 1,600-char budget, but every section (headline, summary, steelmen, cruxes, conditional advice, dissent) of every candidate is kept by water-filling the budget. Holm correction across all pairs × axes of R11b.</p>
+    <div class="table-wrap"><table><thead><tr><th>Pair</th><th>Axis</th><th>GFD Wins</th><th>Other Wins</th><th>Ties / Flips</th><th>Slot Bias (A:B)</th><th>Exact Sign p</th><th>Holm p (all R11b)</th></tr></thead><tbody>${rows}</tbody></table></div>
+  </div>`;
+}
+
+function renderAudit06() {
+  const a = BUNDLE.audit_06;
+  if (!a) return '';
+  const agg = a.common_aggregator?.runs || {};
+  const pwr = a.common_aggregator?.pairwise_vs_reference || {};
+  const core = ['R04_gfd_full', 'R05_vanilla_mad', 'R06_adversarial_zerosum', 'R07_control_random_persona'].filter(r => agg[r]);
+  const aggRows = core.map(r => {
+    const v = agg[r];
+    // McNemar vs. the clean 45-item Vanilla-MAD reference is only meaningful for runs on the same 45 items (not the 18-item R07 subset).
+    const p = v.n === agg[a.common_aggregator.reference]?.n ? pwr[r]?.mcnemar : null;
+    const ref = r === a.common_aggregator.reference ? 'reference' : '— (different items)';
+    return `<tr><td>${esc(r)}</td><td class="mono">${v.n}</td><td class="mono">${pct(v.logged.accuracy)} → ${pct(v.majority.accuracy)}</td>
+      <td class="mono">${num(v.logged.brier, 4)} → ${num(v.majority.brier, 4)}</td><td class="mono">${num(v.logged.ece, 4)} → ${num(v.majority.ece, 4)}</td>
+      <td class="mono">${v.n_overrides} (R→W ${v.overrides_right_to_wrong}, W→R ${v.overrides_wrong_to_right})</td>
+      <td class="mono">${p ? `${num(p.p_value, 3)} (${p.a_only_correct}:${p.b_only_correct})` : ref}</td></tr>`;
+  }).join('');
+  const mob = a.mobility || {};
+  const mt = a.mobility_tests || {};
+  const mobRows = ['R04_gfd_full', 'R05_vanilla_mad', 'R06_adversarial_zerosum'].filter(r => mob[r]).map(r => `<tr><td>${esc(r)}</td>
+    <td class="mono">${mob[r].any_change}/${mob[r].pairs} (${pct(mob[r].change_rate)})</td><td class="mono">${mob[r].w_to_r}</td><td class="mono">${mob[r].r_to_w}</td>
+    <td class="mono">${mt[r] ? `${num(mt[r].change_rate_fisher_p, 3)} / ${num(mt[r].flip_composition_fisher_p, 3)}` : '—'}</td></tr>`).join('');
+  const tok = a.token_accounting || {};
+  const tokRows = ['R04_gfd_full', 'R05_vanilla_mad', 'R06_adversarial_zerosum', 'R03_sc_matched'].filter(r => tok[r]?.A).map(r => `<tr><td>${esc(r)}</td>
+    <td class="mono">${num(tok[r].A.calls_per_item, 2)}</td><td class="mono">${Math.round(tok[r].A.tokens_per_item).toLocaleString()}</td><td class="mono">$${num(tok[r].A.usd_per_item, 5)}</td></tr>`).join('');
+  const h3 = (BUNDLE.hypotheses || []).find(h => h.id === 'H3') || {};
+  const estRows = (h3.estimator_table || []).map(e => `<tr><td>${esc(e.estimator)}</td><td class="mono">${num(e.gfd, 4)}</td><td class="mono">${num(e.adv, 4)}</td><td>${e.ece_clause_met ? 'yes' : 'no'}</td></tr>`).join('');
+  const man = a.r08_manipulation_check || {};
+  const manRows = Object.entries(man).filter(([, v]) => v.track_a_n).map(([r, v]) => `<tr><td>${esc(r)}</td><td class="mono">${v.track_a_r0_compliant}/${v.track_a_n} (${pct(v.track_a_r0_compliance_rate)})</td></tr>`).join('');
+  const sc = a.scenario_clusters || {};
+  const scRows = Object.entries(sc.h1_clustered_bootstrap || {}).flatMap(([r, v]) => ['accuracy', 'brier'].map(m => `<tr><td>${esc(r)}</td><td>${m}</td>
+    <td class="mono">${num(v[m].diff_mean, 4)}</td><td class="mono">[${num(v[m].ci_lo, 4)}, ${num(v[m].ci_hi, 4)}]</td><td class="mono">${num(v[m].p_boot, 3)}</td></tr>`)).join('');
+  const tbl = (head, rows) => `<div class="table-wrap"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="card card-wide">
+    <h3 style="margin-top:0;">review_06 Independent Audit: Post-Hoc Re-Analyses of the Logged Runs ($0)</h3>
+    <p style="font-size:0.84rem;color:var(--muted);margin-top:0;">${esc(a.note || '')} Definitions: <code>src/tgfd/eval/audit.py</code>; full report: <code>reports/reviews/review_06_independent_audit.md</code>.</p>
+    <h4>(1) Same aggregation rule for every debate: logged output → final-round majority vote</h4>
+    ${tbl(['Run', 'N', 'Accuracy', 'Top-1 Brier', 'Guo ECE', 'Synthesizer/judge overrides', 'Majority vs. Vanilla McNemar p'], aggRows)}
+    <h4>(2) Answer mobility (Round 0 → final, non-confederate agents)</h4>
+    ${tbl(['Run', 'Changed answer', 'W→R', 'R→W', 'Fisher p vs. GFD (rate / R→W share)'], mobRows)}
+    <h4>(3) H3 literal rule under six ECE estimators</h4>
+    ${tbl(['Estimator', 'GFD-Full', 'Adversarial', 'ECE clause met?'], estRows)}
+    <h4>(4) Track A cost per item (cache-inclusive, from budget_events.jsonl)</h4>
+    ${tbl(['Run', 'Calls / item', 'Tokens / item', '$ / item'], tokRows)}
+    <h4>(5) R08 manipulation check: confederate Round-0 answer = planted wrong option</h4>
+    ${tbl(['Run', 'Compliant (Track A)'], manRows)}
+    <h4>(6) MuSR scenario-cluster bootstrap (${sc.n_items} items in ${sc.n_clusters} clusters)</h4>
+    ${tbl(['GFD-Full vs.', 'Metric', 'Mean diff', 'Cluster 95% CI', 'p'], scRows)}
+  </div>`;
 }
 
 async function init() {
