@@ -151,7 +151,7 @@ async def _cmd_run_stage(args: argparse.Namespace) -> None:
     ic = args.item_concurrency
 
     if stage == "batch1":
-        # Main Method (GFD-Full) + Zero-Extra & Compute-Matched Baselines
+        # Main Method (GFD-Full) + Zero-Extra & Call-Matched Baselines (SC-Matched matches calls, not tokens; review_06)
         print(f"[batch1] Running R01 Single-Direct (N={len(combined)})...")
         await engine.execute_run(
             items=combined,

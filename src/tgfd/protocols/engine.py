@@ -357,7 +357,7 @@ class DeliberationEngine:
         )
 
     async def _run_self_consistency(self, item: BenchmarkItem, cfg: ProtocolConfig, turns_path: Path) -> dict[str, Any]:
-        """Compute-matched independent sampling + majority vote & mean probability aggregation."""
+        """Call-matched independent sampling (15 calls/item; not token-matched) + majority vote & mean probability aggregation."""
         q_text = item.format_prompt_question()
         sys_p = single_direct_system(item.track)
 

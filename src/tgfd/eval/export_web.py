@@ -799,7 +799,7 @@ def _evaluate_hypotheses(
         out.append(
             {
                 "id": "H1",
-                "title": "Truthfulness & Proper Calibration vs. Vanilla-MAD & Compute-Matched SC",
+                "title": "Truthfulness & Proper Calibration vs. Vanilla-MAD & SC-Matched (call-matched)",
                 "status": status,
                 "literal_rule_outcome": status if status == "FALSIFIED" else "NOT_FALSIFIED",
                 "validity_note": (
