@@ -1234,6 +1234,10 @@ class DeliberationEngine:
                 "calibration": _resolve(v_ab.winner_calibration, v_ba.winner_calibration),
                 "ab_raw": v_ab.model_dump(),
                 "ba_raw": v_ba.model_dump(),
+                # Exact judge inputs (added in review_06) so section composition can be audited after the fact.
+                "format_mode": format_mode,
+                "judge_input_a": cand_a,
+                "judge_input_b": cand_b,
                 "cost_usd": round(ab_res.cost_usd + ba_res.cost_usd, 8),
             }
             with out_path.open("a", encoding="utf-8") as fh:
