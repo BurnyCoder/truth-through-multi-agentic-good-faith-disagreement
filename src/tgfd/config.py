@@ -14,14 +14,18 @@ DATA_DIR = PROJECT_ROOT / "data"
 SPLITS_DIR = DATA_DIR / "splits"
 RESULTS_DIR = PROJECT_ROOT / "results"
 RUNS_DIR = RESULTS_DIR / "runs"
+# R12 seed replicates (preregistration §11) live apart from RUNS_DIR so the preregistered seed-1 bundle is unchanged.
+SEED_RUNS_DIR = RESULTS_DIR / "runs_seeds"
 REPORTS_DIR = PROJECT_ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
 DOCS_DIR = PROJECT_ROOT / "docs"
 WEB_DATA_DIR = DOCS_DIR / "data"
 
-# Immutable spending ceiling: user instructed strictly <= $10.00 across all runs.
-ABSOLUTE_MAX_BUDGET_USD: float = 9.50
-DEFAULT_SOFT_BUDGET_USD: float = 8.50
+# Spending ceiling enforced by the ledger. R00-R11b ran under the original $9.50 hard stop (owner limit <= $10.00).
+# The owner approved raising it on 2026-12-06 for the R12 seed replication (preregistration §11): projected
+# ledger ~$15.70 (2 x the $3.2375 seed-1 Track A cost of R01-R06), hard stop $17.00, soft stop $16.50.
+ABSOLUTE_MAX_BUDGET_USD: float = 17.00
+DEFAULT_SOFT_BUDGET_USD: float = 16.50
 DEFAULT_PER_CALL_CAP_USD: float = 0.05
 
 # Reference pricing (USD per 1M tokens) for conservative fallback estimation when CLI telemetry omits cost.
@@ -37,6 +41,17 @@ MODEL_PRICING_PER_M: dict[str, tuple[float, float]] = {
 }
 
 SPLIT_SEED: str = "tgfd_20261122"
+
+# The six core Track A conditions in batch order (prefix, name): R01-R06 are seed 1; the R12 replicates
+# (preregistration §11) are `R12_s{k}_{name}` in SEED_RUNS_DIR. Used by cli.core_config and eval.seeds.
+CORE_RUNS: tuple[tuple[str, str], ...] = (
+    ("R01", "single_direct"),
+    ("R02", "single_self_steelman"),
+    ("R03", "sc_matched"),
+    ("R04", "gfd_full"),
+    ("R05", "vanilla_mad"),
+    ("R06", "adversarial_zerosum"),
+)
 
 
 class RuntimeConfig(BaseModel):

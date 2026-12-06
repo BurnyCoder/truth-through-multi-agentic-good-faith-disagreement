@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
-from tgfd.config import RESULTS_DIR, RUNS_DIR
+from tgfd.config import RESULTS_DIR, RUNS_DIR, SEED_RUNS_DIR
 from tgfd.eval.metrics import summarize_run_records
 
 DASHBOARD_HTML = """<!DOCTYPE html>
@@ -45,13 +45,13 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 </head>
 <body>
   <h1>Truth Through Good-Faith Disagreement — Live Monitor</h1>
-  <div class="sub">Auto-refreshes every 2s from local JSONL telemetry &amp; atomic USD budget ledger (Hard Stop: $9.50 / Ceiling: $10.00).</div>
+  <div class="sub">Auto-refreshes every 2s from local JSONL telemetry &amp; atomic USD budget ledger (hard stop read from <code>results/budget_ledger.json</code>).</div>
   <div class="grid">
     <div class="card">
       <div class="kpi-label">Cumulative Spend</div>
       <div class="kpi-val mono" id="spent">$0.0000</div>
       <div class="bar-wrap"><div class="bar-fill" id="budgetBar" style="width:0%"></div></div>
-      <div class="sub" style="margin:6px 0 0" id="budgetNote">0% of $9.50 hard stop</div>
+      <div class="sub" style="margin:6px 0 0" id="budgetNote">0% of hard stop</div>
     </div>
     <div class="card">
       <div class="kpi-label">Total Claude Code API Calls</div>
@@ -96,7 +96,7 @@ async function refresh() {
     const data = await r.json();
     const b = data.budget || {};
     const spent = Number(b.spent_usd || 0);
-    const limit = Number(b.hard_limit_usd || 9.5);
+    const limit = Number(b.hard_limit_usd || 17.0);  // config.ABSOLUTE_MAX_BUDGET_USD
     const frac = Math.min(100, (spent / limit) * 100);
     document.getElementById('spent').textContent = '$' + spent.toFixed(4);
     document.getElementById('budgetBar').style.width = frac.toFixed(1) + '%';
@@ -162,7 +162,7 @@ setInterval(refresh, 2000);
 """
 
 
-def create_app(results_dir: Path = RESULTS_DIR, runs_dir: Path = RUNS_DIR) -> FastAPI:
+def create_app(results_dir: Path = RESULTS_DIR, runs_dir: Path = RUNS_DIR, seed_runs_dir: Path = SEED_RUNS_DIR) -> FastAPI:
     app = FastAPI(title="TGFD Live Experiment Monitor")
 
     @app.get("/", response_class=HTMLResponse)
@@ -189,8 +189,11 @@ def create_app(results_dir: Path = RESULTS_DIR, runs_dir: Path = RUNS_DIR) -> Fa
 
         runs: list[dict[str, Any]] = []
         recent_turns: list[dict[str, Any]] = []
-        if runs_dir.exists():
-            for sub in sorted(runs_dir.iterdir()):
+        # R00-R11b live in runs_dir; the R12 seed replicates (preregistration §11) in seed_runs_dir, scanned last so
+        # their newest turns fill the "recent turns" feed while R12 is running.
+        subs = [sub for base in (runs_dir, seed_runs_dir) if base.exists() for sub in sorted(base.iterdir())]
+        if subs:
+            for sub in subs:
                 if not sub.is_dir():
                     continue
                 ip = sub / "items.jsonl"
