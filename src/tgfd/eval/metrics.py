@@ -21,9 +21,10 @@ Mathematical Grounding:
   Canonical M=10 uniform binning uses exact Decimal right-closed intervals [0, 0.1], (0.1, 0.2], ..., (0.9, 1.0]
   following Guo et al. (ICML 2017, arXiv:1706.04599), eliminating IEEE-754 floating-point boundary artifacts
   (where np.linspace produces 0.6000000000000001 and misbins exact 0.3, 0.6, 0.7 confidences). We also compute
-  exact left-closed [lo, hi) ECE, order-invariant fixed-K equal-mass adaptive ECE (Nixon et al., CVPRW 2019,
-  arXiv:1904.01685), monotonic equal-mass sweep ECE (ECE_sweep; Roelofs et al., AISTATS 2022, arXiv:2012.08668),
-  and signed calibration bias (mean_confidence - accuracy).
+  exact left-closed [lo, hi) ECE, the frozen pre-results estimator (float np.linspace edges, [lo, hi) bins; commit
+  b7f94c4, named by the preregistered H3 rule), top-label fixed-K equal-mass ECE^EM_BIN and monotonic equal-mass
+  sweep ECE (ECE_sweep, L1 and l2; Roelofs et al., AISTATS 2022, arXiv:2012.08668; NOT the classwise ACE of
+  Nixon et al., CVPRW 2019, arXiv:1904.01685), and signed calibration bias (mean_confidence - accuracy).
 """
 
 from __future__ import annotations

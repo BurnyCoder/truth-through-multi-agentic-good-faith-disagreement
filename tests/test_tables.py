@@ -23,3 +23,10 @@ def test_splice_replaces_only_between_markers(tmp_path: Path) -> None:
     assert splice(p, {"t": "| new |"}) is True
     assert p.read_text(encoding="utf-8") == "intro\n<!-- BEGIN:t -->\n| new |\n<!-- END:t -->\noutro\n"
     assert splice(p, {"t": "| new |"}) is False  # Idempotent: a second run changes nothing.
+
+
+def test_splice_fills_empty_marker_pair(tmp_path: Path) -> None:
+    p = tmp_path / "doc.md"
+    p.write_text("a\n<!-- BEGIN:t -->\n<!-- END:t -->\nb\n", encoding="utf-8")
+    assert splice(p, {"t": "| x |"}) is True
+    assert p.read_text(encoding="utf-8") == "a\n<!-- BEGIN:t -->\n| x |\n<!-- END:t -->\nb\n"

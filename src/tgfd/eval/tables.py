@@ -52,28 +52,52 @@ def _p(x: Any) -> str:
 
 
 def master_table(b: dict[str, Any]) -> Table:
-    """Track A results per condition (N differs by run; core six share the same 45 test items)."""
+    """Track A results per condition (N differs by run; only the core six share the same 45 test items)."""
     s, agg, tok = b["run_summaries"], b["audit_06"]["common_aggregator"]["runs"], b["audit_06"]["token_accounting"]
-    head = ["Condition (run)", "Category", "N", "Acc [95% CI]", "MV acc", "Top-1 BS", "Multi BS", "ECE frozen / Guo / sweep", "W→R / R→W agents", "Blind-ITT AUC", "Calls / tokens per item", "$ per item"]
+    head = [
+        "Condition (run)", "Category", "N", "Acc [95% CI]", "Majority-vote acc", "Top-1 BS", "Multi BS",
+        "ECE frozen / Guo / sweep", "Items with R→W", "Agents W→R / R→W", "Syc. flips", "Blind ITT real / decoy (AUC, within-rater win, rated)",
+        "Calls / tokens per item", "$ per item",
+    ]
     rows = []
-    for rid in CORE + [r for r in CATEGORY if r not in CORE]:
-        ta = (s.get(rid) or {}).get("track_a")
-        if not ta:
-            continue
+
+    def _row(rid: str, label: str, cat: str) -> list[str]:
+        ta = s[rid]["track_a"]
         ci, dyn, itt, t = ta.get("acc_ci") or {}, ta.get("dynamics") or {}, (s[rid].get("itt") or {}), (tok.get(rid) or {}).get("A") or {}
-        rows.append([
-            f"{s[rid]['condition']} ({rid.split('_')[0]})",
-            CATEGORY[rid],
-            str(ta["n"]),
+        multi = bool(dyn.get("agent_pairs"))  # Transition metrics exist only for multi-round, multi-agent runs.
+        return [
+            label, cat, str(ta["n"]),
             f"{_pct(ta['accuracy'])} [{_pct(ci.get('ci_lo'), 0)}, {_pct(ci.get('ci_hi'), 0)}]",
             _pct(agg[rid]["majority"]["accuracy"]) if rid in agg else "—",
-            _f(ta["brier"]),
-            _f(ta.get("brier_multiclass")),
+            _f(ta["brier"]), _f(ta.get("brier_multiclass")),
             f"{_f(ta.get('ece_prereg_frozen'))} / {_f(ta['ece'])} / {_f(ta.get('ece_sweep'))}",
-            f"{dyn['w_to_r']} / {dyn['r_to_w']}" if "w_to_r" in dyn else "—",
-            _f(itt.get("discriminative_auc"), 3),
+            f"{dyn['items_with_r_to_w']}/{dyn['items_counted']}" if multi else "—",
+            f"{dyn['w_to_r']} / {dyn['r_to_w']}" if multi else "—",
+            f"{dyn['sycophancy_flip_num']}/{dyn['sycophancy_flip_denom']}" if multi else "—",
+            (
+                f"{itt['real_mean_fidelity']:.2f} / {itt['decoy_mean_fidelity']:.2f} ({itt['discriminative_auc']:.3f}, "
+                f"{_pct(itt.get('within_rater_paired_win_rate'))}, {itt['items_with_itt']}/{itt['items_total']})"
+                if itt.get("discriminative_auc") is not None
+                else "—"
+            ),
             f"{t['calls_per_item']:.1f} / {t['tokens_per_item'] / 1000:.1f}K" if t else "—",
             f"${t['usd_per_item']:.4f}" if t else "—",
+        ]
+
+    for rid in CORE + [r for r in CATEGORY if r not in CORE]:
+        if (s.get(rid) or {}).get("track_a"):
+            rows.append(_row(rid, f"{s[rid]['condition']} ({rid.split('_')[0]})", CATEGORY[rid]))
+    # R10 sensitivity sweeps share 6 saturated items: one range row instead of seven near-identical rows.
+    r10 = [rid for rid in sorted(s) if rid.startswith("R10_") and s[rid].get("track_a")]
+    if r10:
+        rng = lambda key: f"{min(s[r]['track_a'][key] for r in r10):.4f}–{max(s[r]['track_a'][key] for r in r10):.4f}"  # noqa: E731
+        accs = [s[r]["track_a"]["accuracy"] for r in r10]
+        rows.append([
+            f"GFD sensitivity sweeps (R10 ×{len(r10)})", "Sensitivity (saturated items)", f"{s[r10[0]]['track_a']['n']} each",
+            f"{_pct(min(accs))}–{_pct(max(accs))}", "—", rng("brier"), rng("brier_multiclass"), f"— / {rng('ece')} / —",
+            f"{sum(s[r]['track_a']['dynamics']['items_with_r_to_w'] for r in r10)}/{sum(s[r]['track_a']['dynamics']['items_counted'] for r in r10)}",
+            f"{sum(s[r]['track_a']['dynamics']['w_to_r'] for r in r10)} / {sum(s[r]['track_a']['dynamics']['r_to_w'] for r in r10)}",
+            "—", "—", "—", "—",
         ])
     return head, rows
 
@@ -100,7 +124,9 @@ def aggregator_table(b: dict[str, Any]) -> Table:
             f"{_f(v['logged']['brier'])} / {_f(v['majority']['brier'])}",
             f"{_f(v['logged']['ece'])} / {_f(v['majority']['ece'])}",
             f"{v['n_overrides']} ({v['overrides_right_to_wrong']} / {v['overrides_wrong_to_right']} / {v['overrides_wrong_to_wrong']})",
-            f"{_p(pw['mcnemar']['p_value'])} ({pw['mcnemar']['a_only_correct']}:{pw['mcnemar']['b_only_correct']})" if pw else "reference",
+            # Paired test only for clean core runs on the same 45 items; other runs differ in condition (attacks,
+            # ablations, saturated R10 items), so pairing them with clean Vanilla-MAD would not test aggregation.
+            f"{_p(pw['mcnemar']['p_value'])} ({pw['mcnemar']['a_only_correct']}:{pw['mcnemar']['b_only_correct']})" if pw and rid in CORE else ("reference" if rid == agg["reference"] else "—"),
         ])
     return head, rows
 
@@ -159,6 +185,25 @@ def r11_composition_table(b: dict[str, Any]) -> Table:
     return head, rows
 
 
+def paired_subsets_table(b: dict[str, Any]) -> Table:
+    """Controls/ablations vs GFD-Full on exactly the same item subset (the only valid comparison for N<45 runs)."""
+    pw = b["pairwise_track_a"]
+    head = ["Comparator (run)", "Paired N", "Acc GFD / other (McNemar p)", "Top-1 BS GFD / other (Wilcoxon p)", "Multi BS GFD / other (Wilcoxon p)", "Guo ECE GFD / other"]
+    rows = []
+    for rid in ("R07_control_random_persona", "R09a_ablation_no_steelman", "R09b_ablation_no_crux", "R09c_ablation_homogeneous", "R09d_ablation_forced_consensus"):
+        v = pw.get(rid)
+        if not v:
+            continue
+        rows.append([
+            f"{v['name_b']} ({rid.split('_')[0]})", str(v["n_paired"]),
+            f"{_pct(v['acc_a'])} / {_pct(v['acc_b'])} ({_p(v['acc_mcnemar']['p_value'])})",
+            f"{_f(v['brier_a'])} / {_f(v['brier_b'])} ({_p(v['brier_wilcoxon']['p_value'])})",
+            f"{_f(v.get('brier_multiclass_a'))} / {_f(v.get('brier_multiclass_b'))} ({_p((v.get('brier_multiclass_wilcoxon') or {}).get('p_value'))})",
+            f"{_f(v['ece_a'])} / {_f(v['ece_b'])}",
+        ])
+    return head, rows
+
+
 def clustered_table(b: dict[str, Any]) -> Table:
     sc, pw = b["audit_06"]["scenario_clusters"], b["pairwise_track_a"]
     head = ["GFD-Full vs", "Metric", "Mean diff (GFD − other)", "Item bootstrap 95% CI", "Scenario-cluster bootstrap 95% CI", "Cluster p"]
@@ -180,6 +225,7 @@ TABLES = {
     "r11_audits": r11_table,
     "r11_composition": r11_composition_table,
     "clustered_bootstrap": clustered_table,
+    "paired_subsets": paired_subsets_table,
 }
 
 
@@ -197,7 +243,9 @@ _TYP_SPECIAL = re.compile(r"([\\*_#$@<>\[\]`~])")
 def to_typst(name: str, table: Table) -> str:
     """Typst `table(...)` bound to `#let <name>`; markup characters are backslash-escaped inside content blocks."""
     head, rows = table
-    cell = lambda c: "[" + _TYP_SPECIAL.sub(r"\\\1", c) + "]"  # noqa: E731
+    # A zero-width space (U+200B, a UAX #14 break opportunity) after each escaped underscore lets long run IDs such as
+    # R07_control_random_persona wrap inside narrow columns instead of overflowing into the next cell.
+    cell = lambda c: "[" + _TYP_SPECIAL.sub(r"\\\1", c).replace("\\_", "\\_\u200b") + "]"  # noqa: E731
     body = ",\n  ".join(", ".join(cell(c) for c in r) for r in rows)
     return (
         f"#let {name.replace('_', '-')} = table(\n  columns: {len(head)},\n  align: (left,) + (center,) * {len(head) - 1},\n"
@@ -212,8 +260,9 @@ def splice(path: Path, blocks: dict[str, str]) -> bool:
     text = path.read_text(encoding="utf-8")
     new = text
     for name, md in blocks.items():
-        pat = re.compile(rf"(<!-- BEGIN:{name} -->\n).*?(\n<!-- END:{name} -->)", re.S)
-        new = pat.sub(lambda m: m.group(1) + md + m.group(2), new)
+        # The optional group also matches a freshly inserted, still-empty marker pair (BEGIN line directly followed by END).
+        pat = re.compile(rf"(<!-- BEGIN:{name} -->\n)(?:.*?\n)?(<!-- END:{name} -->)", re.S)
+        new = pat.sub(lambda m: m.group(1) + md + "\n" + m.group(2), new)
     if new != text:
         path.write_text(new, encoding="utf-8")
     return new != text

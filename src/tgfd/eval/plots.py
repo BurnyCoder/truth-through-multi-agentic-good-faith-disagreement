@@ -158,7 +158,8 @@ def generate_all_figures(
                 bias_pp = (ta.get("signed_overconfidence") or 0.0) * 100.0
                 ax1.plot(
                     xs, ys, linewidth=1.6, alpha=0.85, color=col,
-                    label=f"{cond} (Guo={ta['ece']:.3f}, Sweep={ta.get('ece_sweep', ta['ece']):.3f}, bias={bias_pp:+.1f}pp)",
+                    # "Frozen" = the pre-results estimator named by the preregistered H3 rule (review_06).
+                    label=f"{cond} (Frozen={ta.get('ece_prereg_frozen', ta['ece']):.3f}, Guo={ta['ece']:.3f}, Sweep={ta.get('ece_sweep', ta['ece']):.3f}, bias={bias_pp:+.1f}pp)",
                 )
                 ax1.scatter(xs, ys, s=sz, color=col, edgecolor="#111111", linewidth=0.5, zorder=4)
         ax1.set_xlim(0, 1.03)
@@ -493,7 +494,7 @@ def generate_all_figures(
     sa = bundle.get("swap_audits") or {}
     ab_ids = [r for r in ["R09a_ablation_no_steelman", "R09b_ablation_no_crux", "R09c_ablation_homogeneous", "R09d_ablation_forced_consensus", "R07_control_random_persona"] if r in pw]
     if ab_ids or sa:
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.4, 5.3))
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.6, 5.4))
         if ab_ids:
             al = [f"{pw[r]['name_b']}\n(N={pw[r]['n_paired']})" for r in ab_ids]
             d1, d1_lo, d1_hi, p1 = [], [], [], []
@@ -548,39 +549,39 @@ def generate_all_figures(
             ax1.axis("off")
 
         if sa:
-            pairs = ["GFD-Full_vs_Single-Direct", "GFD-Full_vs_Vanilla-MAD", "GFD-Full_vs_Adversarial-ZeroSum"]
-            pairs = [p for p in pairs if p in sa]
-            p_labels = []
-            for p in pairs:
-                c_ov = sa[p]["counts"]["overall"]
+            # One bar per (audit, pair): legacy R11 (1,600-char hard cut) and post-hoc R11b (balanced sections, hatched).
+            sb = bundle.get("swap_audits_r11b") or {}
+            comp = ((bundle.get("audit_06") or {}).get("r11_composition") or {}).get("legacy") or {}
+            entries = [("R11", sa, p) for p in ("GFD-Full_vs_Single-Direct", "GFD-Full_vs_Vanilla-MAD", "GFD-Full_vs_Adversarial-ZeroSum") if p in sa]
+            entries += [("R11b", sb, p) for p in ("GFD-Full_vs_Vanilla-MAD", "GFD-Full_vs_Adversarial-ZeroSum") if p in sb]
+            p_labels, g_wins, o_wins, ties, flips = [], [], [], [], []
+            for tag, src, p in entries:
+                c_ov = src[p]["counts"]["overall"]
                 gw = c_ov.get("GFD-Full", 0)
                 ow = sum(v for k, v in c_ov.items() if k not in ("GFD-Full", "tie", "inconsistent_flip"))
-                hp_ov = (sa[p].get("holm_p_within_pair") or {}).get("overall", sa[p]["sign_p"]["overall"])
-                sp_ov = sa[p]["sign_p"]["overall"]
-                hp_st = (sa[p].get("holm_p_within_pair") or {}).get("steelman_fairness", sa[p]["sign_p"]["steelman_fairness"])
+                hp_ov = (src[p].get("holm_p_within_pair") or {}).get("overall", src[p]["sign_p"]["overall"])
+                g_wins.append(gw); o_wins.append(ow); ties.append(c_ov.get("tie", 0)); flips.append(c_ov.get("inconsistent_flip", 0))
+                other = p.replace("GFD-Full_vs_", "").replace("-ZeroSum", "")
                 if "Single" in p:
-                    p_labels.append(f"vs. Single-Direct*\n({gw}:{ow}; 373 vs 1600 chars;\nschema confound)")
-                elif "Vanilla" in p:
-                    p_labels.append(f"vs. Vanilla-MAD\n({gw}:{ow}, Holm p={hp_ov:.4f})")
+                    # Judge-input lengths come from the review_06 composition audit (no hand-typed numbers).
+                    ln = lambda lb: f"{comp[lb]['formatted_len_mean']:,.0f}" if lb in comp else "?"  # noqa: E731
+                    p_labels.append(f"{tag} vs Single*\n{gw}:{ow}; {ln('Single-Direct')} vs\n{ln('GFD-Full')} chars")
                 else:
-                    p_labels.append(f"vs. Adversarial\n({gw}:{ow} overall p={sp_ov:.3f};\nSteelman Holm p={hp_st:.3f})")
-
-            g_wins = [sa[p]["counts"]["overall"].get("GFD-Full", 0) for p in pairs]
-            o_wins = [sum(v for k, v in sa[p]["counts"]["overall"].items() if k not in ("GFD-Full", "tie", "inconsistent_flip")) for p in pairs]
-            ties = [sa[p]["counts"]["overall"].get("tie", 0) for p in pairs]
-            flips = [sa[p]["counts"]["overall"].get("inconsistent_flip", 0) for p in pairs]
-            x2 = np.arange(len(pairs))
-            ax2.bar(x2, g_wins, color="#009E73", edgecolor="#222", linewidth=0.6, label="GFD-Full Consistent Win")
-            ax2.bar(x2, o_wins, bottom=g_wins, color="#D55E00", edgecolor="#222", linewidth=0.6, label="Comparator Consistent Win")
-            if any(ties):
-                ax2.bar(x2, ties, bottom=np.array(g_wins) + np.array(o_wins), color="#56B4E9", edgecolor="#222", linewidth=0.6, label="Consistent Tie")
-            ax2.bar(x2, flips, bottom=np.array(g_wins) + np.array(o_wins) + np.array(ties), color="#BBBBBB", edgecolor="#222", linewidth=0.6, label="Position Flip (Discarded)")
+                    p_labels.append(f"{tag} vs {other}\n{gw}:{ow}, Holm p={hp_ov:.4f}")
+            x2 = np.arange(len(entries))
+            hatches = ["//" if tag == "R11b" else "" for tag, _, _ in entries]
+            bot = np.zeros(len(entries))
+            for vals, col, lab in ((g_wins, "#009E73", "GFD-Full Consistent Win"), (o_wins, "#D55E00", "Comparator Consistent Win"), (ties, "#56B4E9", "Consistent Tie"), (flips, "#BBBBBB", "Position Flip (Discarded)")):
+                if lab == "Consistent Tie" and not any(ties):
+                    continue
+                ax2.bar(x2, vals, bottom=bot, color=col, hatch=hatches, edgecolor="#222", linewidth=0.6, label=lab)
+                bot += np.array(vals, dtype=float)
             ax2.set_xticks(x2)
-            ax2.set_xticklabels(p_labels, fontsize=7.6)
+            ax2.set_xticklabels(p_labels, fontsize=7.0)
             ax2.set_ylim(0, 21.5)
             ax2.set_ylabel("Track B Questions (N=16)")
-            ax2.set_title("R11 AB/BA Swap Audit (Same-Family Judge; Secondary)")
-            ax2.legend(fontsize=7.5, loc="upper center", ncol=2, framealpha=0.94)
+            ax2.set_title("R11 (legacy cut) vs. R11b (balanced, post-hoc, hatched) Swap Audits")
+            ax2.legend(fontsize=7.2, loc="upper center", ncol=2, framealpha=0.94)
         else:
             ax2.axis("off")
 
@@ -625,10 +626,10 @@ def _fig7_audit(bundle: dict[str, Any], a6: dict[str, Any], fig_dir: Path, asset
         ax1.text(x[i], 103, f"overrides {o['n_overrides']}\n(R→W {o['overrides_right_to_wrong']}, W→R {o['overrides_wrong_to_right']})", ha="center", fontsize=7.2)
     ax1.set_xticks(x)
     ax1.set_xticklabels([f"{names[r]}\n(N={agg[r]['n']})" for r in runs], fontsize=8)
-    ax1.set_ylim(0, 118)
+    ax1.set_ylim(0, 136)  # Headroom so the legend sits above the override notes instead of covering bars.
     ax1.set_ylabel("Track A accuracy (%), 95% Wilson CI")
     ax1.set_title("(a) Same aggregation rule for every debate (post-hoc)")
-    ax1.legend(fontsize=7.2, loc="lower right", framealpha=0.95)
+    ax1.legend(fontsize=7.2, loc="upper center", ncol=2, framealpha=0.95)
 
     # (b) Answer mobility: share of (item, agent) pairs whose Round-0 answer changed, split by direction.
     mob, tests = a6["mobility"], a6.get("mobility_tests") or {}
@@ -640,11 +641,12 @@ def _fig7_audit(bundle: dict[str, Any], a6: dict[str, Any], fig_dir: Path, asset
         bottom += vals
     for i, r in enumerate(runs):
         t = tests.get(r)
-        extra = f"\nFisher p vs GFD: rate {t['change_rate_fisher_p']:.3f}, R→W share {t['flip_composition_fisher_p']:.3f}" if t else ""
+        # Three short lines (not one long line) so neighbouring annotations cannot overlap horizontally.
+        extra = f"\nFisher p vs GFD:\nrate {t['change_rate_fisher_p']:.3f}\nR→W share {t['flip_composition_fisher_p']:.3f}" if t else ""
         ax2.text(x[i], bottom[i] + 0.4, f"{mob[r]['any_change']}/{mob[r]['pairs']}{extra}", ha="center", fontsize=6.8)
     ax2.set_xticks(x)
     ax2.set_xticklabels([names[r] for r in runs], fontsize=8)
-    ax2.set_ylim(0, max(bottom) * 1.45 + 1)
+    ax2.set_ylim(0, max(bottom) * 1.75 + 1)
     ax2.set_ylabel("Agent answers changed, Round 0 → final (%)")
     ax2.set_title("(b) GFD agents rarely change answers")
     ax2.legend(fontsize=7.2, loc="upper left", framealpha=0.95)
