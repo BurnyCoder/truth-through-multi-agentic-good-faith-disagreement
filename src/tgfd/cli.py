@@ -22,6 +22,7 @@ from tgfd.data.benchmarks import BenchmarkItem, load_split, prepare_all_splits, 
 from tgfd.dashboard.server import create_app
 from tgfd.eval.export_web import build_analysis_bundle, load_run_items
 from tgfd.eval.plots import generate_all_figures
+from tgfd.eval.tables import write_tables
 from tgfd.protocols.engine import DeliberationEngine, ProtocolConfig, run_native_claude_subagents_demo
 from tgfd.protocols.spawner import spawn_epistemic_panel
 from tgfd.runtime.budget import BudgetLedger
@@ -388,6 +389,22 @@ async def _cmd_run_stage(args: argparse.Namespace) -> None:
         for sw in sweeps:
             print(f"  -> {sw.run_id} ({sw.condition})...")
             await engine.execute_run(items=sens_items, cfg=sw, item_concurrency=ic)
+    elif stage == "r11b":
+        # Post-hoc R11b (review_06): same swap-controlled judge, but `balanced` candidate formatting so that every
+        # section (incl. Cruxes) of each Track B answer survives the shared 1,600-char budget (~$0.05, 64 calls).
+        print(f"[r11b] Running R11b balanced-format Swap-Controlled Track B Audit (N={len(track_b)})...")
+        gfd_map = {r["item_id"]: r for r in load_run_items(RUNS_DIR / "R04_gfd_full") if r.get("track") == "B"}
+        for other_rid, other_lbl in [("R05_vanilla_mad", "Vanilla-MAD"), ("R06_adversarial_zerosum", "Adversarial-ZeroSum")]:
+            other_map = {r["item_id"]: r for r in load_run_items(RUNS_DIR / other_rid) if r.get("track") == "B"}
+            await engine.run_swap_controlled_audit(
+                run_id="R11b_track_b_balanced_audit",
+                items=track_b,
+                records_a=gfd_map,
+                records_b=other_map,
+                label_a="GFD-Full",
+                label_b=other_lbl,
+                format_mode="balanced",
+            )
     else:
         raise ValueError(f"Unknown stage: {stage}")
 
@@ -398,12 +415,14 @@ async def _cmd_run_stage(args: argparse.Namespace) -> None:
 def _cmd_analyze(_args: argparse.Namespace) -> None:
     bundle = build_analysis_bundle()
     figs = generate_all_figures(bundle)
+    tables = write_tables(bundle)
     print(
         json.dumps(
             {
                 "runs_analyzed": list(bundle["run_summaries"].keys()),
                 "hypotheses": bundle["hypotheses"],
                 "figures_generated": figs,
+                "tables_generated": tables,
                 "spent_usd": bundle["budget"].get("spent_usd", 0.0),
             },
             indent=2,
@@ -472,7 +491,7 @@ def main(argv: list[str] | None = None) -> None:
     p_pilot.add_argument("--item-concurrency", type=int, default=2)
 
     p_run = sub.add_parser("run", help="Execute a staged experimental batch (resumable)")
-    p_run.add_argument("--stage", choices=["batch1", "batch2", "batch3", "batch4", "batch5"], required=True)
+    p_run.add_argument("--stage", choices=["batch1", "batch2", "batch3", "batch4", "batch5", "r11b"], required=True)
     p_run.add_argument("--model", default="claude-haiku-5-5")
     p_run.add_argument("--effort", default="low")
     p_run.add_argument("--concurrency", type=int, default=5)
