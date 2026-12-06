@@ -11,9 +11,11 @@ from typing import Any
 import uvicorn
 
 from tgfd.config import (
+    CORE_RUNS,
     DEFAULT_SOFT_BUDGET_USD,
     RESULTS_DIR,
     RUNS_DIR,
+    SEED_RUNS_DIR,
     SPLITS_DIR,
     RuntimeConfig,
     load_api_env,
@@ -28,6 +30,58 @@ from tgfd.protocols.spawner import spawn_epistemic_panel
 from tgfd.runtime.budget import BudgetLedger
 from tgfd.runtime.claude_client import ClaudeCodeClient
 from tgfd.schemas import DirectAnswer
+
+
+def core_config(name: str, *, seed_idx: int = 0, sc_samples: int = 15) -> ProtocolConfig:
+    """ProtocolConfig of a core condition: seed_idx 0/1 = original R0x run, seed_idx >= 2 = R12 replicate `R12_s{k}_{name}`.
+
+    Single source of the R01-R06 settings, so R12 replicates equal the seed-1 runs except for run_id and seed_idx
+    (checked against the logged manifests in tests/test_seeds.py).
+    """
+    settings: dict[str, dict[str, Any]] = {
+        "single_direct": {"condition": "Single-Direct", "protocol_family": "single_direct"},
+        "single_self_steelman": {"condition": "Single-SelfSteelman", "protocol_family": "single_self_steelman"},
+        "sc_matched": {"condition": "SC-Matched", "protocol_family": "self_consistency", "panel_size": sc_samples, "rounds": 0},
+        "gfd_full": {"condition": "GFD-Full", "protocol_family": "gfd", "panel_size": 5, "rounds": 2, "itt_decoy_count": 1},
+        "vanilla_mad": {"condition": "Vanilla-MAD", "protocol_family": "vanilla_mad", "persona_mode": "homogeneous", "panel_size": 5, "rounds": 2},
+        "adversarial_zerosum": {
+            "condition": "Adversarial-ZeroSum", "protocol_family": "adversarial_zerosum", "persona_mode": "adversarial",
+            "panel_size": 5, "rounds": 2, "aggregation_mode": "adversarial_judge",
+        },
+    }[name]
+    prefix = dict((n, p) for p, n in CORE_RUNS)[name]
+    if seed_idx in (0, 1):
+        return ProtocolConfig(run_id=f"{prefix}_{name}", **settings)
+    return ProtocolConfig(run_id=f"R12_s{seed_idx}_{name}", seed_idx=seed_idx, **settings)
+
+
+def _record_environment(path: Path, cfg: RuntimeConfig, **extra: Any) -> None:
+    """Append the uncontrolled run environment (Claude Code CLI version, git commit, model) to a JSONL log.
+
+    The seed-1 runs did not log the CLI version, so R12 records it at every (re)start of the stage.
+    """
+    import subprocess
+    from datetime import datetime, timezone
+
+    def _out(cmd: list[str]) -> str:
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout.strip()
+        except Exception as exc:  # The record is informational; never block a run on it.
+            return f"unavailable: {exc}"
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rec = {
+        "ts": datetime.now(timezone.utc).isoformat(),
+        "claude_cli_version": _out([cfg.claude_bin, "--version"]),
+        "git_commit": _out(["git", "rev-parse", "HEAD"]),
+        "git_dirty": bool(_out(["git", "status", "--porcelain", "--untracked-files=no"])),
+        "model": cfg.model,
+        "effort": cfg.effort,
+        "hard_budget_usd": cfg.hard_budget_usd,
+        **extra,
+    }
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec) + "\n")
 
 
 def _make_runtime(args: argparse.Namespace) -> tuple[RuntimeConfig, BudgetLedger, ClaudeCodeClient]:
@@ -155,19 +209,19 @@ async def _cmd_run_stage(args: argparse.Namespace) -> None:
         print(f"[batch1] Running R01 Single-Direct (N={len(combined)})...")
         await engine.execute_run(
             items=combined,
-            cfg=ProtocolConfig(run_id="R01_single_direct", condition="Single-Direct", protocol_family="single_direct"),
+            cfg=core_config("single_direct"),
             item_concurrency=ic,
         )
         print(f"[batch1] Running R02 Single-SelfSteelman (N={len(combined)})...")
         await engine.execute_run(
             items=combined,
-            cfg=ProtocolConfig(run_id="R02_single_self_steelman", condition="Single-SelfSteelman", protocol_family="single_self_steelman"),
+            cfg=core_config("single_self_steelman"),
             item_concurrency=ic,
         )
         print(f"[batch1] Running R03 SC-Matched (K={args.sc_samples}, N={len(track_a)})...")
         await engine.execute_run(
             items=track_a,
-            cfg=ProtocolConfig(run_id="R03_sc_matched", condition="SC-Matched", protocol_family="self_consistency", panel_size=args.sc_samples, rounds=0),
+            cfg=core_config("sc_matched", sc_samples=args.sc_samples),
             item_concurrency=ic,
         )
         print(f"[batch1] Running R04 GFD-Full Main Method (N={len(combined)})...")
@@ -187,46 +241,20 @@ async def _cmd_run_stage(args: argparse.Namespace) -> None:
                 ),
                 item_concurrency=1,
             )
-        await engine.execute_run(
-            items=rest,
-            cfg=ProtocolConfig(
-                run_id="R04_gfd_full",
-                condition="GFD-Full",
-                protocol_family="gfd",
-                panel_size=5,
-                rounds=2,
-                itt_decoy_count=1,
-            ),
-            item_concurrency=ic,
-        )
+        await engine.execute_run(items=rest, cfg=core_config("gfd_full"), item_concurrency=ic)
 
     elif stage == "batch2":
         # Competing Multi-Agent Baselines + Random Persona Control
         print(f"[batch2] Running R05 Vanilla-MAD (N={len(combined)})...")
         await engine.execute_run(
             items=combined,
-            cfg=ProtocolConfig(
-                run_id="R05_vanilla_mad",
-                condition="Vanilla-MAD",
-                protocol_family="vanilla_mad",
-                persona_mode="homogeneous",
-                panel_size=5,
-                rounds=2,
-            ),
+            cfg=core_config("vanilla_mad"),
             item_concurrency=ic,
         )
         print(f"[batch2] Running R06 Adversarial-ZeroSum (N={len(combined)})...")
         await engine.execute_run(
             items=combined,
-            cfg=ProtocolConfig(
-                run_id="R06_adversarial_zerosum",
-                condition="Adversarial-ZeroSum",
-                protocol_family="adversarial_zerosum",
-                persona_mode="adversarial",
-                panel_size=5,
-                rounds=2,
-                aggregation_mode="adversarial_judge",
-            ),
+            cfg=core_config("adversarial_zerosum"),
             item_concurrency=ic,
         )
         n_ctrl_a = min(len(track_a), args.n_ablation_a)
@@ -406,6 +434,16 @@ async def _cmd_run_stage(args: argparse.Namespace) -> None:
                 label_b=other_lbl,
                 format_mode="balanced",
             )
+    elif stage == "seeds":
+        # R12 seed replication (preregistration §11): seeds 2 and 3 of R01-R06 on all 45 frozen Track A test items,
+        # written to results/runs_seeds/ (resumable per item via items.jsonl). Seed 1 = the existing R01-R06 runs.
+        seed_engine = DeliberationEngine(client, SEED_RUNS_DIR)
+        _record_environment(SEED_RUNS_DIR / "environment.jsonl", cfg, stage=stage, seeds=args.seeds)
+        for k in args.seeds:
+            for _, name in CORE_RUNS:
+                pc = core_config(name, seed_idx=k, sc_samples=args.sc_samples)
+                print(f"[seeds] seed {k}: {pc.run_id} ({pc.condition}, N={len(track_a_all)})...")
+                await seed_engine.execute_run(items=track_a_all, cfg=pc, item_concurrency=ic)
     else:
         raise ValueError(f"Unknown stage: {stage}")
 
@@ -492,7 +530,7 @@ def main(argv: list[str] | None = None) -> None:
     p_pilot.add_argument("--item-concurrency", type=int, default=2)
 
     p_run = sub.add_parser("run", help="Execute a staged experimental batch (resumable)")
-    p_run.add_argument("--stage", choices=["batch1", "batch2", "batch3", "batch4", "batch5", "r11b"], required=True)
+    p_run.add_argument("--stage", choices=["batch1", "batch2", "batch3", "batch4", "batch5", "r11b", "seeds"], required=True)
     p_run.add_argument("--model", default="claude-haiku-5-5")
     p_run.add_argument("--effort", default="low")
     p_run.add_argument("--concurrency", type=int, default=5)
@@ -505,6 +543,7 @@ def main(argv: list[str] | None = None) -> None:
     p_run.add_argument("--n-fallacy-a", type=int, default=20)
     p_run.add_argument("--n-fallacy-b", type=int, default=10)
     p_run.add_argument("--n-sens-a", type=int, default=15)
+    p_run.add_argument("--seeds", type=int, nargs="+", default=[2, 3], help="R12 replicate indices (stage 'seeds'; prereg §11)")
 
     sub.add_parser("analyze", help="Compute stats, hypothesis verdicts, publication plots & web bundle")
 
