@@ -2,8 +2,8 @@
 
 **Author:** Libor "Burny" Burian  
 **Created:** 2026-11-22  
-**Last Updated:** 2026-11-23  
-**Status:** Complete & Independently Audited (`review_05_independent_audit.md`)
+**Last Updated:** 2026-12-06  
+**Status:** Complete; independently re-audited ([`review_06`](reviews/review_06_independent_audit.md))
 
 ---
 
@@ -27,9 +27,10 @@ All LLM calls executed through **Claude Code (`claude -p --bare`)** using **Clau
 3. **Benchmarks (`src/tgfd/data/`):**
    - `benchmarks.py`: Deterministic SHA-256 dev/test splitter (zero dev/test overlap assertion, canonical LF serialization) for Track A (`SuperGPQA-Hard` `len<900` 6–10 options, `MuSR` `murder_mysteries+team_allocation`, and `BBH` `formal_fallacies+causal_judgement` — replacing ceiling-saturated Dev `TruthfulQA-MC1` and gated `GPQA`/`FOLIO`) and curated 24-question Track B (`track_b_items.py`, 16 evaluated across 4 domains).
 4. **Statistical Analysis & Plotting (`src/tgfd/eval/`):**
-   - `metrics.py`: Accuracy, Top-1 Binary Correctness Brier `[0,1]`, **Imputed Uniform-Residual Multiclass Brier `[0,2]` (Brier, 1950)** + coherence check (`p >= 1/C`), exact Decimal **Guo (2017)** right-closed & `[lo, hi)` 10-bin ECE, order-invariant 5-bin equal-mass adaptive ECE (**Nixon et al., CVPRW 2019**), monotonic equal-mass sweep ECE (`ECE_sweep`, **Roelofs et al., AISTATS 2022**), signed calibration bias, Log Loss, Net Correction Rate (NCR + per-item array), intermediate `R0→R1` & `R1→R2` flip tracking, Sycophancy Flip Rate (both excluding & including synthetic peers, with exact denominators), preregistered item-level, secondary agent-level, and collider-free unconditional credence shifts, Minority-Truth Survival Rate, Blind ITT completion/within-rater paired win rate/ROC-AUC, Track B synthesizer-only cruxes, cache-inclusive token accounting, and Track-A-only cost metrics.
+   - `metrics.py`: Accuracy, Top-1 Binary Correctness Brier `[0,1]`, **Imputed Uniform-Residual Multiclass Brier `[0,2]` (Brier, 1950)** + coherence check (`p >= 1/C`), exact Decimal **Guo (2017)** right-closed & `[lo, hi)` 10-bin ECE, frozen pre-results ECE (named by the H3 rule), top-label 5-bin equal-mass $\text{ECE}^{\text{EM}}_{\text{BIN}}$ and monotonic equal-mass sweep ECE (`ECE_sweep`, $L_1$/$\ell_2$, **Roelofs et al., AISTATS 2022**; not Nixon et al.'s classwise ACE), signed calibration bias, Log Loss, Net Correction Rate (NCR + per-item array), intermediate `R0→R1` & `R1→R2` flip tracking, Sycophancy Flip Rate (both excluding & including synthetic peers, with exact denominators), preregistered item-level, secondary agent-level, and collider-free unconditional credence shifts, Minority-Truth Survival Rate, Blind ITT completion/within-rater paired win rate/ROC-AUC, Track B synthesizer-only cruxes, cache-inclusive token accounting, and Track-A-only cost metrics.
    - `stats.py`: Paired bootstrap 95% CIs (10,000 resamples), Monte Carlo paired label-swap ECE permutation tests under conditional exchangeability (Phipson & Smyth, 2010; Chung & Romano, 2013), sparse-NCR exact sign & Wilcoxon tests (Hesterberg, 2015), item-clustered bootstrap ITT AUC & fidelity-mean 95% CIs + within-rater paired Wilcoxon tests, paired Cohen's $d_z$ (Lakens, 2013), exact McNemar's test, paired Wilcoxon signed-rank test, Mann-Whitney U test, Holm-Bonferroni correction, strictly paired Track B / ITT comparisons, and true unique-item ($N=45$) `R->W` analysis (eliminating pseudoreplication).
-   - `plots.py`: Six audited, graph-crime-free publication figures (strictly aligned $N$, 95% CIs, unoccluded legends, true proportional marker areas, dual axes where scales differ, colorblind-safe Okabe-Ito palette, zero label collisions or trajectory overplotting).
+   - `audit.py` (review_06): common-aggregator, mobility, R11 composition, token accounting, scenario clusters, R08 manipulation check. `tables.py`: generated Markdown/Typst tables spliced into README/summary/paper.
+   - `plots.py`: Seven audited (Figure 7 added in review_06), graph-crime-free publication figures (strictly aligned $N$, 95% CIs, unoccluded legends, true proportional marker areas, dual axes where scales differ, colorblind-safe Okabe-Ito palette, zero label collisions or trajectory overplotting).
 5. **Live Monitoring Dashboard & GitHub Pages Explorer (`src/tgfd/dashboard/`, `docs/`):**
    - Local real-time FastAPI monitoring UI (`http://localhost:8765`, displaying cache-inclusive input tokens) and zero-backend GitHub Pages explorer (`docs/`).
 6. **Scientific Documentation & Audits (`reports/`, `README.md`):**
@@ -45,3 +46,15 @@ All LLM calls executed through **Claude Code (`claude -p --bare`)** using **Clau
 - [x] **Stages 5–9 (`R01`–`R11` + `R08b`):** Main `GFD-Full`, baselines, controls, LLM & synthetic confederate interventions, ablations, sensitivity sweeps, and AB/BA Track B swap audits (7,973 experimental calls, \$9.1761 + 18 `custom_ask` calls, \$0.0219 = \$9.1980 total ledger; 46.69M cache-inclusive tokens).
 - [x] **Stage 10 (Original Release):** Initial analysis, figures, `paper.pdf`, GitHub Pages & HuggingFace release.
 - [x] **Stage 11 (Independent Ground-Up Scientific Audit & Full Remediation — 2026-11-23):** Independent raw-log, statistical, code, visual, and web-citation audit ([review_05_independent_audit.md](reviews/review_05_independent_audit.md)) correcting blind ITT missingness attribution (100% Round-2 empty-list schema omissions, not unanimous-item skips; `27/39` unanimous `R04` items rated), disclosing 170 unlogged historical decoy calls & hardening `engine.py` for future runs, adding true Roelofs `ECE_sweep` (`GFD 0.0920` vs `Adv 0.0458`/`Van 0.0438`), Nixon et al. (2019), Chung & Romano (2013) label-swap permutation null precision, exact closed-form Imputed Multiclass Brier identity + coherence check (`0` incoherent outputs), genuine item-clustered ITT bar CIs & within-rater paired Wilcoxon tests, collider-free unconditional & shared-wrong H3 shifts, sparse-NCR H2 guard, `fig2` unoccluded legend & proportional marker areas, `fig4`/`fig5`/`docs/app.js` fixes, `planned-runs.md` on-disk manifest schema, `README.md:119` quote restoration, and **20/20** passing offline tests at \$0.00 spend.
+- [x] **Stage 12 (independent audit review_06, 2026-12-06, $0.0235):**
+  - Literal §2 verdicts with validity notes (H3 evaluated with the frozen estimator).
+  - `audit_06` post-hoc re-analyses.
+  - Balanced R11b re-judging (GFD vs Vanilla-MAD 14–0 again; vs Adversarial n.s.).
+  - Generated tables and claims tests; Figure 7.
+  - Citation fixes; paper header and AI statement.
+  - Ledger: $9.2215 / 8,055 calls.
+- [ ] **Next (needs new spend):**
+  - ≥3 seeds on the core 45 items.
+  - A common-aggregator design.
+  - A cross-family or human Track B judge.
+  - Clean single-flag ablations at N ≥ 100.

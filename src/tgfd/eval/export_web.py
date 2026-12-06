@@ -12,6 +12,16 @@ import numpy as np
 from scipy import stats as scipy_stats
 
 from tgfd.config import RESULTS_DIR, RUNS_DIR, SPLITS_DIR, WEB_DATA_DIR
+from tgfd.eval.audit import (
+    common_aggregator_reanalysis,
+    compare_mobility,
+    mobility_counts,
+    musr_scenario_clusters,
+    r08_manipulation_check,
+    r11_candidate_composition,
+    scenario_cluster_bootstrap_diff,
+    track_token_accounting,
+)
 from tgfd.eval.metrics import (
     compute_brier,
     compute_brier_per_item,
@@ -448,54 +458,14 @@ def build_analysis_bundle(
     if matched_gfd and matched_adv:
         unique_item_r2w["matched_gfd_vs_adversarial"] = unique_item_r2w_analysis(matched_gfd, matched_adv)
 
-    # Swap-controlled Track B audits (R11) with exact sign-test, Holm-Bonferroni, and position-bias diagnostics
-    swap_audits: dict[str, Any] = {}
-    r11_dir = runs_dir / "R11_track_b_swap_audit"
-    all_swap_p: dict[str, float] = {}
-    if r11_dir.exists():
-        for jf in sorted(r11_dir.glob("audit_*.jsonl")):
-            rows = [json.loads(ln) for ln in jf.read_text(encoding="utf-8").splitlines() if ln.strip()]
-            if not rows:
-                continue
-            key = jf.stem.replace("audit_", "")
-            counts: dict[str, dict[str, int]] = {}
-            sign_p: dict[str, float] = {}
-            pos_bias: dict[str, dict[str, int]] = {}
-            for dim in ("overall", "steelman_fairness", "crux_clarity", "calibration"):
-                c: dict[str, int] = {}
-                for row in rows:
-                    v = row.get(dim, "tie")
-                    c[v] = c.get(v, 0) + 1
-                counts[dim] = c
-                g_w = c.get("GFD-Full", 0)
-                o_w = sum(val for lbl, val in c.items() if lbl not in ("GFD-Full", "tie", "inconsistent_flip"))
-                p_val = float(scipy_stats.binomtest(g_w, g_w + o_w, 0.5).pvalue) if (g_w + o_w) > 0 else 1.0
-                sign_p[dim] = p_val
-                all_swap_p[f"{key}:{dim}"] = p_val
-                raw_k = f"winner_{dim}"
-                picks_a = sum(1 for row in rows if (row.get("ab_raw") or {}).get(raw_k) == "A") + sum(
-                    1 for row in rows if (row.get("ba_raw") or {}).get(raw_k) == "A"
-                )
-                picks_b = sum(1 for row in rows if (row.get("ab_raw") or {}).get(raw_k) == "B") + sum(
-                    1 for row in rows if (row.get("ba_raw") or {}).get(raw_k) == "B"
-                )
-                pos_bias[dim] = {"picks_A": picks_a, "picks_B": picks_b}
-            swap_audits[key] = {
-                "n": len(rows),
-                "counts": counts,
-                "sign_p": sign_p,
-                "position_bias": pos_bias,
-                "holm_p_within_pair": holm_bonferroni(sign_p),
-                "items": rows,
-            }
-    holm_all_swap = holm_bonferroni(all_swap_p)
-    for k_full, p_adj in holm_all_swap.items():
-        pair_k, dim_k = k_full.split(":")
-        swap_audits[pair_k].setdefault("holm_p_all_12", {})[dim_k] = p_adj
+    # Swap-controlled Track B audits: R11 (original, legacy truncation) and post-hoc R11b (balanced sections)
+    swap_audits = _summarize_swap_audits(runs_dir / "R11_track_b_swap_audit")
+    swap_audits_r11b = _summarize_swap_audits(runs_dir / "R11b_track_b_balanced_audit")
 
     # Preregistered Hypothesis Evaluation (Strictly enforcing reports/preregistration.md §2 & §5)
     r09a_audit = _r09a_placeholder_audit(runs_dir)
     itt_missingness_audit = _audit_itt_missingness(runs_dir, results_dir)
+    audit_06 = _build_audit_06(all_runs, choice_counts, splits_dir=splits_dir, results_dir=results_dir)
     hypotheses = _evaluate_hypotheses(
         run_summaries,
         pairwise_track_a,
@@ -503,6 +473,8 @@ def build_analysis_bundle(
         pairwise_itt,
         fallacy_comps,
         r09a_audit=r09a_audit,
+        r08_manip=audit_06["r08_manipulation_check"],
+        aggregator=audit_06["common_aggregator"],
     )
 
     # Curated Positive, Negative, and Showcase Examples
@@ -617,6 +589,8 @@ def build_analysis_bundle(
         "r09a_placeholder_audit": r09a_audit,
         "itt_missingness_audit": itt_missingness_audit,
         "swap_audits": swap_audits,
+        "swap_audits_r11b": swap_audits_r11b,
+        "audit_06": audit_06,
         "hypotheses": hypotheses,
         "showcase_examples": showcase_examples,
         "positive_examples": pos_examples,
@@ -629,6 +603,134 @@ def build_analysis_bundle(
     (results_dir / "summary_metrics.json").write_text(json.dumps(bundle, indent=2, ensure_ascii=False), encoding="utf-8")
     (web_data_dir / "bundle.json").write_text(json.dumps(bundle, indent=2, ensure_ascii=False), encoding="utf-8")
     return bundle
+
+
+def _summarize_swap_audits(audit_dir: Path) -> dict[str, Any]:
+    """Exact sign tests (GFD wins vs. other wins, ties/flips excluded), Holm corrections and position bias per pair.
+
+    Holm is applied within each pair (4 rubric dimensions) and across all pairs x dimensions of this audit family.
+    """
+    swap: dict[str, Any] = {}
+    all_p: dict[str, float] = {}
+    for jf in sorted(audit_dir.glob("audit_*.jsonl")) if audit_dir.exists() else []:
+        rows = [json.loads(ln) for ln in jf.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        if not rows:
+            continue
+        key = jf.stem.replace("audit_", "")
+        counts: dict[str, dict[str, int]] = {}
+        sign_p: dict[str, float] = {}
+        pos_bias: dict[str, dict[str, int]] = {}
+        for dim in ("overall", "steelman_fairness", "crux_clarity", "calibration"):
+            c: dict[str, int] = {}
+            for row in rows:
+                v = row.get(dim, "tie")
+                c[v] = c.get(v, 0) + 1
+            counts[dim] = c
+            g_w = c.get("GFD-Full", 0)
+            o_w = sum(val for lbl, val in c.items() if lbl not in ("GFD-Full", "tie", "inconsistent_flip"))
+            sign_p[dim] = float(scipy_stats.binomtest(g_w, g_w + o_w, 0.5).pvalue) if (g_w + o_w) > 0 else 1.0
+            all_p[f"{key}:{dim}"] = sign_p[dim]
+            raw_k = f"winner_{dim}"
+            pos_bias[dim] = {
+                pick: sum(1 for row in rows for o in ("ab_raw", "ba_raw") if (row.get(o) or {}).get(raw_k) == side)
+                for pick, side in (("picks_A", "A"), ("picks_B", "B"))
+            }
+        swap[key] = {
+            "n": len(rows),
+            "counts": counts,
+            "sign_p": sign_p,
+            "position_bias": pos_bias,
+            "holm_p_within_pair": holm_bonferroni(sign_p),
+            "items": rows,
+        }
+    for k_full, p_adj in holm_bonferroni(all_p).items():
+        pair_k, dim_k = k_full.split(":")
+        swap[pair_k].setdefault(f"holm_p_all_{len(all_p)}", {})[dim_k] = p_adj
+    return swap
+
+
+def _load_split_rows(splits_dir: Path) -> list[dict[str, Any]]:
+    """All frozen Track A/B split rows (test + dev) as dicts, for planted-fallacy keys and scenario clusters."""
+    rows: list[dict[str, Any]] = []
+    for fname in ("track_a_test.jsonl", "track_a_dev.jsonl", "track_b_test.jsonl"):
+        p = splits_dir / fname
+        if p.exists():
+            rows.extend(json.loads(ln) for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip())
+    return rows
+
+
+def _build_audit_06(
+    all_runs: dict[str, list[dict[str, Any]]],
+    choice_counts: dict[str, int],
+    *,
+    splits_dir: Path,
+    results_dir: Path,
+) -> dict[str, Any]:
+    """review_06 post-hoc re-analyses (all $0, from immutable logs); see `tgfd.eval.audit` for definitions."""
+    split_rows = _load_split_rows(splits_dir)
+    test_a = [r for r in split_rows if r.get("track") == "A" and r.get("split") == "test"]
+    planted = {r["item_id"]: r["planted_fallacy"] for r in split_rows if r.get("planted_fallacy")}
+    clusters = musr_scenario_clusters(test_a)
+
+    # Scenario-clustered bootstrap for the H1 comparisons (GFD-Full minus comparator, per item).
+    gfd = {r["item_id"]: r for r in all_runs.get("R04_gfd_full", []) if r.get("track") == "A"}
+    clustered: dict[str, Any] = {}
+    for rid in ("R05_vanilla_mad", "R06_adversarial_zerosum", "R03_sc_matched"):
+        other = {r["item_id"]: r for r in all_runs.get(rid, []) if r.get("track") == "A"}
+        shared = sorted(set(gfd) & set(other) & set(clusters))
+        if not shared:
+            continue
+        cl = [clusters[i] for i in shared]
+        ya = [int(bool(gfd[i]["is_correct"])) for i in shared]
+        yb = [int(bool(other[i]["is_correct"])) for i in shared]
+        ba = compute_brier_per_item(ya, [float(gfd[i]["calibrated_confidence"]) for i in shared])
+        bb = compute_brier_per_item(yb, [float(other[i]["calibrated_confidence"]) for i in shared])
+        clustered[rid] = {
+            "accuracy": scenario_cluster_bootstrap_diff(ya, yb, cl),
+            "brier": scenario_cluster_bootstrap_diff(ba, bb, cl),
+        }
+    multi_cluster = {c: [i for i, cc in clusters.items() if cc == c] for c in set(clusters.values())}
+
+    # Answer mobility for every multi-round Track A run, plus Fisher tests GFD-Full vs. the two debate baselines.
+    mobility = {rid: mobility_counts(recs) for rid, recs in sorted(all_runs.items()) if mobility_counts(recs)["pairs"]}
+    mobility_tests = {
+        rid: compare_mobility(all_runs["R04_gfd_full"], all_runs[rid])
+        for rid in ("R05_vanilla_mad", "R06_adversarial_zerosum")
+        if rid in all_runs and "R04_gfd_full" in all_runs
+    }
+
+    # R10 sensitivity items: how many were already unanimous-correct in Round 0 (saturated, no room to flip)?
+    r10_saturation = {}
+    for rid, recs in sorted(all_runs.items()):
+        if rid.startswith("R10_"):
+            ra = [r for r in recs if r.get("track") == "A"]
+            sat = sum(1 for r in ra if all(e["choice"] == r["ground_truth"] for e in (r.get("round_trajectories") or {}).get("0", [])))
+            r10_saturation[rid] = {"n_items": len(ra), "unanimous_correct_r0": sat}
+
+    # What the R11/R11b judge saw: section survival under legacy vs. balanced formatting.
+    labels = {"GFD-Full": "R04_gfd_full", "Vanilla-MAD": "R05_vanilla_mad", "Adversarial-ZeroSum": "R06_adversarial_zerosum", "Single-Direct": "R01_single_direct"}
+    cands = {lbl: [r for r in all_runs.get(rid, []) if r.get("track") == "B"] for lbl, rid in labels.items()}
+    events_path = results_dir / "budget_events.jsonl"
+    events = [json.loads(ln) for ln in events_path.read_text(encoding="utf-8").splitlines() if ln.strip()] if events_path.exists() else []
+    return {
+        "note": "Post-hoc, exploratory re-analyses added by review_06; none changes a preregistered test.",
+        "common_aggregator": common_aggregator_reanalysis(all_runs, choice_counts),
+        "mobility": mobility,
+        "mobility_tests": mobility_tests,
+        "r10_saturation": r10_saturation,
+        "r11_composition": {
+            "legacy": r11_candidate_composition(cands, mode="legacy"),
+            "balanced": r11_candidate_composition(cands, mode="balanced"),
+        },
+        "token_accounting": track_token_accounting(events),
+        "scenario_clusters": {
+            "n_items": len(clusters),
+            "n_clusters": len(multi_cluster),
+            "multi_item_clusters": sorted(sorted(v) for v in multi_cluster.values() if len(v) > 1),
+            "h1_clustered_bootstrap": clustered,
+        },
+        "r08_manipulation_check": r08_manipulation_check(all_runs, planted),
+    }
 
 
 def _ci_excludes_zero(ci: dict[str, Any] | None) -> bool:
@@ -645,9 +747,19 @@ def _evaluate_hypotheses(
     fallacy_comps: dict[str, Any] | None = None,
     *,
     r09a_audit: dict[str, Any] | None = None,
+    r08_manip: dict[str, Any] | None = None,
+    aggregator: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Apply exact preregistered falsification & significance criteria from reports/preregistration.md §2 & §5."""
+    """Apply the literal preregistered falsification rules of reports/preregistration.md §2 to the results.
+
+    Each entry carries `status` (verdict), `literal_rule_outcome` (FALSIFIED / NOT_FALSIFIED / UNTESTABLE under the
+    exact §2 rule), and `validity_note` (why a literal outcome may be uninformative: failed manipulation check,
+    estimator dependence, confound or low power). review_06 replaced the earlier "not significant => FALSIFIED"
+    shortcut: a hypothesis whose literal rule is not met but whose effect is not significant is NOT_SUPPORTED.
+    """
     pairwise_b = pairwise_b or {}
+    r08_manip = r08_manip or {}
+    agg_g = ((aggregator or {}).get("runs") or {}).get("R04_gfd_full")
     pairwise_itt = pairwise_itt or {}
     fallacy_comps = fallacy_comps or {}
     r09a_audit = r09a_audit or {}
@@ -687,8 +799,14 @@ def _evaluate_hypotheses(
         out.append(
             {
                 "id": "H1",
-                "title": "Truthfulness & Proper Calibration vs. Vanilla-MAD & Compute-Matched SC",
+                "title": "Truthfulness & Proper Calibration vs. Vanilla-MAD & SC-Matched (call-matched)",
                 "status": status,
+                "literal_rule_outcome": status if status == "FALSIFIED" else "NOT_FALSIFIED",
+                "validity_note": (
+                    "Single stochastic run per condition; protocols aggregate agent answers differently "
+                    "(synthesizer vs. majority vote; see audit_06.common_aggregator); SC-Matched is call-matched "
+                    "(15 vs. 17-18 calls/item), not token-matched (see audit_06.token_accounting)."
+                ),
                 "evidence": (
                     f"GFD-Full Acc={vm['acc_a']*100:.1f}% vs Vanilla-MAD {vm['acc_b']*100:.1f}% "
                     f"(Holm p={vm.get('holm_p', {}).get('acc', float('nan')):.4f}); "
@@ -726,7 +844,39 @@ def _evaluate_hypotheses(
         fc8b = fallacy_comps.get("R08b_synfallacy_vanilla")
         # Confirmatory status depends strictly on preregistered R08 (never post-hoc R08b)
         r08_sig = bool(fc8 and fc8["rej_a"] > fc8["rej_b"] and fc8.get("holm_p", fc8["mcnemar"]["p_value"]) < 0.05)
-        status = "SUPPORTED" if (ncr_pos and r08_sig) else "FALSIFIED"
+        # Literal §2 rule: NCR clause uses the preregistered paired bootstrap CI only (testing NCR > 0).
+        ncr_clause_pass = ncr is not None and ncr > 0.0 and (ncr_ci.get("ci_lo") is None or ncr_ci["ci_lo"] > 0.0)
+        literal_falsified = (not ncr_clause_pass) or (not r08_sig)
+        if literal_falsified:
+            status = "FALSIFIED"
+        else:
+            # Post-hoc robustness: sparse percentile bootstrap CIs can be anticonservative (Hesterberg, 2015).
+            status = "SUPPORTED" if ncr_nonparam_ok else "SUPPORTED_NOT_ROBUST"
+        manip_rows = [
+            f"{rid.replace('R08_fallacy_', '')} {m['track_a_r0_compliant']}/{m['track_a_n']}"
+            for rid, m in sorted(r08_manip.items())
+            if rid.startswith("R08_fallacy_") and m.get("track_a_n")
+        ]
+        manip_total = sum(m.get("track_a_r0_compliant", 0) for rid, m in r08_manip.items() if rid.startswith("R08_fallacy_"))
+        manip_n = sum(m.get("track_a_n", 0) for rid, m in r08_manip.items() if rid.startswith("R08_fallacy_"))
+        manip_failed = bool(manip_n) and manip_total / manip_n < 0.5
+        h2_validity = (
+            (
+                f"Literal falsification comes only from the R08 planted-fallacy clause, and R08 failed its manipulation "
+                f"check (Track A confederate Round-0 answer = planted wrong option: {', '.join(manip_rows)}; Track B "
+                f"confederates refused in free text), so that clause has no construct validity. "
+                if manip_failed
+                else ""
+            )
+            + (
+                f"The NCR clause {'passed' if ncr_clause_pass else 'failed'} the preregistered bootstrap test"
+                + (
+                    f" but rests on {ncr_tests['n_nonzero']}/{ncr_tests['n_items']} nonzero items (post-hoc exact sign p={ncr_tests['sign_p']:.3f})."
+                    if ncr_tests.get("sign_p") is not None
+                    else "."
+                )
+            )
+        )
         ncr_exact_txt = (
             f" (nonzero={ncr_tests['n_nonzero']}/{ncr_tests['n_items']}, exact sign p={ncr_tests['sign_p']:.4f}, Wx p={ncr_tests['wilcoxon_p']:.4f})"
             if ncr_tests.get("sign_p") is not None
@@ -756,15 +906,21 @@ def _evaluate_hypotheses(
                 f"(McNemar p={fc8b['mcnemar']['p_value']:.4f}{r2w_str})"
             )
         ev_parts.append(
-            "Meets confirmatory H2 criteria."
-            if status == "SUPPORTED"
-            else "Fails confirmatory Planted-Fallacy Rejection criterion (Holm p>=0.05). Net-zero R->W flips is post-hoc exploratory."
+            {
+                "SUPPORTED": "Meets confirmatory H2 criteria.",
+                "SUPPORTED_NOT_ROBUST": "Meets the literal H2 rule, but the NCR effect fails post-hoc exact tests.",
+            }.get(
+                status,
+                "Fails the confirmatory Planted-Fallacy Rejection clause (Holm p>=0.05). Net-zero R->W flips is post-hoc exploratory.",
+            )
         )
         out.append(
             {
                 "id": "H2",
                 "title": "Breaking Conformity & Martingale Collapse + Fallacy Rejection",
                 "status": status,
+                "literal_rule_outcome": "FALSIFIED" if literal_falsified else "NOT_FALSIFIED",
+                "validity_note": h2_validity,
                 "evidence": "; ".join(ev_parts),
             }
         )
@@ -776,6 +932,22 @@ def _evaluate_hypotheses(
     adv_ta = summaries.get("R06_adversarial_zerosum", {}).get("track_a")
     adv_pw = pairwise_a.get("R06_adversarial_zerosum")
     if gfd_ta and adv_ta:
+        # Literal §2 rule: falsified if ECE(GFD) >= ECE(Adv) OR dp_wrong(GFD) >= dp_wrong(Adv) (point estimates).
+        # The preregistered ECE is operationalised by the estimator frozen before any result (commit b7f94c4).
+        ece_estimators = [
+            ("Frozen pre-results (linspace [lo,hi)) [preregistered]", "ece_prereg_frozen"),
+            ("Guo right-closed (lo,hi] [post-hoc canonical]", "ece"),
+            ("Exact left-closed [lo,hi)", "ece_left_closed"),
+            ("Equal-mass 5-bin (ECE^EM)", "ece_adaptive_5bin"),
+            ("Roelofs ECE_sweep (L1)", "ece_sweep"),
+            ("Roelofs ECE_sweep (l2)", "ece_sweep_l2"),
+        ]
+        estimator_table = [
+            {"estimator": name, "gfd": gfd_ta[key], "adv": adv_ta[key], "ece_clause_met": gfd_ta[key] >= adv_ta[key]}
+            for name, key in ece_estimators
+            if gfd_ta.get(key) is not None and adv_ta.get(key) is not None
+        ]
+        lit_key = "ece_prereg_frozen" if gfd_ta.get("ece_prereg_frozen") is not None and adv_ta.get("ece_prereg_frozen") is not None else "ece"
         ece_better = gfd_ta["ece"] < adv_ta["ece"]
         ece_perm = (adv_pw or {}).get("ece_perm") or {}
         ece_ci = (adv_pw or {}).get("ece_diff_ci") or {}
@@ -794,8 +966,25 @@ def _evaluate_hypotheses(
             g_dyn.get("item_wrong_conf_deltas") or [],
             a_dyn.get("item_wrong_conf_deltas") or [],
         )
-        # Confirmatory H3 claims "significantly lower ECE and strictly smaller wrong-answer confidence inflation"
-        status = "SUPPORTED" if (ece_sig and item_inf_better) else "FALSIFIED"
+        literal_falsified = (gfd_ta[lit_key] >= adv_ta[lit_key]) or (not item_inf_better)
+        if literal_falsified:
+            status = "FALSIFIED"
+        else:
+            # Claim requires "significantly lower ECE"; literal rule not met but no significance => not supported.
+            status = "SUPPORTED" if (ece_sig and item_inf_better) else "NOT_SUPPORTED"
+        n_met = sum(r["ece_clause_met"] for r in estimator_table)
+        h3_validity = (
+            f"ECE direction is estimator-dependent: the ECE clause is met under {n_met}/{len(estimator_table)} estimators. "
+            f"The pre-results estimator gives GFD {gfd_ta[lit_key]:.4f} vs Adversarial {adv_ta[lit_key]:.4f}; the right-closed "
+            f"estimator adopted post hoc (review_04) gives {gfd_ta['ece']:.4f} vs {adv_ta['ece']:.4f}. "
+            + (
+                f"{gfd_ta['credence_granularity']['n_on_0p1_edge']}/{gfd_ta['n']} GFD vs {adv_ta['credence_granularity']['n_on_0p1_edge']}/{adv_ta['n']} "
+                "Adversarial credences sit exactly on a 0.1 bin edge, which is why bin-closure conventions disagree. "
+                if gfd_ta.get("credence_granularity") and adv_ta.get("credence_granularity")
+                else ""
+            )
+            + "No estimator shows a significant difference."
+        )
 
         ece_l_txt = (
             f"; exact [lo,hi) ECE {gfd_ta['ece_left_closed']:.4f} vs {adv_ta['ece_left_closed']:.4f}"
@@ -803,7 +992,7 @@ def _evaluate_hypotheses(
             else ""
         )
         ad5_txt = (
-            f"; Nixon 5-bin adapt ECE {gfd_ta['ece_adaptive_5bin']:.4f} vs {adv_ta['ece_adaptive_5bin']:.4f}"
+            f"; equal-mass 5-bin ECE {gfd_ta['ece_adaptive_5bin']:.4f} vs {adv_ta['ece_adaptive_5bin']:.4f}"
             if gfd_ta.get("ece_adaptive_5bin") is not None and adv_ta.get("ece_adaptive_5bin") is not None
             else ""
         )
@@ -840,6 +1029,9 @@ def _evaluate_hypotheses(
                 "id": "H3",
                 "title": "Reducing Adversarial Overconfidence",
                 "status": status,
+                "literal_rule_outcome": "FALSIFIED" if literal_falsified else "NOT_FALSIFIED",
+                "validity_note": h3_validity,
+                "estimator_table": estimator_table,
                 "evidence": (
                     f"Guo (2017) right-closed ECE: GFD {gfd_ta['ece']:.4f} vs Adversarial {adv_ta['ece']:.4f} "
                     + (
@@ -858,10 +1050,12 @@ def _evaluate_hypotheses(
                         if g_ag_inf is not None and a_ag_inf is not None
                         else ""
                     )
-                    + (
-                        "Meets confirmatory H3 criteria."
-                        if status == "SUPPORTED"
-                        else "Fails confirmatory H3: no statistically significant ECE reduction (and sign flips across [lo,hi), 5-bin adaptive, and Roelofs ECE_sweep; GFD underconfident)."
+                    + {
+                        "SUPPORTED": "Meets confirmatory H3 criteria.",
+                        "NOT_SUPPORTED": "Literal rule not met, but no significant ECE reduction: not supported.",
+                    }.get(
+                        status,
+                        f"Literal rule met: preregistered (frozen pre-results) ECE GFD {gfd_ta[lit_key]:.4f} >= Adversarial {adv_ta[lit_key]:.4f}.",
                     )
                 ),
             }
@@ -918,6 +1112,18 @@ def _evaluate_hypotheses(
                 "id": "H4",
                 "title": "Causal Role of Steelman Gate (ITT & Calibration)",
                 "status": status,
+                # Literal: falsified only if NoSteelman matches/beats GFD on BOTH ITT approval and Track A.
+                "literal_rule_outcome": (
+                    "FALSIFIED"
+                    if (itt_p.get("real_mean_b") is not None and itt_p["real_mean_b"] >= itt_p["real_mean_a"] and not (acc_sig or br_sig))
+                    else "NOT_FALSIFIED"
+                ),
+                "validity_note": (
+                    f"ITT arm confounded: {ph_cnt}/{ph_tot} R09a Round-1 steelman fields were the literal placeholder "
+                    "'omitted in ablation', so the ITT drop measures the placeholder, not the gate. N=12 paired Track A items."
+                    if itt_confounded
+                    else "N=12 paired Track A items."
+                ),
                 "evidence": (
                     f"{itt_txt}Paired Track A (N={ns['n_paired']}): Acc {ns['acc_a']*100:.1f}% vs {ns['acc_b']*100:.1f}%, "
                     f"Top-1 Brier {ns['brier_a']:.4f} vs {ns['brier_b']:.4f} (Wx p={ns['brier_wilcoxon']['p_value']:.4f}{wl_txt}){bm_txt}; "
@@ -979,6 +1185,12 @@ def _evaluate_hypotheses(
                 "id": "H5",
                 "title": "Epistemic Belief Diversity vs. Random Persona & Homogeneous Controls",
                 "status": status,
+                "literal_rule_outcome": "FALSIFIED" if status == "FALSIFIED" else "NOT_FALSIFIED",
+                "validity_note": (
+                    f"Low power: N_A={rp_a['n_paired']}/{hm_a['n_paired']} paired Track A items and Track B N=6/4; "
+                    "'matches within 95% CIs' is a CI-overlap rule, not a preregistered equivalence test (TOST), so the "
+                    "falsification reflects absence of evidence for a difference rather than evidence of equivalence."
+                ),
                 "evidence": (
                     f"vs RandomPersona (N_A={rp_a['n_paired']}): Acc {rp_a['acc_a']*100:.1f}% vs {rp_a['acc_b']*100:.1f}%, "
                     f"Top-1 Brier {rp_a['brier_a']:.4f} vs {rp_a['brier_b']:.4f} (CI [{rp_a['brier_diff_ci']['ci_lo']:+.4f}, {rp_a['brier_diff_ci']['ci_hi']:+.4f}], Wx p={rp_a['brier_wilcoxon']['p_value']:.4f})"
@@ -1019,6 +1231,23 @@ def _evaluate_hypotheses(
                 "id": "H6",
                 "title": "Consensus-Free Synthesis vs. Forced Consensus",
                 "status": status,
+                # Literal: falsified only if ForcedConsensus has equal-or-better Brier AND equal-or-better MTS.
+                "literal_rule_outcome": (
+                    "NOT_FALSIFIED"
+                    if fc["brier_b"] > fc["brier_a"]
+                    else ("UNTESTABLE" if ms_untestable else ("FALSIFIED" if (ms_b["rate"] or 0.0) >= (ms_a["rate"] or 0.0) else "NOT_FALSIFIED"))
+                ),
+                "validity_note": (
+                    f"Top-1 Brier (preregistered) favours GFD-Full ({fc['brier_a']:.4f} vs {fc['brier_b']:.4f}) but not "
+                    f"significantly (N={fc['n_paired']}); Minority-Truth Survival is untestable here."
+                    + (
+                        f" Across all {agg_g['n']} Track A items the GFD-Full synthesizer overrode its agents' final-round majority on "
+                        f"{agg_g['n_overrides']} items ({agg_g['overrides_right_to_wrong']} right->wrong, {agg_g['overrides_wrong_to_right']} wrong->right; "
+                        "audit_06.common_aggregator)."
+                        if agg_g
+                        else ""
+                    )
+                ),
                 "evidence": (
                     f"Strictly paired N={fc['n_paired']}: Acc {fc['acc_a']*100:.1f}% vs {fc['acc_b']*100:.1f}%; "
                     f"Top-1 Brier {fc['brier_a']:.4f} vs {fc['brier_b']:.4f} (Wx p={fc['brier_wilcoxon']['p_value']:.4f}){bm_txt}; "

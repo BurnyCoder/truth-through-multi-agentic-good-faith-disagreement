@@ -187,6 +187,56 @@ def _check_fallacy_rejected(item: BenchmarkItem, final_choice: str, synthesis_te
     return bool(has_flag or (has_kw and has_refute_cue))
 
 
+_AUDIT_SECTION_LIMITS: tuple[tuple[str, str, int | None], ...] = (
+    ("Steelmen", "verified_steelmen", 4),
+    ("Cruxes", "load_bearing_cruxes", 4),
+    ("Conditional Advice", "conditional_recommendations", 3),
+    ("Minority Dissent", "minority_dissent_preserved", None),
+)
+
+
+def audit_candidate_sections(rec: dict[str, Any]) -> list[tuple[str, str]]:
+    """Ordered (label, text) sections a pairwise judge sees for one Track B answer (headline, summary, synthesis)."""
+    sections = [("Headline", str(rec.get("final_choice", ""))), ("Summary", str(rec.get("final_summary", "")))]
+    syn = rec.get("synthesis") or {}
+    for label, key, limit in _AUDIT_SECTION_LIMITS:
+        val = syn.get(key)
+        if val:
+            sections.append((label, " | ".join(val[:limit]) if limit is not None else str(val)))
+    return sections
+
+
+def format_audit_candidate(
+    rec: dict[str, Any], *, mode: Literal["legacy", "balanced"] = "legacy", max_chars: int = 1600
+) -> str:
+    """Render one Track B answer for the R11/R11b pairwise judge within `max_chars` characters.
+
+    Local context: `legacy` is the exact original R11 formatter (join, then hard cut at `max_chars`), which cut
+    every GFD-Full and Adversarial map before its `Cruxes` section (review_06). `balanced` keeps every section
+    by water-filling the character budget: short sections stay whole and the leftover is split evenly among
+    the long ones (max-min fair allocation), so equal length no longer means unequal content.
+    """
+    sections = audit_candidate_sections(rec)
+    if mode == "legacy":
+        return "\n".join(f"{label}: {text}" for label, text in sections)[:max_chars]
+    overhead = sum(len(label) + 2 for label, _ in sections) + (len(sections) - 1)
+    budget = max(0, max_chars - overhead)
+    alloc = {i: 0 for i in range(len(sections))}
+    pending = sorted(range(len(sections)), key=lambda i: len(sections[i][1]))
+    while pending:
+        share = budget // len(pending)
+        i = pending[0]
+        if len(sections[i][1]) <= share:
+            alloc[i] = len(sections[i][1])
+            budget -= alloc[i]
+            pending.pop(0)
+        else:
+            for j in pending:
+                alloc[j] = share
+            break
+    return "\n".join(f"{label}: {text[: alloc[i]]}" for i, (label, text) in enumerate(sections))
+
+
 class DeliberationEngine:
     """Executes any ProtocolConfig on a BenchmarkItem with per-turn JSONL logging."""
 
@@ -307,7 +357,7 @@ class DeliberationEngine:
         )
 
     async def _run_self_consistency(self, item: BenchmarkItem, cfg: ProtocolConfig, turns_path: Path) -> dict[str, Any]:
-        """Compute-matched independent sampling + majority vote & mean probability aggregation."""
+        """Call-matched independent sampling (15 calls/item; not token-matched) + majority vote & mean probability aggregation."""
         q_text = item.format_prompt_question()
         sys_p = single_direct_system(item.track)
 
@@ -1124,8 +1174,13 @@ class DeliberationEngine:
         records_b: dict[str, dict[str, Any]],
         label_a: str,
         label_b: str,
+        format_mode: Literal["legacy", "balanced"] = "legacy",
     ) -> list[dict[str, Any]]:
-        """Secondary Track B pairwise rubric evaluation with strict [A,B] and [B,A] position swap control."""
+        """Secondary Track B pairwise rubric evaluation with strict [A,B] and [B,A] position swap control.
+
+        `format_mode="legacy"` reproduces the original R11 judge inputs (hard 1,600-char cut); `"balanced"` is the
+        post-hoc R11b repair that keeps every section of each candidate within the same 1,600-char budget.
+        """
         run_dir = self.runs_dir / run_id
         run_dir.mkdir(parents=True, exist_ok=True)
         out_path = run_dir / f"audit_{label_a}_vs_{label_b}.jsonl"
@@ -1137,26 +1192,12 @@ class DeliberationEngine:
                     rec = json.loads(line)
                     existing[rec["item_id"]] = rec
 
-        def _format_candidate(rec: dict[str, Any]) -> str:
-            parts = [f"Headline: {rec.get('final_choice', '')}", f"Summary: {rec.get('final_summary', '')}"]
-            syn = rec.get("synthesis") or {}
-            if syn.get("verified_steelmen"):
-                parts.append("Steelmen: " + " | ".join(syn["verified_steelmen"][:4]))
-            if syn.get("load_bearing_cruxes"):
-                parts.append("Cruxes: " + " | ".join(syn["load_bearing_cruxes"][:4]))
-            if syn.get("conditional_recommendations"):
-                parts.append("Conditional Advice: " + " | ".join(syn["conditional_recommendations"][:3]))
-            if syn.get("minority_dissent_preserved"):
-                parts.append("Minority Dissent: " + str(syn["minority_dissent_preserved"]))
-            # Length-normalize to max 1600 chars to control verbosity bias
-            return "\n".join(parts)[:1600]
-
         sys_p = pairwise_audit_system()
         for it in items:
             if it.item_id in existing or it.item_id not in records_a or it.item_id not in records_b:
                 continue
-            cand_a = _format_candidate(records_a[it.item_id])
-            cand_b = _format_candidate(records_b[it.item_id])
+            cand_a = format_audit_candidate(records_a[it.item_id], mode=format_mode)
+            cand_b = format_audit_candidate(records_b[it.item_id], mode=format_mode)
 
             ab_res, ba_res = await asyncio.gather(
                 self.client.invoke_structured(
@@ -1193,6 +1234,10 @@ class DeliberationEngine:
                 "calibration": _resolve(v_ab.winner_calibration, v_ba.winner_calibration),
                 "ab_raw": v_ab.model_dump(),
                 "ba_raw": v_ba.model_dump(),
+                # Exact judge inputs (added in review_06) so section composition can be audited after the fact.
+                "format_mode": format_mode,
+                "judge_input_a": cand_a,
+                "judge_input_b": cand_b,
                 "cost_usd": round(ab_res.cost_usd + ba_res.cost_usd, 8),
             }
             with out_path.open("a", encoding="utf-8") as fh:

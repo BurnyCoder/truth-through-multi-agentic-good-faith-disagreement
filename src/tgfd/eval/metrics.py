@@ -21,9 +21,10 @@ Mathematical Grounding:
   Canonical M=10 uniform binning uses exact Decimal right-closed intervals [0, 0.1], (0.1, 0.2], ..., (0.9, 1.0]
   following Guo et al. (ICML 2017, arXiv:1706.04599), eliminating IEEE-754 floating-point boundary artifacts
   (where np.linspace produces 0.6000000000000001 and misbins exact 0.3, 0.6, 0.7 confidences). We also compute
-  exact left-closed [lo, hi) ECE, order-invariant fixed-K equal-mass adaptive ECE (Nixon et al., CVPRW 2019,
-  arXiv:1904.01685), monotonic equal-mass sweep ECE (ECE_sweep; Roelofs et al., AISTATS 2022, arXiv:2012.08668),
-  and signed calibration bias (mean_confidence - accuracy).
+  exact left-closed [lo, hi) ECE, the frozen pre-results estimator (float np.linspace edges, [lo, hi) bins; commit
+  b7f94c4, named by the preregistered H3 rule), top-label fixed-K equal-mass ECE^EM_BIN and monotonic equal-mass
+  sweep ECE (ECE_sweep, L1 and l2; Roelofs et al., AISTATS 2022, arXiv:2012.08668; NOT the classwise ACE of
+  Nixon et al., CVPRW 2019, arXiv:1904.01685), and signed calibration bias (mean_confidence - accuracy).
 """
 
 from __future__ import annotations
@@ -107,20 +108,38 @@ def compute_ece(
     probs: list[float],
     n_bins: int = 10,
     *,
-    binning: Literal["right_closed", "left_closed"] = "right_closed",
+    binning: Literal["right_closed", "left_closed", "linspace_left_closed"] = "right_closed",
 ) -> tuple[float, list[dict[str, float]]]:
     """Exact Decimal-boundary Expected Calibration Error plus per-bin reliability curve data.
 
     Default `binning="right_closed"` follows Guo et al. (ICML 2017, arXiv:1706.04599):
     bin 0 is [0, 1/M], bins 1..M-1 are (m/M, (m+1)/M].
     `binning="left_closed"` uses exact [m/M, (m+1)/M) with last bin [(M-1)/M, 1.0].
+    `binning="linspace_left_closed"` reproduces the pre-results implementation frozen in commit b7f94c4
+    (float `np.linspace(0, 1, M+1)` edges with [lo, hi) bins), i.e. the estimator in force when the
+    preregistration was committed. Float edges 0.30000000000000004, 0.6000000000000001 and 0.7000000000000001
+    send exact credences 0.3/0.6/0.7 to the lower bin, so it is neither purely left- nor right-closed.
     """
     if not y_true:
         return float("nan"), []
     y = np.asarray(y_true, dtype=float)
     p = np.clip(np.asarray(probs, dtype=float), 0.0, 1.0)
-    p_dec = [_exact_decimal_prob(float(v)) for v in p]
     n = len(y)
+    if binning == "linspace_left_closed":
+        edges = np.linspace(0.0, 1.0, n_bins + 1)
+        masks = [
+            (p >= edges[i]) & ((p <= edges[i + 1]) if i == n_bins - 1 else (p < edges[i + 1])) for i in range(n_bins)
+        ]
+        ece_f = 0.0
+        bins_f: list[dict[str, float]] = []
+        for i, mask in enumerate(masks):
+            cnt = int(np.sum(mask))
+            if cnt:
+                acc, conf = float(np.mean(y[mask])), float(np.mean(p[mask]))
+                ece_f += (cnt / n) * abs(acc - conf)
+                bins_f.append({"bin_lo": float(edges[i]), "bin_hi": float(edges[i + 1]), "count": cnt, "acc": acc, "conf": conf})
+        return float(ece_f), bins_f
+    p_dec = [_exact_decimal_prob(float(v)) for v in p]
     m_dec = Decimal(n_bins)
 
     ece = 0.0
@@ -148,67 +167,75 @@ def compute_ece(
     return float(ece), bins_out
 
 
-def compute_adaptive_ece(y_true: list[int], probs: list[float], n_bins: int = 5) -> float:
-    """Order-invariant equal-mass fixed-K adaptive ECE (Nixon et al., CVPRW 2019, arXiv:1904.01685).
+def _equal_mass_sorted(y: np.ndarray, p: np.ndarray, tie_average: bool) -> tuple[np.ndarray, np.ndarray]:
+    """Sort (y, p) by confidence for equal-mass binning, optionally averaging labels within tied-confidence groups.
 
-    Tied confidence values (common for rounded LLM probabilities) share their tie-group
-    empirical accuracy before splitting into equal-mass bins so the estimate is strictly
-    invariant to arbitrary input item ordering.
+    Local context: LLM credences are heavily rounded (e.g. 13/45 GFD-Full credences are exactly 0.60), so a
+    stable sort followed by `np.array_split` would let input order decide which tied items fall in which bin.
+    `tie_average=True` (repo addition, not in Nixon et al. 2019 or Roelofs et al. 2022) replaces each tied
+    group's labels by the group mean, making the estimate permutation-invariant; `tie_average=False` is the
+    plain published algorithm (stable mergesort on confidence, as in `np.argsort(kind="mergesort")`).
+    """
+    p_key = np.round(p, 12)
+    y_used = y.copy()
+    if tie_average:
+        for val in np.unique(p_key):
+            mask = p_key == val
+            if int(np.sum(mask)) > 1:
+                y_used[mask] = float(np.mean(y[mask]))
+    order = np.argsort(p_key, kind="mergesort")
+    return y_used[order], p[order]
+
+
+def _binned_ece(ys: np.ndarray, ps: np.ndarray, n_bins: int, norm_p: int = 1) -> float:
+    """Bin-weighted L_p calibration error over `n_bins` equal-mass bins (Roelofs et al. 2022, Eq. 2 with p-norm)."""
+    n = len(ys)
+    total = 0.0
+    for cy, cp in zip(np.array_split(ys, n_bins), np.array_split(ps, n_bins)):
+        if len(cy) > 0:
+            total += (len(cy) / n) * abs(float(np.mean(cy)) - float(np.mean(cp))) ** norm_p
+    return float(total ** (1.0 / norm_p))
+
+
+def compute_adaptive_ece(
+    y_true: list[int], probs: list[float], n_bins: int = 5, *, tie_average: bool = True
+) -> float:
+    """Top-label, bin-weighted, equal-mass ECE with a fixed number of bins (ECE^EM_BIN).
+
+    This is the equal-mass ("adaptive binning") ECE of Roelofs et al. (AISTATS 2022, arXiv:2012.08668, Sec. 3)
+    and Nguyen & O'Connor (EMNLP 2015). It is NOT Nixon et al.'s (CVPRW 2019, arXiv:1904.01685) ACE, which
+    averages classwise calibration errors over all K classes without bin-count weighting.
     """
     if not y_true:
         return float("nan")
     y = np.asarray(y_true, dtype=float)
     p = np.clip(np.asarray(probs, dtype=float), 0.0, 1.0)
-    n = len(y)
-    k = max(1, min(int(n_bins), n))
-    # Replace tied p values' y entries with tie-group mean so equal-mass bin splits are permutation-invariant
-    p_key = np.round(p, 12)
-    y_tied = y.copy()
-    for val in np.unique(p_key):
-        mask = p_key == val
-        if int(np.sum(mask)) > 1:
-            y_tied[mask] = float(np.mean(y[mask]))
-    order = np.argsort(p_key, kind="mergesort")
-    ys, ps = y_tied[order], p[order]
-    ece = 0.0
-    for cy, cp in zip(np.array_split(ys, k), np.array_split(ps, k)):
-        if len(cy) > 0:
-            ece += (len(cy) / n) * abs(float(np.mean(cy)) - float(np.mean(cp)))
-    return float(ece)
+    ys, ps = _equal_mass_sorted(y, p, tie_average)
+    return _binned_ece(ys, ps, max(1, min(int(n_bins), len(y))))
 
 
-def compute_ece_sweep(y_true: list[int], probs: list[float]) -> tuple[float, int]:
-    """Order-invariant monotonic equal-mass sweep ECE (ECE_sweep; Roelofs et al., AISTATS 2022, arXiv:2012.08668).
+def compute_ece_sweep(
+    y_true: list[int], probs: list[float], *, norm_p: int = 1, tie_average: bool = True
+) -> tuple[float, int]:
+    """Monotonic equal-mass sweep ECE (ECE_sweep; Roelofs et al., AISTATS 2022, arXiv:2012.08668, Eq. 8 / Alg. 1).
 
-    Selects the largest number of equal-mass bins b in 1..N whose empirical bin accuracies
-    remain non-decreasing (preserving monotonicity of the empirical calibration curve).
+    Increases the number of equal-mass bins b = 1, 2, ... and keeps the largest b before the first bin whose
+    empirical accuracy breaks monotonic non-decrease. `norm_p=2` matches the l2 norm used in Roelofs et al.'s
+    experiments; `norm_p=1` (default, kept for continuity with earlier reports) is the L1 analogue of Guo ECE.
     """
     if not y_true:
         return float("nan"), 0
     y = np.asarray(y_true, dtype=float)
     p = np.clip(np.asarray(probs, dtype=float), 0.0, 1.0)
-    n = len(y)
-    p_key = np.round(p, 12)
-    y_tied = y.copy()
-    for val in np.unique(p_key):
-        mask = p_key == val
-        if int(np.sum(mask)) > 1:
-            y_tied[mask] = float(np.mean(y[mask]))
-    order = np.argsort(p_key, kind="mergesort")
-    ys, ps = y_tied[order], p[order]
+    ys, ps = _equal_mass_sorted(y, p, tie_average)
     best_b = 1
-    for b in range(2, n + 1):
-        cys = np.array_split(ys, b)
-        means = [float(np.mean(c)) for c in cys]
+    for b in range(2, len(y) + 1):
+        means = [float(np.mean(c)) for c in np.array_split(ys, b)]
         if all(means[i] <= means[i + 1] + 1e-12 for i in range(len(means) - 1)):
             best_b = b
         else:
             break
-    ece = 0.0
-    for cy, cp in zip(np.array_split(ys, best_b), np.array_split(ps, best_b)):
-        if len(cy) > 0:
-            ece += (len(cy) / n) * abs(float(np.mean(cy)) - float(np.mean(cp)))
-    return float(ece), int(best_b)
+    return _binned_ece(ys, ps, best_b, norm_p), int(best_b)
 
 
 def compute_roc_auc(real_scores: list[float], decoy_scores: list[float]) -> float:
@@ -484,6 +511,14 @@ def summarize_run_records(
         ece_left, _ = compute_ece(y, p, n_bins=10, binning="left_closed")
         ece_adapt5 = compute_adaptive_ece(y, p, n_bins=5)
         ece_sweep, ece_sweep_bins = compute_ece_sweep(y, p)
+        # review_06 estimator-sensitivity variants: frozen pre-results estimator, l2 sweep, no tie-averaging.
+        ece_frozen, _ = compute_ece(y, p, n_bins=10, binning="linspace_left_closed")
+        ece_sweep_l2, _ = compute_ece_sweep(y, p, norm_p=2)
+        ece_sweep_untied, _ = compute_ece_sweep(y, p, tie_average=False)
+        ece_adapt5_untied = compute_adaptive_ece(y, p, n_bins=5, tie_average=False)
+        # Credence granularity: share of credences sitting exactly on a 0.1 bin edge drives left/right-closed flips.
+        on_edge = sum(1 for v in p if abs(round(v * 10) - v * 10) < 1e-9)
+        modal_val, modal_cnt = max(((v, p.count(v)) for v in set(p)), key=lambda t: (t[1], -t[0]))
         acc = float(np.mean(y))
         mean_conf = float(np.mean(p))
         brier = compute_brier(y, p)
@@ -525,6 +560,16 @@ def summarize_run_records(
             "ece_adaptive_5bin": ece_adapt5,
             "ece_sweep": ece_sweep,
             "ece_sweep_bins": ece_sweep_bins,
+            "ece_prereg_frozen": ece_frozen,
+            "ece_sweep_l2": ece_sweep_l2,
+            "ece_sweep_untied": ece_sweep_untied,
+            "ece_adaptive_5bin_untied": ece_adapt5_untied,
+            "credence_granularity": {
+                "n_on_0p1_edge": on_edge,
+                "n_distinct": len(set(p)),
+                "modal_value": modal_val,
+                "modal_count": modal_cnt,
+            },
             "signed_overconfidence": float(mean_conf - acc),
             "log_loss": ll,
             "mean_confidence": mean_conf,

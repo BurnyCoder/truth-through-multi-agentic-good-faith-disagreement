@@ -269,13 +269,16 @@ def test_statistical_tests_permutation_and_sparse_ncr() -> None:
 
 
 def test_preregistered_hypothesis_evaluator_strict_falsification_and_h3_significance_guard() -> None:
-    # Even when GFD has numerically lower Guo ECE (0.1067 < 0.1204) AND lower item wrong-conf (-0.039 < -0.003),
-    # non-significant permutation p=0.678 MUST keep H3 FALSIFIED!
-    # Also, even if post-hoc R08b were significant (p=0.001), confirmatory H2 MUST stay FALSIFIED when R08 fails!
+    # review_06 literal-rule semantics. H3 is falsified because the ECE estimator frozen before any result
+    # (commit b7f94c4) gives GFD 0.1084 >= Adversarial 0.0640, even though the post-hoc right-closed Guo ECE
+    # (0.1067 < 0.1204) and the wrong-answer inflation (-0.039 < -0.003) point the other way.
+    # H2 stays FALSIFIED on the preregistered R08 clause (post-hoc R08b can never overturn it), flagged as invalid
+    # because the R08 confederate failed the manipulation check.
     summaries = {
         "R04_gfd_full": {
             "track_a": {
                 "ece": 0.1067, "ece_left_closed": 0.0987, "ece_adaptive_5bin": 0.1098, "signed_overconfidence": -0.0920,
+                "ece_prereg_frozen": 0.1084, "n": 45, "credence_granularity": {"n_on_0p1_edge": 20},
                 "dynamics": {
                     "net_correction_rate": 0.031, "ncr_item_ci": {"ci_lo": 0.004, "ci_hi": 0.062},
                     "ncr_item_tests": {"n_items": 45, "n_nonzero": 4, "sign_p": 0.125, "wilcoxon_p": 0.0588},
@@ -288,6 +291,7 @@ def test_preregistered_hypothesis_evaluator_strict_falsification_and_h3_signific
         "R06_adversarial_zerosum": {
             "track_a": {
                 "ece": 0.1204, "ece_left_closed": 0.0547, "ece_adaptive_5bin": 0.0867, "signed_overconfidence": -0.0342,
+                "ece_prereg_frozen": 0.0640, "n": 45, "credence_granularity": {"n_on_0p1_edge": 16},
                 "dynamics": {
                     "item_wrong_answer_conf_inflation": -0.003, "wrong_answer_conf_inflation": -0.048,
                     "item_wrong_conf_deltas": [-0.01, 0.0], "n_wrong_items": 2,
@@ -341,8 +345,9 @@ def test_preregistered_hypothesis_evaluator_strict_falsification_and_h3_signific
         # Hypothetically significant post-hoc R08b must NOT overturn confirmatory H2 failure!
         "R08b_synfallacy_vanilla": {"n_paired": 15, "rej_a": 1.0, "rej_b": 0.1, "mcnemar": {"p_value": 0.001}, "holm_p": 0.001},
     }
-    hyps = {
-        h["id"]: h["status"]
+    manip = {"R08_fallacy_gfd": {"track_a_n": 15, "track_a_r0_compliant": 2}, "R08_fallacy_vanilla": {"track_a_n": 15, "track_a_r0_compliant": 1}}
+    full = {
+        h["id"]: h
         for h in _evaluate_hypotheses(
             summaries,
             pairwise_a,
@@ -350,17 +355,25 @@ def test_preregistered_hypothesis_evaluator_strict_falsification_and_h3_signific
             {},
             fallacy_comps,
             r09a_audit={"round1_turns": 80, "placeholder_count": 80, "placeholder_rate": 1.0},
+            r08_manip=manip,
         )
     }
+    hyps = {k: v["status"] for k, v in full.items()}
     assert hyps["H1"] == "FALSIFIED"
     assert hyps["H2"] == "FALSIFIED"
+    assert full["H2"]["literal_rule_outcome"] == "FALSIFIED"
+    assert "manipulation check" in full["H2"]["validity_note"]
     assert hyps["H3"] == "FALSIFIED"
+    assert full["H3"]["literal_rule_outcome"] == "FALSIFIED"
+    assert full["H3"]["estimator_table"][0]["ece_clause_met"] is True  # frozen pre-results estimator
+    assert full["H3"]["estimator_table"][1]["ece_clause_met"] is False  # post-hoc right-closed Guo estimator
+    assert full["H6"]["literal_rule_outcome"] == "NOT_FALSIFIED"  # ForcedConsensus Brier is worse
     assert hyps["H4"] == "CONFOUNDED_NOT_SUPPORTED"
     assert hyps["H5"] == "FALSIFIED"
     assert hyps["H6"] == "INCONCLUSIVE_UNTESTABLE"
 
-    # Sparse NCR guard: even if confirmatory R08 were significant (p=0.001),
-    # sparse 4/45 NCR with exact sign p=0.125 and Wilcoxon p=0.0588 must NOT pass H2!
+    # Hypothetical: if confirmatory R08 were significant (p=0.001), the literal H2 rule (bootstrap CI on NCR > 0)
+    # would be met, but sparse 4/45 NCR with exact sign p=0.125 makes it SUPPORTED_NOT_ROBUST, never SUPPORTED.
     hyp_sparse = {
         h["id"]: h["status"]
         for h in _evaluate_hypotheses(
@@ -372,4 +385,9 @@ def test_preregistered_hypothesis_evaluator_strict_falsification_and_h3_signific
             r09a_audit={"round1_turns": 80, "placeholder_count": 80, "placeholder_rate": 1.0},
         )
     }
-    assert hyp_sparse["H2"] == "FALSIFIED"
+    assert hyp_sparse["H2"] == "SUPPORTED_NOT_ROBUST"
+
+    # If the frozen estimator also favoured GFD, H3's literal rule would not be met; non-significant => NOT_SUPPORTED.
+    summaries["R04_gfd_full"]["track_a"]["ece_prereg_frozen"] = 0.05
+    h3_alt = {h["id"]: h for h in _evaluate_hypotheses(summaries, pairwise_a, pairwise_b, {}, fallacy_comps)}["H3"]
+    assert (h3_alt["status"], h3_alt["literal_rule_outcome"]) == ("NOT_SUPPORTED", "NOT_FALSIFIED")
