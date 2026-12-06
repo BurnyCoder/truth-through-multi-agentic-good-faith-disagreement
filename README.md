@@ -449,6 +449,7 @@ uv run tgfd ask "Which AI should I use for low-data medical triage?" --panel-siz
 # 6. Reproduce the full pipeline and analysis
 uv run tgfd prepare-data --dev-per-bench 10 --test-per-bench 15
 uv run tgfd run --stage batch1   # ... through batch5; post-hoc R11b: --stage r11b
+uv run tgfd run --stage seeds    # R12: seeds 2 and 3 of R01-R06 on the 45 Track A items (prereg §11, ~$6.5, resumable)
 uv run tgfd analyze              # metrics, figures, generated tables, bundle
 typst compile reports/paper.typ reports/paper.pdf
 ```
@@ -459,7 +460,7 @@ typst compile reports/paper.typ reports/paper.pdf
 - [x] Literature & SoTA reviews, time-stamped preregistration, modular `tgfd` codebase, offline tests
 - [x] Full experimental execution (`R00`–`R11`, `R08b`), audited figures (`fig1`–`fig7`), paper, GitHub Pages explorer
 - [x] Independent audit review_06: literal-rule verdicts, common-aggregator, mobility, token and cluster re-analyses, balanced R11b re-judging, generated tables and claims tests
-- [ ] Replicate the core 45 items with ≥3 seeds per condition, so that run-to-run variance enters the CIs (currently one run per condition)
+- [ ] **In progress (R12):** replicate the six core conditions on the 45 Track A items with seeds 2 and 3 (3 runs per condition), preregistered in [§11](reports/preregistration.md) before any R12 call; run matrix in [planned-runs.md](reports/planned-runs.md). The owner raised the hard stop to $17.00 for it (estimate ≈ $6.47).
 - [ ] Use a common aggregator *by design* (the same synthesizer or the same majority vote for all protocols)
 - [ ] Rerun clean single-flag ablations (free-text NoSteelman, isolated NoCrux, `min_length=2` ITT schema, K-matched Track B panels, non-contrarian Adversarial baseline) at N ≥ 100
 - [ ] Replicate on open-weight models whose baseline calibration is weaker than Haiku 5.5's, and measure benchmark contamination
