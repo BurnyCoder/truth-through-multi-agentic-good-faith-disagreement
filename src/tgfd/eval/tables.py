@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from tgfd.config import PROJECT_ROOT, REPORTS_DIR
+from tgfd.config import CORE_RUNS, PROJECT_ROOT, REPORTS_DIR
 
 Table = tuple[list[str], list[list[str]]]
 
@@ -296,11 +296,37 @@ def seed_secondary_table(b: dict[str, Any]) -> Table:
     d = rm["gfd_minus_vanilla"]
     rows.append(["RM1: answer-change rate, GFD-Full vs Vanilla-MAD", f"{pg['any_change']}/{pg['pairs']} ({_pct(pg['change_rate'])}) vs {pv['any_change']}/{pv['pairs']} ({_pct(pv['change_rate'])})",
                  f"per-item diff {_f(d['diff_mean'])} [{_f(d['ci_lo'])}, {_f(d['ci_hi'])}]; Wilcoxon p={_p(rm['wilcoxon']['p_value'])}"])
+    # Direction of the changes (descriptive): right->wrong agent changes per debate protocol, pooled over seeds.
+    rows.append(["RM1 (descriptive): right→wrong / wrong→right agent changes",
+                 "; ".join(f"{sr['per_seed'][n]['condition']} {v['r_to_w']} / {v['w_to_r']} of {v['pairs']}" for n, v in rm["pooled"].items()), "—"])
+    return head, rows
+
+
+def seed_cost_table(b: dict[str, Any]) -> Table:
+    """R12 confound check (descriptive, not preregistered): Track A calls, output tokens and USD per item by seed.
+
+    Seed 1 ran on 2026-11-22 and seeds 2-3 on 2026-12-06 (Claude CLI 2.1.336), so any systematic shift in output
+    length between seed 1 and seeds 2-3 means that seed-to-seed variance mixes sampling noise with model/CLI drift.
+    Numbers come from `audit_06.token_accounting` (budget_events.jsonl rows keyed by run id and item).
+    """
+    sr = _seed_block(b)
+    tok = b["audit_06"]["token_accounting"]
+    seeds = [str(k) for k in sr["seeds_used"]]
+    prefix = {name: p for p, name in CORE_RUNS}
+    head = ["Condition", "Calls / item by seed", "Output tokens / item by seed", "Output tokens, seeds 2–3 vs seed 1", "USD / item by seed"]
+    rows = []
+    for name, v in sr["per_seed"].items():
+        cells = [tok[f"{prefix[name]}_{name}" if k == "1" else f"R12_s{k}_{name}"]["A"] for k in seeds]
+        later = [c["output_tokens_per_item"] for c in cells[1:]]
+        ratio = sum(later) / len(later) / cells[0]["output_tokens_per_item"] - 1.0
+        rows.append([v["condition"], " / ".join(f"{c['calls_per_item']:.1f}" for c in cells), " / ".join(f"{c['output_tokens_per_item']:,.0f}" for c in cells),
+                     f"{100 * ratio:+.1f}%", " / ".join(f"{c['usd_per_item']:.4f}" for c in cells)])
     return head, rows
 
 
 TABLES = {
     "seed_summary": seed_summary_table,
+    "seed_cost": seed_cost_table,
     "seed_tests": seed_tests_table,
     "seed_verdicts": seed_verdicts_table,
     "seed_secondary": seed_secondary_table,
