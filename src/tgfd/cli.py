@@ -392,7 +392,8 @@ async def _cmd_run_stage(args: argparse.Namespace) -> None:
     elif stage == "r11b":
         # Post-hoc R11b (review_06): same swap-controlled judge, but `balanced` candidate formatting so that every
         # section (incl. Cruxes) of each Track B answer survives the shared 1,600-char budget (~$0.05, 64 calls).
-        print(f"[r11b] Running R11b balanced-format Swap-Controlled Track B Audit (N={len(track_b)})...")
+        # Only items with a Track B record in *both* runs are judged (16 of the 24-item pool, as in R11).
+        print(f"[r11b] Running R11b balanced-format Swap-Controlled Track B Audit (pool N={len(track_b)})...")
         gfd_map = {r["item_id"]: r for r in load_run_items(RUNS_DIR / "R04_gfd_full") if r.get("track") == "B"}
         for other_rid, other_lbl in [("R05_vanilla_mad", "Vanilla-MAD"), ("R06_adversarial_zerosum", "Adversarial-ZeroSum")]:
             other_map = {r["item_id"]: r for r in load_run_items(RUNS_DIR / other_rid) if r.get("track") == "B"}
