@@ -215,7 +215,95 @@ def clustered_table(b: dict[str, Any]) -> Table:
     return head, rows
 
 
+def _seed_block(b: dict[str, Any]) -> dict[str, Any]:
+    """R12 results; KeyError (table skipped) until at least two complete seeds exist."""
+    sr = b["seed_replication"]
+    if "per_seed" not in sr:
+        raise KeyError("seed_replication not available")
+    return sr
+
+
+def seed_summary_table(b: dict[str, Any]) -> Table:
+    """R12: each condition's metric in every seed, the between-seed SD, and items whose correctness varies by seed."""
+    sr = _seed_block(b)
+    seeds = [str(k) for k in sr["seeds_used"]]
+    head = ["Condition", f"Accuracy, seeds {'/'.join(seeds)} (SD)", "Top-1 Brier by seed (SD)", "Frozen ECE by seed (SD)", "Guo ECE by seed (SD)",
+            "Items with seed-dependent correctness", "Pooled accuracy / Brier"]
+    rows = []
+    for name, v in sr["per_seed"].items():
+        bs, sd, pooled = v["by_seed"], v["sd"], sr["pooled"][name]
+        cell = lambda m, fmt: " / ".join(fmt(bs[k][m]) for k in seeds) + f" ({fmt(sd[m])})"  # noqa: E731
+        rows.append([v["condition"], cell("accuracy", _pct), cell("brier", _f), cell("ece_frozen", _f), cell("ece_guo", _f),
+                     f"{round(v['item_instability'] * sr['n_items'])}/{sr['n_items']} ({_pct(v['item_instability'])})",
+                     f"{_pct(pooled['accuracy'])} / {_f(pooled['brier'])} (N={pooled['n']})"])
+    return head, rows
+
+
+def seed_tests_table(b: dict[str, Any]) -> Table:
+    """R12 confirmatory tests: RH1 on per-item means over seeds (Holm m=6) and RH3 on pooled predictions."""
+    sr = _seed_block(b)
+    label = {n: v["condition"] for n, v in sr["per_seed"].items()}
+    head = ["Comparator", "Metric", "GFD-Full", "Comparator value", "Diff (GFD − other)", "Item-cluster 95% CI", "Scenario-cluster 95% CI", "p", "Holm p (m=6)"]
+    rows = []
+    for c, by_metric in sr["rh1"]["tests"].items():
+        for m, t in by_metric.items():
+            ic, sc = t["item_ci"], t.get("scenario_ci") or {}
+            fmt = _pct if m == "accuracy" else _f
+            rows.append([label[c], f"{m} (per-item mean, Wilcoxon)", fmt(t["mean_a"]), fmt(t["mean_b"]), _f(ic["diff_mean"]),
+                         f"[{_f(ic['ci_lo'])}, {_f(ic['ci_hi'])}]", f"[{_f(sc.get('ci_lo'))}, {_f(sc.get('ci_hi'))}]",
+                         _p(t["wilcoxon"]["p_value"]), _p(sr["rh1"]["holm"][f"{c}:{m}"])])
+    rh3 = sr["rh3"]
+    for lbl, k in (("ECE, frozen estimator (pooled; binding)", "ece_frozen"), ("ECE, Guo right-closed (pooled)", "ece_guo")):
+        e = rh3[k]
+        rows.append([label["adversarial_zerosum"], lbl, _f(e["ece_a"]), _f(e["ece_b"]), _f(e["diff"]), f"[{_f(e['ci_lo'])}, {_f(e['ci_hi'])}]", "—", _p(e["p_boot"]), "—"])
+    d = rh3["dp_wrong"]
+    rows.append([label["adversarial_zerosum"], f"Δp_wrong (pooled wrong runs, n={d['n_a']} vs {d['n_b']})", _f(d["mean_a"]), _f(d["mean_b"]), _f(d["diff"]),
+                 f"[{_f(d['ci_lo'])}, {_f(d['ci_hi'])}]", "—", _p(d["p_boot"]), "—"])
+    return head, rows
+
+
+def seed_verdicts_table(b: dict[str, Any]) -> Table:
+    """Literal §2/§11 outcomes pooled over seeds and for every seed alone."""
+    sr = _seed_block(b)
+    seeds = [str(k) for k in sr["seeds_used"]]
+    head = ["Rule", "Pooled over seeds (§11)"] + [f"Seed {k} alone" for k in seeds]
+    psl = sr["per_seed_literal"]
+    robust = "estimator-robust" if sr["rh3"]["estimator_robust"] else "estimator-dependent"
+    gfd_lower = sum(v["gfd_lower"] for v in sr["rh3"]["estimators"].values())
+    return head, [
+        ["H1 / RH1 (GFD beats Vanilla-MAD, not worse than SC-Matched)", sr["rh1"]["literal_outcome"]] + [psl[k]["h1"]["literal_outcome"] for k in seeds],
+        ["H3 / RH3 (frozen ECE and Δp_wrong below Adversarial)", f"{sr['rh3']['literal_outcome']} (GFD ECE lower under {gfd_lower}/{len(sr['rh3']['estimators'])} estimators; {robust})"]
+        + [f"{psl[k]['h3']['literal_outcome']} ({_f(psl[k]['h3']['ece_frozen_gfd'])} vs {_f(psl[k]['h3']['ece_frozen_adv'])})" for k in seeds],
+    ]
+
+
+def seed_secondary_table(b: dict[str, Any]) -> Table:
+    """R12 preregistered secondary analyses: synthesizer overrides (RA1) and answer mobility (RM1), pooled over seeds."""
+    sr = _seed_block(b)
+    ra, rm = sr["ra1"], sr["rm1"]
+    o, lb = ra["overrides"], ra["logged_vs_majority_brier"]
+    head = ["Analysis", "Result", "Test"]
+    rows = [
+        ["RA1: GFD synthesizer overrides of its own final-round majority", f"{o['r_to_w']} right→wrong, {o['w_to_r']} wrong→right, {o['w_to_w']} wrong→wrong (of {o['n_item_runs']} item-runs)",
+         f"exact binomial R→W vs W→R p={_p(o['binom_p'])}"],
+        ["RA1: GFD Top-1 Brier, logged vs majority-aggregated", f"{_f(lb['logged'])} vs {_f(lb['majority'])}", f"Wilcoxon on per-item means p={_p(lb['wilcoxon']['p_value'])}"],
+    ]
+    for name, t in ra["majority_vs_vanilla"].items():
+        rows.append([f"RA1: {sr['per_seed'][name]['condition']} vs Vanilla-MAD, both majority-aggregated",
+                     f"accuracy {_pct(t['accuracy']['mean_a'])} vs {_pct(t['accuracy']['mean_b'])}; Brier {_f(t['brier']['mean_a'])} vs {_f(t['brier']['mean_b'])}",
+                     f"Wilcoxon p={_p(t['accuracy']['wilcoxon']['p_value'])} (acc), {_p(t['brier']['wilcoxon']['p_value'])} (Brier); exploratory"])
+    pg, pv = rm["pooled"]["gfd_full"], rm["pooled"]["vanilla_mad"]
+    d = rm["gfd_minus_vanilla"]
+    rows.append(["RM1: answer-change rate, GFD-Full vs Vanilla-MAD", f"{pg['any_change']}/{pg['pairs']} ({_pct(pg['change_rate'])}) vs {pv['any_change']}/{pv['pairs']} ({_pct(pv['change_rate'])})",
+                 f"per-item diff {_f(d['diff_mean'])} [{_f(d['ci_lo'])}, {_f(d['ci_hi'])}]; Wilcoxon p={_p(rm['wilcoxon']['p_value'])}"])
+    return head, rows
+
+
 TABLES = {
+    "seed_summary": seed_summary_table,
+    "seed_tests": seed_tests_table,
+    "seed_verdicts": seed_verdicts_table,
+    "seed_secondary": seed_secondary_table,
     "master_table": master_table,
     "hypothesis_scorecard": hypothesis_table,
     "h3_estimators": h3_estimator_table,

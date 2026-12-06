@@ -59,7 +59,11 @@ def test_paper_uses_generated_typst_tables() -> None:
     assert '#import "generated/tables.typ"' in typ
     generated = (REPORTS_DIR / "generated" / "tables.typ").read_text(encoding="utf-8")
     for name, fn in TABLES.items():
-        assert to_typst(name, fn(b)) in generated, f"tables.typ '{name}' is stale; run `uv run tgfd analyze`"
+        try:
+            table = fn(b)
+        except (KeyError, StopIteration):
+            continue  # Same skip rule as write_tables: inputs absent (e.g. R12 tables before the replicates exist).
+        assert to_typst(name, table) in generated, f"tables.typ '{name}' is stale; run `uv run tgfd analyze`"
     for name in ("master-table", "hypothesis-scorecard", "h3-estimators", "aggregator", "r11-audits"):
         assert f"#{name}" in typ, f"paper.typ does not place the generated table '{name}'"
 

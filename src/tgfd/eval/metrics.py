@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter, defaultdict
-from decimal import Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from typing import Any, Literal
 
 import numpy as np
@@ -125,46 +125,45 @@ def compute_ece(
     y = np.asarray(y_true, dtype=float)
     p = np.clip(np.asarray(probs, dtype=float), 0.0, 1.0)
     n = len(y)
-    if binning == "linspace_left_closed":
-        edges = np.linspace(0.0, 1.0, n_bins + 1)
-        masks = [
-            (p >= edges[i]) & ((p <= edges[i + 1]) if i == n_bins - 1 else (p < edges[i + 1])) for i in range(n_bins)
-        ]
-        ece_f = 0.0
-        bins_f: list[dict[str, float]] = []
-        for i, mask in enumerate(masks):
-            cnt = int(np.sum(mask))
-            if cnt:
-                acc, conf = float(np.mean(y[mask])), float(np.mean(p[mask]))
-                ece_f += (cnt / n) * abs(acc - conf)
-                bins_f.append({"bin_lo": float(edges[i]), "bin_hi": float(edges[i + 1]), "count": cnt, "acc": acc, "conf": conf})
-        return float(ece_f), bins_f
-    p_dec = [_exact_decimal_prob(float(v)) for v in p]
-    m_dec = Decimal(n_bins)
-
+    bin_of = ece_bin_index(p, n_bins, binning=binning)
+    edges = np.linspace(0.0, 1.0, n_bins + 1) if binning == "linspace_left_closed" else None
     ece = 0.0
     bins_out: list[dict[str, float]] = []
     for idx in range(n_bins):
-        lo = Decimal(idx) / m_dec
-        hi = Decimal(idx + 1) / m_dec
-        if binning == "right_closed":
-            if idx == 0:
-                mask = np.array([lo <= pv <= hi for pv in p_dec], dtype=bool)
-            else:
-                mask = np.array([lo < pv <= hi for pv in p_dec], dtype=bool)
-        else:
-            if idx == n_bins - 1:
-                mask = np.array([lo <= pv <= hi for pv in p_dec], dtype=bool)
-            else:
-                mask = np.array([lo <= pv < hi for pv in p_dec], dtype=bool)
+        mask = bin_of == idx
         cnt = int(np.sum(mask))
         if cnt == 0:
             continue
         acc = float(np.mean(y[mask]))
         conf = float(np.mean(p[mask]))
         ece += (cnt / n) * abs(acc - conf)
-        bins_out.append({"bin_lo": float(lo), "bin_hi": float(hi), "count": cnt, "acc": acc, "conf": conf})
+        lo, hi = (float(edges[idx]), float(edges[idx + 1])) if edges is not None else (float(Decimal(idx) / Decimal(n_bins)), float(Decimal(idx + 1) / Decimal(n_bins)))
+        bins_out.append({"bin_lo": lo, "bin_hi": hi, "count": cnt, "acc": acc, "conf": conf})
     return float(ece), bins_out
+
+
+def ece_bin_index(
+    probs: list[float] | np.ndarray,
+    n_bins: int = 10,
+    *,
+    binning: Literal["right_closed", "left_closed", "linspace_left_closed"] = "right_closed",
+) -> np.ndarray:
+    """Bin (0..n_bins-1) of every probability under the conventions of `compute_ece` (single source of truth).
+
+    * `right_closed` (Guo et al. 2017): [0, 1/M], then (m/M, (m+1)/M]; exact via Decimal: bin = max(0, ceil(M*p) - 1).
+    * `left_closed`: [m/M, (m+1)/M), last bin closed; exact via Decimal: bin = min(M-1, floor(M*p)).
+    * `linspace_left_closed` (frozen pre-results estimator, commit b7f94c4): float `np.linspace` edges with
+      [lo, hi) bins and a closed last bin, i.e. `searchsorted(edges, p, side="right") - 1` clipped to M-1.
+    The R12 item-cluster ECE bootstrap reuses these assignments, so bootstrap and point estimate cannot diverge.
+    """
+    p = np.clip(np.asarray(probs, dtype=float), 0.0, 1.0)
+    if binning == "linspace_left_closed":
+        edges = np.linspace(0.0, 1.0, n_bins + 1)
+        return np.clip(np.searchsorted(edges, p, side="right") - 1, 0, n_bins - 1)
+    m = Decimal(n_bins)
+    if binning == "right_closed":
+        return np.array([max(0, int((m * _exact_decimal_prob(v)).to_integral_value(rounding=ROUND_CEILING)) - 1) for v in p], dtype=int)
+    return np.array([min(n_bins - 1, int((m * _exact_decimal_prob(v)).to_integral_value(rounding=ROUND_FLOOR))) for v in p], dtype=int)
 
 
 def _equal_mass_sorted(y: np.ndarray, p: np.ndarray, tie_average: bool) -> tuple[np.ndarray, np.ndarray]:

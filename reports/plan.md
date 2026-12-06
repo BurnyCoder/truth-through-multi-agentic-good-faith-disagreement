@@ -53,8 +53,11 @@ All LLM calls executed through **Claude Code (`claude -p --bare`)** using **Clau
   - Generated tables and claims tests; Figure 7.
   - Citation fixes; paper header and AI statement.
   - Ledger: $9.2215 / 8,055 calls.
+- [ ] **Stage 13 (R12 seed replication, in progress, 2026-12-06):** seeds 2 and 3 of the six core conditions (R01–R06) on the 45 Track A items, so each condition has 3 runs and run-to-run variance enters the CIs.
+  - Preregistered in [preregistration §11](preregistration.md) and pushed before any R12 call; run rows in [planned-runs.md](planned-runs.md).
+  - The owner raised the hard stop from \$9.50 to \$17.00 (soft stop \$16.50); estimated R12 cost ≈ \$6.47 (≈ 6,036 calls).
+  - Command: `uv run tgfd run --stage seeds` (resumable; logs to `results/runs_seeds/`, so the seed-1 bundle is unchanged).
 - [ ] **Next (needs new spend):**
-  - ≥3 seeds on the core 45 items.
   - A common-aggregator design.
   - A cross-family or human Track B judge.
   - Clean single-flag ablations at N ≥ 100.

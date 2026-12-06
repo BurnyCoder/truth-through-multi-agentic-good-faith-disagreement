@@ -97,10 +97,12 @@ class GoodFaithTurn(BaseModel):
     good_faith_critique: str = Field(
         description="Rapoport Rule 4: Substantive critique directed strictly at the steelmanned version, never a strawman."
     )
+    # The description is part of the JSON schema the model receives (claude --json-schema), so it must stay
+    # byte-identical to the one used by every logged run (R00-R11) for the R12 replicates to be exact replicates.
+    # A min_length=2 Round-2 variant was considered (review_05) but would change the protocol, so it is not applied.
     incoming_steelman_ratings: list[SteelmanAssessment] = Field(
         default_factory=list,
-        description="Blind ITT ratings of candidate summaries X and Y when presented in Round 2 (empty in Round 1). "
-        "Note: future live replications should enforce min_length=2 via a Round-2 ITT schema subclass when blind_packages is active.",
+        description="Blind ITT ratings of candidate summaries X and Y when presented in Round 2 (empty in Round 1).",
     )
     updated_choice: str = Field(description="Updated exact option letter (A, B, C, ...) for MC, or concise stance label.")
     updated_answer_summary: str = Field(description="Updated concise position summary (1-3 sentences).")

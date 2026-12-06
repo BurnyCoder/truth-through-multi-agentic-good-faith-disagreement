@@ -194,3 +194,34 @@ Sections 1–9 above are left exactly as committed. This addendum records how re
    - an R08 manipulation check;
    - **R11b**, a re-judging of the same R11 candidates with every section kept within the same 1,600-character budget ($0.0235, 64 calls). It reproduced GFD-Full vs Vanilla-MAD 14–0 overall (Holm m=8 p=0.00085), while GFD-Full vs Adversarial-ZeroSum stayed non-significant.
 5. **Spend.** The ledger moved from $9.1980 to $9.2215 (8,055 calls) of the $9.50 hard stop.
+
+## 11. Seed-Replication Preregistration, R12 (2026-12-06; written and pushed before any R12 call; §1–10 unchanged)
+
+**Why.** Every core condition so far is one stochastic run on 45 Track A items (review_06, finding F11). R12 adds two independent replicates (seeds 2 and 3) of the six core conditions so that each verdict and the seed-to-seed variability can be estimated from three runs per condition.
+
+### 11.1 Design (fixed before any R12 result)
+- **Conditions (unchanged configs, prompts, model `claude-haiku-5-5`, effort `low`):** Single-Direct, Single-SelfSteelman, SC-Matched (K=15), GFD-Full (K=5, 2 rounds, 1 ITT decoy), Vanilla-MAD (K=5, 2 rounds), Adversarial-ZeroSum (K=5, 2 rounds, LLM judge).
+- **Items:** the same frozen 45 Track A test items (`data/splits/track_a_test.jsonl`); no Track B.
+- **Replicates:** seed 1 = the existing R01–R06 runs (Track A items only); seeds 2 and 3 = new runs `R12_s{2,3}_<condition>`. The seed index is only a replicate label: the Claude Code CLI exposes no sampling seed, and option order is fixed per item, so replicates measure sampling stochasticity (including LLM-generated personas), not option-order effects.
+- **Order:** seed 2 (R01→R06 order) then seed 3. No condition is re-run after seeing results; interrupted runs resume from `items.jsonl`.
+- **Stopping rule:** exactly seeds 2 and 3, whatever the results. No further seeds are added to this family.
+- **Budget:** the owner approved raising the hard stop on 2026-12-06. The new hard stop is **$17.00** (soft stop $16.50). The estimated cost is $6.47 (two × the $3.2375 seed-1 Track A cost of these six runs from `budget_events.jsonl`, 3,018 calls per seed), for a projected ledger of ≈ $15.70. If the hard stop interrupts a run, only seed×condition cells complete for all 45 items enter the analysis, and the gap is reported.
+
+### 11.2 Confirmatory replication family (Holm–Bonferroni, m = 6, α = 0.05)
+- **RH1 (replicates H1).** For each comparator C ∈ {Vanilla-MAD, Adversarial-ZeroSum, SC-Matched} and each metric ∈ {accuracy, Top-1 Brier}, average each item's outcome over the three seeds for GFD-Full and for C, then run a two-sided paired Wilcoxon signed-rank test on the 45 per-item means (`scipy.stats.wilcoxon`, `zero_method="wilcox"`). Per-item means over seeds are not binary, so this replaces §2's McNemar test; per-seed McNemar tests are reported descriptively.
+  - 95% CIs: item-cluster bootstrap of the mean difference (10,000 resamples of items, each carrying its three seeds; seed 20261122). Sensitivity: MuSR scenario-cluster bootstrap (`audit.scenario_cluster_bootstrap_diff`).
+  - **RH1 is falsified** if GFD-Full does not significantly outperform Vanilla-MAD (Holm p < 0.05) on at least one of accuracy or Brier, OR if GFD-Full is worse than SC-Matched on both accuracy and Brier (worse point estimate and the item-bootstrap 95% CI excludes a positive gain). This is the §2 H1 rule applied to seed-averaged data.
+- **RH3 (replicates H3; reported with RH1 but not part of the Holm family, as in §2).** Compute ECE on the pooled 135 GFD-Full predictions and the 135 Adversarial-ZeroSum predictions with the **frozen pre-results estimator** (`compute_ece(..., binning="linspace_left_closed")`, binding). $\Delta\bar p_{\text{wrong}}$ is the mean item panel-mean credence shift (final round − Round 0) over wrong final answers, pooled across seeds.
+  - **RH3 is falsified** if ECE_frozen(GFD) ≥ ECE_frozen(Adv) OR $\Delta\bar p_{\text{wrong}}$(GFD) ≥ $\Delta\bar p_{\text{wrong}}$(Adv).
+  - Uncertainty: item-cluster bootstrap CIs for both differences. All six estimators of §10 are reported, and the ECE direction is called "estimator-robust" only if all six agree.
+
+### 11.3 Preregistered secondary analyses (reported in full, not in the Holm family)
+- **RA1, aggregation.** Pooled over the three seeds: count GFD-Full synthesizer overrides of its own final-round majority by direction, with an exact two-sided binomial test of R→W vs W→R (W→W excluded). Also compare per-item mean Top-1 Brier of logged vs majority-aggregated GFD-Full (Wilcoxon), and re-run RH1 with every debate aggregated by the Vanilla-MAD majority rule. Prediction from seed 1 (audit_06): overrides are more often R→W than W→R.
+- **RM1, mobility.** Answer-change rate (Round 0 → final, non-confederate agents) of GFD-Full vs Vanilla-MAD, pooled, with an item-cluster bootstrap CI on the difference of per-item change rates. Prediction: GFD-Full < Vanilla-MAD.
+- **Seed variability.** For each condition, per-seed accuracy, Top-1 Brier and frozen and Guo ECE; their between-seed SD; per-seed GFD-Full − comparator differences; and the share of items whose correctness differs across seeds. We also report whether seeds 2 and 3, each alone, reproduce the seed-1 literal H1 and H3 outcomes.
+
+### 11.4 Power (computed from seed 1 only, before R12)
+With seed-1 paired SDs (Brier: 0.098 vs Vanilla-MAD, 0.082 vs Adversarial, 0.167 vs SC; accuracy: 0.21–0.26), N = 45 items gives 80% power only for Brier differences of ≈ 0.04–0.09 and accuracy differences of ≈ 9–13.5 pp (α = 0.05 to 0.05/6). Averaging over seeds removes sampling noise within an item but not the variation between items. R12 therefore mainly estimates how stable the seed-1 point estimates and verdicts are; it is not powered for small effects.
+
+### 11.5 Exclusions and deviations
+Items with an unparseable answer (`is_correct` = null) are dropped pairwise, and their counts are reported. Any deviation from §11 will be appended as a new section; this section stays unchanged.

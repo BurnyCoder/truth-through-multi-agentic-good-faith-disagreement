@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 from scipy import stats as scipy_stats
 
-from tgfd.config import RESULTS_DIR, RUNS_DIR, SPLITS_DIR, WEB_DATA_DIR
+from tgfd.config import RESULTS_DIR, RUNS_DIR, SEED_RUNS_DIR, SPLITS_DIR, WEB_DATA_DIR
 from tgfd.eval.audit import (
     common_aggregator_reanalysis,
     compare_mobility,
@@ -30,6 +30,7 @@ from tgfd.eval.metrics import (
     compute_multiclass_brier_per_item,
     summarize_run_records,
 )
+from tgfd.eval.seeds import seed_replication_analysis
 from tgfd.eval.stats import (
     bootstrap_ci,
     cluster_bootstrap_itt_auc,
@@ -281,6 +282,7 @@ def build_analysis_bundle(
     results_dir: Path = RESULTS_DIR,
     web_data_dir: Path = WEB_DATA_DIR,
     splits_dir: Path = SPLITS_DIR,
+    seed_runs_dir: Path = SEED_RUNS_DIR,
 ) -> dict[str, Any]:
     """Compute all summaries, CIs, preregistered hypothesis verdicts, and curated positive/negative examples."""
     choice_counts = _load_choice_counts(splits_dir)
@@ -591,6 +593,13 @@ def build_analysis_bundle(
         "swap_audits": swap_audits,
         "swap_audits_r11b": swap_audits_r11b,
         "audit_06": audit_06,
+        # R12 seed replication (preregistration §11): seeds 2-3 live in seed_runs_dir, so every block above is seed 1 only.
+        "seed_replication": seed_replication_analysis(
+            runs_dir,
+            seed_runs_dir,
+            choice_counts=choice_counts,
+            clusters=musr_scenario_clusters([r for r in _load_split_rows(splits_dir) if r.get("track") == "A" and r.get("split") == "test"]),
+        ),
         "hypotheses": hypotheses,
         "showcase_examples": showcase_examples,
         "positive_examples": pos_examples,
