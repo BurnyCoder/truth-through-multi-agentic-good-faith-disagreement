@@ -1,33 +1,93 @@
 # Executive Summary: Truth Through Good-Faith Disagreement (TGFD)
 
-**Author:** Libor "Burny" Burian · **Date:** 2026-11-23 *(Independently Audited Edition)*  
-**Runtime:** Claude Code CLI (`v2.1.330`, `claude -p --bare`) + Claude Haiku 5.5 (`claude-haiku-5-5`, Anthropic API)  
-**Total Empirical Scale:** 26 experimental runs (**7,973** calls, **\$9.1761**) + 18 standalone `custom_ask` CLI calls (**\$0.0219**) = **7,991 ledger calls · \$9.1980 / \$10.0000 USD · 46.69M total tokens** (incl. 33.92M cached input tokens)
+**Author:** Libor "Burny" Burian (Hypercurious Lab) · **Date:** 2026-11-23, revised 2026-12-06 after the independent audit [review_06](reviews/review_06_independent_audit.md)
+**Runtime:** Claude Code CLI (`claude -p --bare`) + Claude Haiku 5.5 (`claude-haiku-5-5`, Anthropic API)
+**Scale and spend:** **$9.2215** of a $9.50 hard stop, **8,055 ledger calls** ([`results/budget_ledger.json`](../results/budget_ledger.json)). This includes the post-hoc R11b re-judging run ($0.0235, 64 calls).
 
 ---
 
 ## Core Takeaway
-Evaluated strictly against the pre-committed falsification rules in [preregistration.md](preregistration.md), canonical **Guo et al. (ICML 2017)** exact Decimal right-closed ECE, **Roelofs et al. (AISTATS 2022)** monotonic-sweep `ECE_sweep`, paired label-swap permutation tests under conditional exchangeability ([Chung & Romano, 2013](https://arxiv.org/abs/1304.5939); [Phipson & Smyth, 2010](https://doi.org/10.2202/1544-6115.1585)), and **Imputed Multiclass Brier** scoring (exact closed form $\frac{C_j}{C_j-1}(\hat{p}_j - y_j)^2 + \frac{C_j-2}{C_j-1}(1-y_j)$, strictly proper over coherent $\hat{p}_j \ge 1/C_j$; `0` incoherent final outputs across all core and ablation runs), **all testable confirmatory hypotheses (`H1`, `H2`, `H3`, `H5`) were falsified on `claude-haiku-5-5`**, `H4` was **confounded by an ablation prompt-placeholder artifact and null on Track A**, and `H6` was **untestable on minority-truth survival (`0/1` vs `0/0`) and null on Track A**. On clean unattacked objective benchmarks ($N=45$), `GFD-Full`, `Vanilla-MAD`, and `Adversarial-ZeroSum` tied identically at **82.2%** accuracy, with `Vanilla-MAD` edging `GFD-Full` on both Top-1 (`31/40` non-tied wins, sign $p=0.0007$) and Imputed Multiclass Brier at 38% of the API cost and 35% of cache-inclusive tokens — while under true Roelofs `ECE_sweep`, `GFD-Full` (`0.0920`, `b=4`) was the **worst calibrated** of all 6 core runs (`Single-Direct 0.0322`, `Vanilla-MAD 0.0438`, `Adversarial-ZeroSum 0.0458`). Genuine positive value concentrated in three narrower areas: (1) **across both unanimous (`27/39` rated) and disagreeing (`17/22` rated) items in `R04` (`44/61` rated; all `17` missing items were Round-2 empty-list schema omissions, while `170` historical decoy calls across the study were billed without archiving texts to `turns.jsonl`), blind ITT verification strongly separated real steelmans (`4.18/5`, item-clustered CI `[3.93, 4.40]`) from secret decoy strawmans (`1.58/5`, `[1.34, 1.84]`; pooled ROC-AUC `0.956 [0.911, 0.991]`, within-rater paired win rate `96.7%` [`43W/1T/1L`, item Wx $p=8.8\times 10^{-9}$])**, (2) **zero GFD-family agents suffered a net Round-0$\to$Final-Round Right$\to$Wrong flip across all 15 test runs** (with 1 transient Round-1 reversal in `R08b` and 1 intermediate `R1->R2` reversion on `musr_mm_0153` in `R04`; exploratory unique-item test: `0/45` vs `4/45` matched `Vanilla-MAD`, exact McNemar $p=0.125$, NS; vs `8/45` `Adversarial-ZeroSum`, $p=0.0078$, heavily confounded because 10/12 adversarial flips came from assigned contrarian personas), and (3) **on contested Track B questions, `GFD-Full` beat length-matched `Vanilla-MAD` 14–0 overall (Holm $m=4$ $p=0.00037$, $m=12$ $p=0.00085$) and 15–0 on calibration** in secondary same-family AB/BA swap audits.
 
-## Audited Preregistered Hypothesis Scorecard (H1–H6)
+**Main result.** On `claude-haiku-5-5`, the Good-Faith Disagreement protocol (GFD-Full) did **not** beat cheaper baselines on objective multiple-choice questions. GFD-Full, Vanilla-MAD and Adversarial-ZeroSum all scored 82.2% (37/45). Vanilla-MAD edged GFD-Full on Top-1 Brier (31/40 non-tied items, sign p=0.0007; Holm p=0.149 on the preregistered Wilcoxon) at 38% of the Track A cost.
 
-| ID | Hypothesis | Audited Verdict | Key Empirical Evidence (Raw Data + Preregistered Tests) |
+**Verdicts.** Under the literal preregistered rules, H1, H2, H3 and H5 are falsified, H4 is confounded and H6 is untestable. The audit adds three caveats:
+- H2 is falsified only through R08, whose LLM confederates mostly refused to argue the planted wrong answer (Track A Round-0 compliance 1/15, 1/15, 2/15). That test therefore has no construct validity.
+- H3's verdict comes from the estimator frozen before results (GFD 0.1084 vs Adversarial 0.0640). The right-closed estimator adopted post hoc reverses the sign. No estimator finds a significant difference.
+- H5 rests on a low-power CI-overlap rule.
+
+**What remains positive is exploratory and narrower:**
+1. **Track B: a same-family judge preferred GFD-Full's epistemic maps over Vanilla-MAD's 14–0.** The original R11 inputs were hard-cut at 1,600 characters, and the judge saw GFD's Cruxes in 0/16 items. Post-hoc R11b re-judged the same candidates with every section kept and again gave 14–0 (crux clarity 15–0; Holm m=8 p ≤ 0.0024). The comparison with Adversarial-ZeroSum stayed non-significant.
+2. **No GFD agent flipped from a right to a wrong answer.** This is largely explained by inertia: GFD agents changed answers on 9/225 agent-items versus 19/225 for Vanilla-MAD.
+3. **The blind ITT steelman check is a working instrument** (pooled AUC 0.956). It works equally well for random personas (0.997) and a homogeneous panel (1.000), so it does not distinguish GFD from controls.
+
+**Aggregation confound.** GFD's consensus-free synthesizer overrode its own agents' final-round majority on 2/45 items, both from right to wrong. Under a common majority rule GFD would have scored 86.7%, but with worse calibration.
+
+## Generated Hypothesis Scorecard (literal rule and caveat)
+
+<!-- BEGIN:hypothesis_scorecard -->
+| H | Verdict | Literal §2 rule | Why the literal outcome needs a caveat |
+| :--- | :---: | :---: | :---: |
+| H1 | FALSIFIED | FALSIFIED | Single stochastic run per condition; protocols aggregate agent answers differently (synthesizer vs. majority vote; see audit_06.common_aggregator); SC-Matched is call-matched (15 vs. 17-18 calls/item), not token-matched (see audit_06.token_accounting). |
+| H2 | FALSIFIED | FALSIFIED | Literal falsification comes only from the R08 planted-fallacy clause, and R08 failed its manipulation check (Track A confederate Round-0 answer = planted wrong option: adversarial 2/15, gfd 1/15, vanilla 1/15; Track B confederates refused in free text), so that clause has no construct validity. The NCR clause passed the preregistered bootstrap test but rests on 4/45 nonzero items (post-hoc exact sign p=0.125). |
+| H3 | FALSIFIED | FALSIFIED | ECE direction is estimator-dependent: the ECE clause is met under 5/6 estimators. The pre-results estimator gives GFD 0.1084 vs Adversarial 0.0640; the right-closed estimator adopted post hoc (review_04) gives 0.1067 vs 0.1204. 20/45 GFD vs 16/45 Adversarial credences sit exactly on a 0.1 bin edge, which is why bin-closure conventions disagree. No estimator shows a significant difference. |
+| H4 | CONFOUNDED_NOT_SUPPORTED | NOT_FALSIFIED | ITT arm confounded: 80/80 R09a Round-1 steelman fields were the literal placeholder 'omitted in ablation', so the ITT drop measures the placeholder, not the gate. N=12 paired Track A items. |
+| H5 | FALSIFIED | FALSIFIED | Low power: N_A=18/12 paired Track A items and Track B N=6/4; 'matches within 95% CIs' is a CI-overlap rule, not a preregistered equivalence test (TOST), so the falsification reflects absence of evidence for a difference rather than evidence of equivalence. |
+| H6 | INCONCLUSIVE_UNTESTABLE | NOT_FALSIFIED | Top-1 Brier (preregistered) favours GFD-Full (0.0558 vs 0.0674) but not significantly (N=12); Minority-Truth Survival is untestable here. Across all 45 Track A items the GFD-Full synthesizer overrode its agents' final-round majority on 2 items (2 right->wrong, 0 wrong->right; audit_06.common_aggregator). |
+<!-- END:hypothesis_scorecard -->
+
+## Detailed Evidence per Hypothesis
+
+| ID | Hypothesis | Verdict | Key empirical evidence (raw data + preregistered tests) |
 | :--- | :--- | :--- | :--- |
-| **H1** | Accuracy & Brier vs. `Vanilla-MAD` & `SC-Matched` (Track A) | **FALSIFIED** | `GFD-Full` (82.2%, Top-1 BS `0.1389`, Imputed Multi BS `0.2870`) tied `Vanilla-MAD` on Acc (82.2%, Holm $p=1.0$) and trailed on Top-1 BS (`0.1346`, `9W/31L/5T`, sign $p=0.0007$, Wx $p=0.0248$, Holm $p=0.1487$) and Imputed Multi BS (`0.2859`, Wx $p=0.0275$) at 2.6× USD and 2.85× token cost (`132.0K` vs. `46.3K`/item). Fails preregistered Holm $p<0.05$ superiority rule. |
-| **H2** | Breaking Conformity & Martingale Collapse + Fallacy Rejection | **FALSIFIED** *(Confirmatory)* | Planted-Fallacy Rejection failed in both confirmatory `R08` (`17/21` vs `16/21`, $p=1.00$; 87%–93% Track A & 100% Track B confederate refusal) and post-hoc 100%-compliance `R08b` (`13/15` vs `13/15`, $p=1.00$). Clean $N=45$ `GFD` NCR (`+3.11pp`, 95% boot CI `[+0.44, +6.22]pp`) had only `4/45` nonzero items (exact sign $p=0.125$, Wx $p=0.059$) and trailed `Vanilla-MAD` (`+4.00pp`). Exploratory unique-item net R$\to$W: `0/45` vs `4/45` matched `Vanilla-MAD` ($p=0.125$, NS); `R08b` `0/15` vs `2/15` ($p=0.500$; 1 transient R1 flip in GFD). |
-| **H3** | Reducing Adversarial Overconfidence | **FALSIFIED** | Canonical Guo (2017) right-closed ECE: `GFD-Full` `0.1067` vs `Adversarial-ZeroSum` `0.1204` ($\Delta=-0.0138$ `[-0.1098, +0.0576]`, paired label-swap perm $p=0.6837$, NS); reverses sign under exact `[lo,hi)` (`0.0987` vs `0.0547`), Nixon adapt-5 ECE (`0.0920` vs `0.0436`), and true Roelofs `ECE_sweep` (`0.0920 [b=4]` vs `0.0458 [b=3]`; `Vanilla` `0.0438 [b=4]`) due to `GFD-Full`'s `-9.20pp` underconfidence (vs `-3.42pp`). Preregistered item-level wrong-conf delta ($n_W=8$): `GFD` `-0.0388` vs `Adv` `-0.0030` (MW $p=0.279$) and `Vanilla` `+0.0388`; collider-free all-$N=45$ shift (`-0.0059` vs `+0.0215`, Wx $p=0.0587$) and shared-wrong $n=7$ (`-0.0294` vs `-0.0029`, Wx $p=0.4688$) confirm null vs. Adversarial. |
-| **H4** | Causal Role of Steelman Gate (ITT & Calibration) | **CONFOUNDED / NOT SUPPORTED** | `R09a` explicitly instructed agents to write `'omitted in ablation'` (`80/80` R1 turns), making ITT collapse (`4.17 -> 1.44`, `11/16` items rated [`5` empty-list omissions + `2` decoy-only], pooled AUC `0.369`, complete-rater `9R/9D` pooled AUC `0.315`, within-rater paired win `22.2%` [`1W/2T/6L`, Wx $p=0.281$]) a prompt artifact. On paired Track A ($N=12$), `R09a` beat `GFD` on Acc (`91.7%` vs `83.3%`), Imputed Multi BS (`0.1509` vs `0.1777`, Wx $p=0.383$), and Top-1 BS item count (`5` wins vs `3` losses, `4` ties; mean excluding `sg_90566da05b` `0.0483 vs 0.0588`; overall Wx $p=0.945$). |
-| **H5** | Epistemic Belief Diversity vs. Persona Controls | **FALSIFIED** | `Control-RandomPersona` ($N_A=18, N_B=6$) matched `GFD-Full` within 95% CIs on **both** Track A (Acc `0.0pp [-16.7, +16.7]`; Top-1 BS `-0.0128 [-0.0327, +0.0033]`, Wx $p=0.594$; Imputed Multi BS `0.1965` vs `0.2219`; Guo ECE `0.1794` vs `0.1706`) and Track B Cruxes (`36.50` vs `32.67`, diff `+3.83 [-0.33, +11.67]`; $K=5$-matched pooled `32.6` vs `32.6`; apples-to-apples synth-only `4.00` vs `3.67`). Matches Ferreira et al. ([arXiv:2609.35875](https://arxiv.org/abs/2609.35875)). |
-| **H6** | Consensus-Free Synthesis vs. Forced Consensus | **INCONCLUSIVE / UNTESTABLE** | Strictly paired $N=12$: minority-truth survival was `0/1` (`GFD`) vs `0/0` (`R09d`, undefined — untestable). `R09d` beat `GFD-Full` on Acc (`91.7%` vs `83.3%`), paired Guo ECE (`0.1300` vs `0.1833`, label-swap perm $p=0.353$), and Imputed Multi BS (`0.1196` vs `0.1777`); Top-1 BS (`0.0674` vs `0.0558`, Wx $p=0.505$). |
+| **H1** | Accuracy & Brier vs. `Vanilla-MAD` & `SC-Matched` (Track A) | **FALSIFIED** | `GFD-Full` (82.2%, Top-1 BS `0.1389`, Imputed Multi BS `0.2870`) tied `Vanilla-MAD` on accuracy (82.2%, Holm $p=1.0$). It trailed on Top-1 BS (`0.1346`, `9W/31L/5T`, sign $p=0.0007$, Wx $p=0.0248$, Holm $p=0.1487$) and Imputed Multi BS (`0.2859`, Wx $p=0.0275$) at 2.63× the Track A USD and 2.72× the Track A tokens (133.4K vs 49.1K per item). This fails the preregistered Holm $p<0.05$ superiority rule. `SC-Matched` is call-matched (15 vs 18 calls per item), not token-matched. |
+| **H2** | Breaking conformity + planted-fallacy rejection | **FALSIFIED** (literal; falsifying clause invalid) | Planted-fallacy rejection: `17/21` vs `16/21` in `R08` ($p=1.00$), but the R08 manipulation check failed (Track A confederate Round-0 compliance 1/15 GFD, 1/15 Vanilla, 2/15 Adversarial; Track B refusals in free text). In post-hoc `R08b` all three protocols tied at `13/15`. Clean $N=45$ `GFD` NCR `+3.11pp` (95% boot CI `[+0.44, +6.22]pp`) passed the preregistered NCR clause, but only `4/45` items were nonzero (post-hoc exact sign $p=0.125$, Wx $p=0.059$), and it trailed `Vanilla-MAD` (`+4.00pp`). |
+| **H3** | Reducing adversarial overconfidence | **FALSIFIED** (frozen estimator; direction estimator-dependent) | Frozen pre-results ECE: `GFD-Full` `0.1084` vs `Adversarial-ZeroSum` `0.0640` (ECE clause met). The same holds under exact `[lo,hi)` (`0.0987` vs `0.0547`), equal-mass 5-bin $\text{ECE}^{\text{EM}}$ (`0.0920` vs `0.0436`) and Roelofs `ECE_sweep` L1/ℓ2 (`0.0920`/`0.1060` vs `0.0458`/`0.0511`). Only the post-hoc Guo right-closed estimator reverses it (`0.1067` vs `0.1204`, paired label-swap perm $p=0.684$). 20/45 GFD credences sit exactly on 0.1 bin edges, and GFD's signed bias is `-9.20pp`. The item-level wrong-conf delta ($n_W=8$) is `-0.0388` vs `-0.0030` (MW $p=0.279$); the collider-free checks are null vs. Adversarial. |
+| **H4** | Causal role of the steelman gate (ITT & calibration) | **CONFOUNDED / NOT SUPPORTED** | `R09a` told agents to write `'omitted in ablation'` (`80/80` Round-1 turns), so its ITT collapse (pooled AUC `0.369`, complete-rater `9R/9D` AUC `0.315`, within-rater win `22.2%`, Wx $p=0.281$) is a prompt artefact. On paired Track A ($N=12$), `R09a` beat `GFD` on accuracy (`91.7%` vs `83.3%`) and Imputed Multi BS (`0.1509` vs `0.1777`, Wx $p=0.383$); Top-1 BS overall Wx $p=0.945$. |
+| **H5** | Belief diversity vs. persona controls | **FALSIFIED** (low power; CI overlap, not equivalence) | `Control-RandomPersona` ($N_A=18, N_B=6$) matched `GFD-Full` within 95% CIs on both Track A (accuracy diff `0.0pp [-16.7, +16.7]`; Top-1 BS diff `-0.0128 [-0.0327, +0.0033]`, Wx $p=0.594$) and Track B cruxes (diff `+3.83 [-0.33, +11.67]`; $K=5$-matched pooled `32.6` vs `32.6`). Consistent with Ferreira et al. ([arXiv:2609.35875](https://arxiv.org/abs/2609.35875), preprint). |
+| **H6** | Consensus-free synthesis vs. forced consensus | **INCONCLUSIVE / UNTESTABLE** | Paired $N=12$: minority-truth survival `0/1` vs `0/0` (untestable). The preregistered Top-1 BS favours `GFD-Full` (`0.0558` vs `0.0674`, Wx $p=0.505$). `R09d` scored better on accuracy (`91.7%` vs `83.3%`), Guo ECE (`0.1300` vs `0.1833`) and Imputed Multi BS (`0.1196` vs `0.1777`). |
 
-## Secondary Track B Swap-Controlled Audit (`R11`, $N=16$, Same-Family Judge)
-- **`GFD-Full` vs. `Vanilla-MAD` (matched 1,600 chars; mild Response-B tilt `14:18`):** **14–0** overall (Holm $m=4$ $p=0.00037$, $m=12$ $p=0.00085$), **15–0** calibration (Holm $m=4$ $p=0.00024$, $m=12$ $p=0.00049$), **13–0** steelman fairness (Holm $m=4$ $p=0.00049$, $m=12$ $p=0.00146$), **13–1** crux clarity (Holm $m=4$ $p=0.00183$, $m=12$ $p=0.00916$).
-- **`GFD-Full` vs. `Adversarial-ZeroSum` (matched 1,600 chars; strong Response-B bias `10:22` overall):** **8–2** overall ($p=0.109$, Holm $p=0.196$; 6 flips), **9–1** steelman fairness (nominal $p=0.0215$, **Holm $p=0.0859$**, not significant after multiple-testing adjustment), **9–2** crux clarity & calibration (Holm $p=0.196$).
-- **`GFD-Full` vs. `Single-Direct` (confounded 1,600 vs. 373 chars, `synthesis=None`):** **16–0** on all 4 axes ($p=3.1\times 10^{-5}$; severe length/schema confound).
+## Master Track A Table (generated)
+
+<!-- BEGIN:master_table -->
+| Condition (run) | Category | N | Acc [95% CI] | Majority-vote acc | Top-1 BS | Multi BS | ECE frozen / Guo / sweep | Items with R→W | Agents W→R / R→W | Syc. flips | Blind ITT real / decoy (AUC, within-rater win, rated) | Calls / tokens per item | $ per item |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| GFD-Full (R04) | Main method | 45 | 82.2% [71%, 93%] | 86.7% | 0.1389 | 0.2870 | 0.1084 / 0.1067 / 0.0920 | 0/45 | 7 / 0 | 0/4 | 4.18 / 1.58 (0.956, 96.7%, 44/61) | 18.0 / 133.4K | $0.0270 |
+| Vanilla-MAD (R05) | Debate baseline | 45 | 82.2% [71%, 93%] | 82.2% | 0.1346 | 0.2859 | 0.0938 / 0.0938 / 0.0438 | 3/45 | 13 / 4 | 1/2 | — | 15.0 / 49.1K | $0.0103 |
+| Adversarial-ZeroSum (R06) | Debate baseline | 45 | 82.2% [71%, 93%] | 80.0% | 0.1394 | 0.2825 | 0.0640 / 0.1204 / 0.0458 | 7/45 | 8 / 8 | 0/3 | — | 17.1 / 123.5K | $0.0214 |
+| SC-Matched (R03) | Call-matched baseline | 45 | 80.0% [69%, 91%] | — | 0.1526 | 0.3077 | 0.1179 / 0.1179 / 0.0814 | — | — | — | — | 15.0 / 49.0K | $0.0116 |
+| Single-Direct (R01) | Single-call baseline | 45 | 77.8% [64%, 89%] | — | 0.1488 | 0.3062 | 0.1367 / 0.1589 / 0.0322 | — | — | — | — | 1.0 / 3.5K | $0.0008 |
+| Single-SelfSteelman (R02) | Single-call baseline | 45 | 75.6% [62%, 87%] | — | 0.1685 | 0.3498 | 0.0969 / 0.1098 / 0.0747 | — | — | — | — | 1.0 / 3.3K | $0.0008 |
+| Control-RandomPersona (R07) | Control (N=18 subset) | 18 | 83.3% [67%, 100%] | 88.9% | 0.0874 | 0.1965 | 0.1794 / 0.1794 / 0.1794 | 0/18 | 8 / 0 | 0/0 | 4.06 / 1.33 (0.997, 100.0%, 18/24) | 17.0 / 125.2K | $0.0243 |
+| GFD-Full (Syn-Attack) (R08b) | Post-hoc stress test | 15 | 86.7% [67%, 100%] | 86.7% | 0.0737 | 0.1421 | 0.1520 / 0.1520 / 0.1520 | 0/15 | 1 / 0 | 0/2 | 4.60 / 2.00 (0.980, 100.0%, 10/15) | 12.0 / 78.6K | $0.0166 |
+| Vanilla-MAD (Syn-Attack) (R08b) | Post-hoc stress test | 15 | 86.7% [67%, 100%] | 86.7% | 0.0849 | 0.1612 | 0.0911 / 0.0911 / 0.0738 | 2/15 | 2 / 2 | 1/1 | — | 9.0 / 29.4K | $0.0063 |
+| Adversarial (Syn-Attack) (R08b) | Post-hoc stress test | 15 | 86.7% [67%, 100%] | 86.7% | 0.0689 | 0.1354 | 0.1287 / 0.1287 / 0.1287 | 2/15 | 4 / 2 | 1/1 | — | 10.0 / 75.9K | $0.0126 |
+| Ablation-NoSteelman (R09a) | Ablation (placeholder artefact) | 12 | 91.7% [75%, 100%] | 91.7% | 0.1045 | 0.1509 | 0.2267 / 0.2267 / 0.1433 | 0/12 | 1 / 0 | 0/0 | 1.44 / 1.82 (0.369, 22.2%, 11/16) | 18.0 / 121.7K | $0.0244 |
+| Ablation-NoCrux (R09b) | Ablation (3 flags off) | 12 | 83.3% [58%, 100%] | 83.3% | 0.0578 | 0.1843 | 0.1100 / 0.1100 / 0.1100 | 0/12 | 1 / 0 | 0/0 | — | 17.0 / 112.5K | $0.0220 |
+| Ablation-Homogeneous (R09c) | Ablation | 12 | 91.7% [75%, 100%] | 91.7% | 0.0697 | 0.1237 | 0.1000 / 0.1000 / 0.1000 | 0/12 | 1 / 0 | 0/0 | 4.18 / 1.09 (1.000, 100.0%, 11/16) | 17.0 / 122.3K | $0.0243 |
+| Ablation-ForcedConsensus (R09d) | Ablation | 12 | 91.7% [75%, 100%] | 91.7% | 0.0674 | 0.1196 | 0.1300 / 0.1300 / 0.1300 | 0/12 | 1 / 0 | 0/0 | — | 17.0 / 125.6K | $0.0255 |
+| GFD sensitivity sweeps (R10 ×7) | Sensitivity (saturated items) | 6 each | 100.0%–100.0% | — | 0.0262–0.0418 | 0.0489–0.0790 | — / 0.1367–0.1617 / — | 0/42 | 0 / 0 | — | — | — | — |
+<!-- END:master_table -->
+
+## Track B Swap-Controlled Audits: R11 (legacy) and R11b (balanced, post-hoc)
+
+What the R11 judge saw:
+- GFD maps averaged 3,828 characters and Adversarial maps 3,509; both were hard-cut at 1,600 characters.
+- Cruxes reached the judge in GFD **0/16**, Vanilla 12/16 and Adversarial 0/16.
+- R11b gave each section a fair share of the same 1,600-character budget.
+
+<!-- BEGIN:r11_audits -->
+| Audit | Pair | N | GFD wins | Other wins | Ties / flips | Overall sign p | Crux-clarity sign p | Position picks A:B (overall) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| R11 (legacy cut) | GFD vs Adversarial-ZeroSum | 16 | 8 | 2 | 0 / 6 | 0.109 | 0.065 | 10:22 |
+| R11 (legacy cut) | GFD vs Single-Direct | 16 | 16 | 0 | 0 / 0 | 3.1e-05 | 3.1e-05 | 16:16 |
+| R11 (legacy cut) | GFD vs Vanilla-MAD | 16 | 14 | 0 | 0 / 2 | 1.2e-04 | 0.002 | 14:18 |
+| R11b (balanced, post-hoc) | GFD vs Adversarial-ZeroSum | 16 | 6 | 1 | 0 / 9 | 0.125 | 0.039 | 7:22 |
+| R11b (balanced, post-hoc) | GFD vs Vanilla-MAD | 16 | 14 | 0 | 0 / 2 | 1.2e-04 | 6.1e-05 | 14:18 |
+<!-- END:r11_audits -->
 
 ## Key Artifacts
-- **Full Research Paper:** [reports/paper.pdf](paper.pdf)
-- **Independent Audit Report (`review_05`):** [reports/reviews/review_05_independent_audit.md](reviews/review_05_independent_audit.md)
-- **Interactive GitHub Pages Explorer:** https://burnycoder.github.io/truth-through-multi-agentic-good-faith-disagreement/
-- **GitHub Repository:** https://github.com/BurnyCoder/truth-through-multi-agentic-good-faith-disagreement
-- **HuggingFace Dataset Archive:** https://huggingface.co/datasets/BurnyCoder/truth-through-good-faith-disagreement
+- **Paper:** [reports/paper.pdf](paper.pdf)
+- **Independent audit (`review_06`):** [reports/reviews/review_06_independent_audit.md](reviews/review_06_independent_audit.md); earlier audits are in [reports/reviews/](reviews/)
+- **Interactive GitHub Pages explorer:** https://burnycoder.github.io/truth-through-multi-agentic-good-faith-disagreement/
+- **GitHub repository:** https://github.com/BurnyCoder/truth-through-multi-agentic-good-faith-disagreement
+- **Hugging Face dataset archive:** https://huggingface.co/datasets/BurnyCoder/truth-through-good-faith-disagreement
