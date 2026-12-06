@@ -61,7 +61,7 @@ def generate_all_figures(
     fig_dir: Path = FIGURES_DIR,
     assets_dir: Path | None = None,
 ) -> list[str]:
-    """Generate all 7 audited, graph-crime-free figures from the aggregated evaluation bundle."""
+    """Generate all 8 audited, graph-crime-free figures from the aggregated evaluation bundle."""
     _style()
     target_assets = assets_dir or (DOCS_DIR / "assets")
     generated: list[str] = []
@@ -676,7 +676,7 @@ def _fig7_audit(bundle: dict[str, Any], a6: dict[str, Any], fig_dir: Path, asset
     ax3.set_title("(c) R11 judge never saw GFD/Adversarial cruxes")
     ax3.legend(fontsize=7.2, loc="upper right", framealpha=0.95)
 
-    fig.suptitle("Figure 7 (review_06, post-hoc): aggregation, answer mobility, and judge-input truncation", fontsize=11, fontweight="bold", y=1.02)
+    fig.suptitle("review_06 (post-hoc): aggregation, answer mobility, and judge-input truncation", fontsize=11, fontweight="bold", y=1.02)
     fig.tight_layout()
     _save_both(fig, "fig7_audit_aggregator_mobility_r11.png", fig_dir, assets_dir)
 
@@ -714,10 +714,11 @@ def _fig8_seeds(sr: dict[str, Any], fig_dir: Path, assets_dir: Path) -> None:
         ax.set_ylabel(ylab)
         ax.set_title(title)
         ax.margins(y=0.18)
-        # Proxy handles in neutral grey: colour encodes the condition, marker shape encodes the seed.
-        proxies = [Line2D([], [], ls="", marker=markers.get(k, "o"), mfc="#DDDDDD", mec="#222", label=f"seed {k}" + (" (logged R01-R06)" if k == "1" else " (R12)")) for k in seeds]
-        proxies.append(Line2D([], [], color="#111", lw=2.0, label="pooled over seeds"))
-        ax.legend(handles=proxies, fontsize=7, loc="best", framealpha=0.95)
+    # One shared legend above panels (a)/(b): per-panel legends covered pooled bars. Proxy handles are neutral grey
+    # because colour encodes the condition and marker shape encodes the seed.
+    proxies = [Line2D([], [], ls="", marker=markers.get(k, "o"), mfc="#DDDDDD", mec="#222", label=f"seed {k}" + (" (logged R01-R06)" if k == "1" else " (R12)")) for k in seeds]
+    proxies.append(Line2D([], [], color="#111", lw=2.0, label="pooled over seeds"))
+    fig.legend(handles=proxies, loc="upper center", ncol=len(proxies), fontsize=8, frameon=False, bbox_to_anchor=(0.5, 0.965))
 
     label = {n: per[n]["condition"] for n in names}
     rh1 = sr["rh1"]
@@ -753,7 +754,7 @@ def _fig8_seeds(sr: dict[str, Any], fig_dir: Path, assets_dir: Path) -> None:
         prob_rows.append((f"{lab} vs Adversarial", e["diff"], e["ci_lo"], e["ci_hi"], f"{e['ece_a']:.3f} vs {e['ece_b']:.3f}"))
     forest(axes[1, 1], prob_rows, "GFD-Full minus comparator, probability units (< 0 favours GFD)", "(d) RH1 Brier and RH3 calibration (pooled)")
 
-    fig.suptitle(f"Figure 8 (R12, preregistration §11): {len(seeds)} seeds × {sr['n_items']} Track A items per condition",
-                 fontsize=11, fontweight="bold", y=1.0)
-    fig.tight_layout()
+    fig.suptitle(f"R12 seed replication (preregistration §11): {len(seeds)} seeds × {sr['n_items']} Track A items per condition",
+                 fontsize=11, fontweight="bold", y=0.995)
+    fig.tight_layout(rect=(0, 0, 1, 0.945))  # Leave the top band for the title and the shared legend.
     _save_both(fig, "fig8_seed_replication.png", fig_dir, assets_dir)
