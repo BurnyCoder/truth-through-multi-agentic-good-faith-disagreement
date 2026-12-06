@@ -60,7 +60,7 @@ def generate_all_figures(
     fig_dir: Path = FIGURES_DIR,
     assets_dir: Path | None = None,
 ) -> list[str]:
-    """Generate all 6 audited, graph-crime-free figures from the aggregated evaluation bundle."""
+    """Generate all 7 audited, graph-crime-free figures from the aggregated evaluation bundle."""
     _style()
     target_assets = assets_dir or (DOCS_DIR / "assets")
     generated: list[str] = []
@@ -588,4 +588,86 @@ def generate_all_figures(
         _save_both(fig, "fig6_ablations_and_swap_audit.png", fig_dir, target_assets)
         generated.append("fig6_ablations_and_swap_audit.png")
 
+    a6 = bundle.get("audit_06") or {}
+    if a6.get("common_aggregator") and a6.get("mobility"):
+        _fig7_audit(bundle, a6, fig_dir, target_assets)
+        generated.append("fig7_audit_aggregator_mobility_r11.png")
     return generated
+
+
+def _fig7_audit(bundle: dict[str, Any], a6: dict[str, Any], fig_dir: Path, assets_dir: Path) -> None:
+    """review_06 Figure 7: (a) same aggregation rule for all debates, (b) answer mobility, (c) what the R11 judge saw.
+
+    All panels are post-hoc re-analyses of the logged runs. Bars start at zero, N is printed on every panel,
+    and every annotated number is read from the bundle (`audit_06`).
+    """
+    runs = [r for r in ("R04_gfd_full", "R05_vanilla_mad", "R06_adversarial_zerosum") if r in a6["common_aggregator"]["runs"]]
+    names = {r: bundle["run_summaries"][r]["condition"] for r in runs}
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(16.0, 4.8))
+
+    # (a) Logged vs. majority-vote accuracy, with 95% Wilson intervals (binomial, exact N printed).
+    agg = a6["common_aggregator"]["runs"]
+    x = np.arange(len(runs))
+    w = 0.36
+    for k, (key, lab, hatch) in enumerate((("logged", "Logged protocol output", ""), ("majority", "Final-round majority vote", "//"))):
+        accs, lo, hi = [], [], []
+        for r in runs:
+            n, acc = agg[r]["n"], agg[r][key]["accuracy"]
+            z = 1.959964
+            centre = (acc + z * z / (2 * n)) / (1 + z * z / n)
+            half = z * np.sqrt(acc * (1 - acc) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+            accs.append(100 * acc); lo.append(100 * (acc - (centre - half))); hi.append(100 * ((centre + half) - acc))
+        ax1.bar(x + (k - 0.5) * w, accs, width=w, yerr=[lo, hi], capsize=3, hatch=hatch, color=[PALETTE.get(names[r], "#777") for r in runs], edgecolor="#222", linewidth=0.6, label=lab)
+        for i, v in enumerate(accs):
+            ax1.text(x[i] + (k - 0.5) * w, 3, f"{v:.1f}", ha="center", fontsize=7.5, color="white", fontweight="bold")
+    for i, r in enumerate(runs):
+        o = agg[r]
+        ax1.text(x[i], 103, f"overrides {o['n_overrides']}\n(R→W {o['overrides_right_to_wrong']}, W→R {o['overrides_wrong_to_right']})", ha="center", fontsize=7.2)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels([f"{names[r]}\n(N={agg[r]['n']})" for r in runs], fontsize=8)
+    ax1.set_ylim(0, 118)
+    ax1.set_ylabel("Track A accuracy (%), 95% Wilson CI")
+    ax1.set_title("(a) Same aggregation rule for every debate (post-hoc)")
+    ax1.legend(fontsize=7.2, loc="lower right", framealpha=0.95)
+
+    # (b) Answer mobility: share of (item, agent) pairs whose Round-0 answer changed, split by direction.
+    mob, tests = a6["mobility"], a6.get("mobility_tests") or {}
+    parts = (("w_to_r", "Wrong→Right", "#009E73"), ("r_to_w", "Right→Wrong", "#D55E00"), ("w_to_w", "Wrong→other wrong", "#BBBBBB"))
+    bottom = np.zeros(len(runs))
+    for key, lab, col in parts:
+        vals = np.array([100.0 * mob[r][key] / mob[r]["pairs"] for r in runs])
+        ax2.bar(x, vals, bottom=bottom, color=col, edgecolor="#222", linewidth=0.6, label=lab)
+        bottom += vals
+    for i, r in enumerate(runs):
+        t = tests.get(r)
+        extra = f"\nFisher p vs GFD: rate {t['change_rate_fisher_p']:.3f}, R→W share {t['flip_composition_fisher_p']:.3f}" if t else ""
+        ax2.text(x[i], bottom[i] + 0.4, f"{mob[r]['any_change']}/{mob[r]['pairs']}{extra}", ha="center", fontsize=6.8)
+    ax2.set_xticks(x)
+    ax2.set_xticklabels([names[r] for r in runs], fontsize=8)
+    ax2.set_ylim(0, max(bottom) * 1.45 + 1)
+    ax2.set_ylabel("Agent answers changed, Round 0 → final (%)")
+    ax2.set_title("(b) GFD agents rarely change answers")
+    ax2.legend(fontsize=7.2, loc="upper left", framealpha=0.95)
+
+    # (c) Share of Track B candidates whose Cruxes section reached the R11 judge (legacy) vs. R11b (balanced).
+    comp = a6.get("r11_composition") or {}
+    labs = [lbl for lbl in ("GFD-Full", "Vanilla-MAD", "Adversarial-ZeroSum") if lbl in comp.get("legacy", {})]
+    x3 = np.arange(len(labs))
+    for k, (mode, lab, hatch) in enumerate((("legacy", "R11 legacy 1,600-char cut", ""), ("balanced", "R11b balanced sections", "//"))):
+        vals = []
+        for lbl in labs:
+            c = comp[mode][lbl]
+            vals.append(100.0 * c["sections_surviving"]["Cruxes"] / max(1, c["sections_present"]["Cruxes"]))
+        ax3.bar(x3 + (k - 0.5) * w, vals, width=w, hatch=hatch, color=[PALETTE.get(lb, "#777") for lb in labs], edgecolor="#222", linewidth=0.6, label=lab)
+        for i, v in enumerate(vals):
+            ax3.text(x3[i] + (k - 0.5) * w, v + 2, f"{v:.0f}%", ha="center", fontsize=7.5)
+    ax3.set_xticks(x3)
+    ax3.set_xticklabels([f"{lb}\n(N={comp['legacy'][lb]['n']}, raw {comp['legacy'][lb]['raw_len_mean']:,.0f} chars)" for lb in labs], fontsize=7.6)
+    ax3.set_ylim(0, 118)
+    ax3.set_ylabel("Candidates whose Cruxes reached the judge (%)")
+    ax3.set_title("(c) R11 judge never saw GFD/Adversarial cruxes")
+    ax3.legend(fontsize=7.2, loc="upper right", framealpha=0.95)
+
+    fig.suptitle("Figure 7 (review_06, post-hoc): aggregation, answer mobility, and judge-input truncation", fontsize=11, fontweight="bold", y=1.02)
+    fig.tight_layout()
+    _save_both(fig, "fig7_audit_aggregator_mobility_r11.png", fig_dir, assets_dir)
