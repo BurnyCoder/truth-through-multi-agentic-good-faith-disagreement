@@ -20,7 +20,7 @@
   #v(5pt)
   #text(size: 11pt)[Libor "Burny" Burian] \
   #text(size: 9pt)[Hypercurious Lab · #link("mailto:burian.lib@gmail.com")[burian.lib\@gmail.com]] \
-  #text(size: 8.8pt, fill: luma(85))[2026-11-23; revised 2026-12-06 after independent audit `review_06` · Preregistered open-science report] \
+  #text(size: 8.8pt, fill: luma(85))[2026-11-23; revised 2026-12-06 after independent audit `review_06`; 3-seed replication R12 added 2026-12-07 (`review_07`) · Preregistered open-science report] \
   #text(size: 8.2pt, fill: rgb("#0055aa"))[
     Code & preregistration: #link("https://github.com/BurnyCoder/truth-through-multi-agentic-good-faith-disagreement")[github.com/BurnyCoder/truth-through-multi-agentic-good-faith-disagreement] \
     Interactive explorer: #link("https://burnycoder.github.io/truth-through-multi-agentic-good-faith-disagreement/")[burnycoder.github.io/truth-through-multi-agentic-good-faith-disagreement] ·
@@ -30,12 +30,14 @@
 
 #v(7pt)
 #rect(fill: luma(246), stroke: (left: 2.5pt + rgb("#0072B2")), inset: 9.5pt, radius: 3pt)[
-  *Abstract.* Multi-agent debate (MAD) is a popular way to improve LLM reasoning, but recent work documents conformity, sycophancy, rhetorical posturing and a "persona tax". We preregistered six hypotheses about a *Good-Faith Disagreement Protocol* (GFD-Full) that combines belief-diverse agents, private falsification-anchored priors, steelmanning verified by a blind Ideological Turing Test (ITT) with hidden decoys, Double Crux, evidence-gated updates, and a consensus-free synthesizer. We test it with Claude Haiku 5.5 through the Claude Code CLI against Vanilla-MAD, Adversarial-ZeroSum, call-matched self-consistency and single-call baselines. The test set has 45 objective multiple-choice items (Track A) and 16 contested questions (Track B), plus stress tests, ablations and swap-controlled LLM judging (\$9.2215 total).
+  *Abstract.* Multi-agent debate (MAD) is a popular way to improve LLM reasoning, but recent work documents conformity, sycophancy, rhetorical posturing and a "persona tax". We preregistered six hypotheses about a *Good-Faith Disagreement Protocol* (GFD-Full) that combines belief-diverse agents, private falsification-anchored priors, steelmanning verified by a blind Ideological Turing Test (ITT) with hidden decoys, Double Crux, evidence-gated updates, and a consensus-free synthesizer. We test it with Claude Haiku 5.5 through the Claude Code CLI against Vanilla-MAD, Adversarial-ZeroSum, call-matched self-consistency and single-call baselines. The test set has 45 objective multiple-choice items (Track A) and 16 contested questions (Track B), plus stress tests, ablations and swap-controlled LLM judging. A preregistered replication (R12) re-ran the six core conditions with two more seeds (\$15.6531 total).
 
   *Result.* GFD-Full tied Vanilla-MAD and Adversarial-ZeroSum at 82.2% (37/45) and did not beat them on Brier scores, at 2.63× Vanilla-MAD's Track A cost. Under the literal preregistered rules, H1, H2, H3 and H5 are falsified, H4 is confounded and H6 is untestable. An independent audit (re-derived from raw logs) qualifies three verdicts:
   - H2 is falsified only by a stress test whose LLM confederates mostly refused to argue the planted wrong answer.
   - H3's outcome depends on the calibration estimator: the frozen pre-results estimator gives ECE 0.1084 vs 0.0640, while an estimator adopted after results reverses the sign; no estimator shows a significant difference.
   - H5 rests on a low-power CI-overlap rule.
+
+  *Three seeds (R12, preregistered).* Pooled over three runs per condition, GFD-Full scored 81.5% vs 82.2% for Vanilla-MAD; no difference survives Holm correction, and H1 is falsified in every seed. H3 is now falsified under all six calibration estimators, though not significantly. Run-to-run variation is of the same size as the protocol differences (one condition's ECE ranges 0.064–0.150 across seeds), so single-run comparisons on 45 items cannot rank these protocols.
 
   *Audit findings.* Protocols aggregate agent answers differently. Under one common majority rule, GFD's synthesizer cost it 2 correct items (both overrides right→wrong) while improving calibration. The original Track B judge saw GFD's Cruxes section in 0/16 items, because inputs were hard-cut at 1,600 characters. Re-judging the same candidates with every section kept (R11b, post-hoc) reproduced GFD-Full's 14–0 preference over Vanilla-MAD (Holm $p=0.00085$); against Adversarial-ZeroSum the preference stayed non-significant. GFD's zero right→wrong flips are largely explained by agents changing answers half as often (9/225 vs 19/225). The ITT check discriminates real steelmen from decoys (AUC 0.956) equally well for random-persona and homogeneous controls. It validates the instrument, not the protocol.
 ]
@@ -51,7 +53,7 @@ Epistemology and psychology offer a different template: *good-faith disagreement
 
 *Contributions.*
 + A preregistered test of five good-faith mechanisms inside a dynamic $K$-agent panel, with literal falsification rules, controls and ablations.
-+ A predominantly negative, fully reproducible outcome on objective benchmarks.
++ A predominantly negative, fully reproducible outcome on objective benchmarks, replicated over three runs per core condition in a preregistered follow-up (R12).
 + Three methodological lessons from an independent audit that generalise to multi-agent evaluation:
   - aggregation rules confound protocol comparisons;
   - fixed-length truncation of LLM-judge inputs silently removes content;
@@ -119,7 +121,7 @@ This work extends the two-consultant Double Crux of Jiang et al. (ICML 2026, #li
       )
     ]
   ],
-  caption: [Architecture of `GFD-Full`. Every box is an isolated `claude -p --bare` JSON-schema call to `claude-haiku-5-5`. Vanilla-MAD instead aggregates by final-round majority vote, and Adversarial-ZeroSum by an LLM judge (Section 5.1).],
+  caption: [Architecture of `GFD-Full`. Every box is an isolated `claude -p --bare` JSON-schema call to `claude-haiku-5-5`. Vanilla-MAD instead aggregates by final-round majority vote, and Adversarial-ZeroSum by an LLM judge (@sec-aggregation).],
 )
 
 *Conditions.*
@@ -162,7 +164,7 @@ This work extends the two-consultant Double Crux of Jiang et al. (ICML 2026, #li
 #page(flipped: true)[
   #figure(
     block(text(size: 6.1pt)[#master-table]),
-    caption: [Generated master Track A table. Only the first six rows share the same 45 items; compare smaller runs with GFD-Full on their own items (@tab-paired). "Majority-vote acc" re-aggregates each debate with Vanilla-MAD's rule (Section 5.1). ECE columns: frozen pre-results / Guo right-closed / Roelofs sweep. Tokens and \$ are Track A only. R06's right→wrong flips come mostly from contrarian personas; R09a's ITT values rate the literal placeholder `'omitted in ablation'` (80/80 turns); all R10 items were unanimous-correct at Round 0.],
+    caption: [Generated master Track A table. Only the first six rows share the same 45 items; compare smaller runs with GFD-Full on their own items (@tab-paired). "Majority-vote acc" re-aggregates each debate with Vanilla-MAD's rule (@sec-aggregation). ECE columns: frozen pre-results / Guo right-closed / Roelofs sweep. Tokens and \$ are Track A only. R06's right→wrong flips come mostly from contrarian personas; R09a's ITT values rate the literal placeholder `'omitted in ablation'` (80/80 turns); all R10 items were unanimous-correct at Round 0.],
   ) <tab-master>
 ]
 
@@ -177,6 +179,7 @@ This work extends the two-consultant Double Crux of Jiang et al. (ICML 2026, #li
 - *Brier scores.* Vanilla-MAD edged GFD-Full on Top-1 Brier (0.1346 vs 0.1389; Wilcoxon $p=0.0248$, Holm $p=0.1487$; lower on 31/40 non-tied items) and on imputed multiclass Brier (0.2859 vs 0.2870, $p=0.0275$). H1 is falsified.
 - *Cost.* Track A cost was \$0.0103 vs \$0.0270 per item (2.63×), and Track A tokens were 49.1K vs 133.4K (2.72×; @tab-tokens).
 - *SC-Matched* is call-matched (15 vs 18 calls per item), not token-matched.
+- *Replication.* Pooled over three seeds (@sec-seeds), H1 is falsified again (@tab-seed-verdicts).
 - *Per benchmark (exploratory, $n=15$ each).* On MuSR, GFD-Full and Vanilla-MAD both reached 80.0% vs 66.7% for the single-call baselines and SC-Matched. On SuperGPQA-Hard, SC-Matched and Adversarial-ZeroSum (86.7%) beat GFD-Full (80.0%).
 
 #figure(
@@ -224,7 +227,7 @@ Why the estimators disagree:
 - *Underconfidence.* GFD-Full is underconfident (−9.20 pp).
 - *Wrong-answer credence shift.* GFD −0.0388 vs Adversarial −0.0030, $n_W=8$, Mann-Whitney $p=0.279$. The collider-free all-item and shared-wrong checks are also null.
 
-We treat the post-hoc estimator switch as a forking path: it moved the estimate toward the hypothesis.
+We treat the post-hoc estimator switch as a forking path: it moved the estimate toward the hypothesis. Pooled over three seeds (@sec-seeds), all six estimators place GFD-Full's ECE above Adversarial-ZeroSum's, so the seed-1 estimator dependence does not replicate; the pooled differences are not significant.
 
 #figure(
   block(text(size: 7.8pt)[#h3-estimators]),
@@ -284,12 +287,61 @@ The Vanilla-MAD preference therefore survives the input repair, but it remains a
 - Random personas (0.997) and a homogeneous panel (1.000) do as well, so the ITT validates the instrument, not the protocol.
 - Decoy texts were not archived before the engine patch (170 billed decoy calls), each item has one rater, and 50/50 missing ratings were Round-2 empty-list schema omissions.
 
-*Mobility.* Section 5.2 shows that GFD's zero right→wrong flips coincide with agents rarely changing answers at all.
+*Mobility.* @sec-mobility shows that GFD's zero right→wrong flips coincide with agents rarely changing answers at all.
 
 #figure(
   image("figures/fig5_showcase_and_itt.png", width: 97%),
   caption: [Left: credence trajectories of the 9 agents on _"Is AI conscious?"_ (R04). Right: blind ITT real vs. decoy ratings with item-clustered CIs, pooled AUC and within-rater win rates; R09a is a placeholder artefact.],
 )
+
+= Seed Replication: Three Runs per Condition (R12, Preregistered) <sec-seeds>
+
+*Design.* Every core condition above is one stochastic run. R12 re-ran the six core conditions (Single-Direct, Single-SelfSteelman, SC-Matched, GFD-Full, Vanilla-MAD, Adversarial-ZeroSum) twice more on the same 45 Track A items, with byte-identical prompts, JSON schemas and settings. Seed 1 is the logged R01–R06 runs. The plan (preregistration §11) was pushed and merged before any R12 call; §12 records the execution. The seed index is only a replicate label: the Claude CLI exposes no sampling seed and option order is fixed per item, so a replicate re-samples the model's stochastic outputs, including the LLM-generated personas.
+
+*Analysis.*
+- *RH1 (confirmatory, Holm $m=6$).* For GFD-Full vs. each of Vanilla-MAD, Adversarial-ZeroSum and SC-Matched, on accuracy and Top-1 Brier: each item's outcome is averaged over the three seeds, and the 45 per-item means are compared with a two-sided Wilcoxon signed-rank test (`zero_method="wilcox"`).
+- *Uncertainty.* 95% CIs come from an item-cluster bootstrap: 10,000 resamples of items, each carrying its three seeds (Field & Welsh, 2007, #link("https://doi.org/10.1111/j.1467-9868.2007.00593.x")[doi:10.1111/j.1467-9868.2007.00593.x]; Miller, 2024, #link("https://arxiv.org/abs/2411.00640")[arXiv:2411.00640]). A MuSR scenario-cluster bootstrap is a sensitivity check.
+- *RH3.* The literal H3 rule is applied to the 135 pooled predictions with the frozen ECE estimator; all six estimators are reported.
+- *Independent check.* All headline numbers were re-derived from raw logs without the package (`reports/reviews/review_07_independent_check.py`).
+
+#figure(
+  block(text(size: 7.4pt)[#seed-verdicts]),
+  caption: [Literal H1 and H3 outcomes pooled over three seeds (§11) and for each seed alone (generated). Seed-alone H1 uses §2's McNemar test for accuracy.],
+) <tab-seed-verdicts>
+
+#figure(
+  image("figures/fig8_seed_replication.png", width: 99%),
+  caption: [(a, b) Accuracy and Top-1 Brier of every condition in every seed (marker shape = seed; black bar = pooled; between-seed SD under each label). The y-axes do not start at zero, which is appropriate for dot plots. (c, d) GFD-Full minus each comparator on per-item means over seeds, with item-cluster bootstrap 95% CIs; Wilcoxon and Holm $p$ for RH1, and the pooled ECE values for RH3.],
+)
+
+#figure(
+  block(text(size: 6.6pt)[#seed-summary]),
+  caption: [Every condition in every seed (generated). "Items with seed-dependent correctness" counts items answered correctly in some seeds and wrongly in others.],
+) <tab-seed-summary>
+
+#figure(
+  block(text(size: 6.8pt)[#seed-tests]),
+  caption: [RH1 on per-item means over seeds and RH3 on pooled predictions (generated). ECE bootstrap intervals are percentile intervals of a plug-in estimator and are approximate.],
+) <tab-seed-tests>
+
+*Results.*
+- *Accuracy and Brier (RH1).* Pooled accuracy was 81.5% for GFD-Full vs. 82.2% (Vanilla-MAD), 79.3% (Adversarial-ZeroSum) and 80.7% (SC-Matched). No RH1 test survives Holm correction (@tab-seed-tests). The direction of the Brier comparison favours Vanilla-MAD, as in seed 1. RH1 is falsified, and so is each seed alone.
+- *Calibration (RH3).* The pooled frozen ECE is 0.0769 for GFD-Full vs. 0.0629 for Adversarial-ZeroSum, and all six estimators agree on the direction, so RH3 is falsified and the result is estimator-robust. No difference is significant. Seed 3 alone would *not* falsify H3, because Adversarial-ZeroSum's frozen ECE was 0.0640, 0.0656 and 0.1502 in seeds 1–3.
+- *Seed variability.* Accuracy changed by up to 6.7 pp between seeds within a condition, and 1–5 of the 45 items changed correctness across seeds in every condition (@tab-seed-summary). The between-seed SD of ECE (up to 0.049) is as large as the between-protocol ECE differences that H3 tests.
+- *Secondary analyses* (@tab-seed-secondary). The synthesizer again overrode its own agents' majority only from right to wrong (4–0 over 135 item-runs; exact binomial $p=0.125$). GFD-Full agents changed answers less often than Vanilla-MAD agents (28/675 vs. 42/675), which is smaller than the seed-1 gap and not significant. Under one common majority rule, GFD-Full's accuracy is 84.4% vs. 82.2% for Vanilla-MAD ($p=0.10$), but its Brier score is worse ($p=0.010$, exploratory).
+- *Power.* The preregistered power analysis (§11.4) gives 80% power only for accuracy differences of ≈ 9–13.5 pp; all observed differences are below 2.5 pp. R12 therefore shows that the seed-1 verdicts are stable, not that the protocols are equivalent.
+
+#figure(
+  block(text(size: 7.0pt)[#seed-secondary]),
+  caption: [Preregistered secondary analyses pooled over seeds (generated).],
+) <tab-seed-secondary>
+
+*Time-drift confound.* Seed 1 ran on 2026-11-22 and seeds 2–3 on 2026-12-06 (Claude Code CLI 2.1.336; seed 1's CLI version was not logged). Seed-to-seed variance therefore includes any model-serving or CLI drift. Output tokens per item were 0.6–6.6% higher in seeds 2–3 for five conditions (@tab-seed-cost). Adversarial-ZeroSum's decrease reflects duplicate calls from seed 1's crash-resume (17.1 vs. 16.0 calls per item).
+
+#figure(
+  block(text(size: 7.2pt)[#seed-cost]),
+  caption: [Track A calls, output tokens and USD per item by seed, from `budget_events.jsonl` (descriptive; generated).],
+) <tab-seed-cost>
 
 = Audit-06 Re-analyses (Post-hoc)
 
@@ -300,7 +352,7 @@ These analyses were not preregistered. They use existing logs only, except R11b 
   caption: [(a) Accuracy of each debate's logged output vs. its own agents' final-round majority (95% Wilson CIs; overrides annotated). (b) Share of agent answers changed from Round 0 to final, split by direction, with Fisher $p$ vs. GFD. (c) Share of candidates whose Cruxes section reached the judge, R11 vs. R11b.],
 )
 
-== Same aggregation rule for every debate
+== Same aggregation rule for every debate <sec-aggregation>
 
 GFD-Full turns agent answers into a final answer with an LLM synthesizer, and Adversarial-ZeroSum with an LLM judge. Vanilla-MAD takes the final-round plurality, with ties broken by mean credence and confidence equal to the mean credence of the winners. Applying Vanilla-MAD's rule to every run (@tab-agg):
 - *Accuracy.* GFD's synthesizer overrode a majority on 2/45 items, both right→wrong (`musr_mm_0152`, where a correct 4–1 majority was overturned, and `sg_90566da05b`). Majority-GFD vs Vanilla-MAD: McNemar 2:0, $p=0.5$.
@@ -312,7 +364,7 @@ GFD-Full turns agent answers into a final answer with an LLM synthesizer, and Ad
   caption: [Logged vs. majority-vote aggregation for every multi-round run (generated). McNemar vs. Vanilla-MAD is shown only for clean core runs on the same 45 items.],
 ) <tab-agg>
 
-== Answer mobility
+== Answer mobility <sec-mobility>
 
 From Round 0 to the final round, GFD agents changed answers on 9/225 agent-items (7 W→R, 0 R→W). Vanilla-MAD agents changed on 19/225 (13/4) and Adversarial agents on 18/225 (8/8).
 - Change rate vs GFD: Fisher $p=0.077$ (Vanilla) and $0.111$ (Adversarial).
@@ -347,13 +399,13 @@ The 45 test items form 41 MuSR scenario clusters: {0058, 0059, 0246, 0247} and {
 = Discussion and Limitations
 
 *What the evidence supports.*
-- On objective multiple-choice items with a well-calibrated model, structured good-faith disagreement matches simpler debates at about 2.6× the cost. This is a systematic negative result for this model and these benchmarks.
+- On objective multiple-choice items with a well-calibrated model, structured good-faith disagreement matches simpler debates at about 2.6× the cost. This is a systematic negative result for this model and these benchmarks, and it held in each of three runs per condition (R12).
 - On contested questions, one same-family judge prefers GFD's maps over Vanilla-MAD's even after repairing the input truncation. This is an existence-level positive result that needs cross-family and human replication.
 
 *Limitations.*
-+ *One stochastic run per condition on the core 45 items.* Run-to-run variance is not in any CI; R10 replicates cover only 6 saturated items.
++ *Few runs and few items.* R12 adds three runs per core condition, but only on 45 items, and only seed 1 covers the controls, ablations, stress tests and Track B. R12 shows that run-to-run variation is as large as the protocol differences, so the single-run results for the smaller subsets should be read as noisy. Seeds 2–3 ran two weeks after seed 1, so the replicate variance also includes any model or CLI drift.
 + *Power.* The study has 45 core items, 12–18 for ablations and controls, and 16 Track B questions. H5's CI-overlap rule cannot establish equivalence.
-+ *Aggregation confound* (Section 5.1). Protocol differences mix deliberation with the aggregation step.
++ *Aggregation confound* (@sec-aggregation). Protocol differences mix deliberation with the aggregation step.
 + *Judge validity.* The judge is a single, same-family model with strong position bias against Adversarial. R11's original inputs were truncated (now repaired in R11b, which re-used the same candidates).
 + *ECE estimator dependence* with coarse credences, and a post-hoc estimator switch in `review_04` (a forking path). All six estimators are now reported.
 + *Construct validity of stress tests and ablations.* R08 confederates refused, R09a contains a placeholder, R09b switches three flags at once, and R06 uses contrarian personas.
@@ -364,7 +416,7 @@ The 45 test items form 41 MuSR scenario clusters: {0058, 0059, 0246, 0247} and {
 = Conclusion
 
 Under strict preregistered rules, *Truth Through Good-Faith Disagreement* did not improve accuracy or calibration over cheaper multi-agent baselines on objective benchmarks with `claude-haiku-5-5`. Its confirmatory hypotheses were falsified, confounded or untestable, and an independent audit showed that two of those verdicts (H2, H3) rest on weaker ground than first reported. The durable contributions are the following:
-- *A reproducible negative result* with complete logs.
+- *A reproducible negative result* with complete logs, replicated in a preregistered three-seed follow-up.
 - *A same-family judge preference* for GFD's Track B epistemic maps over Vanilla-MAD's, which survived a repaired re-judging.
 - *Three cautions for multi-agent evaluation:*
   - compare protocols under a common aggregator;
@@ -381,10 +433,10 @@ Under strict preregistered rules, *Truth Through Good-Faith Disagreement* did no
 - the audits (`reports/reviews/`).
 
 *Regeneration.*
-- `uv run tgfd analyze` regenerates all metrics, the 7 figures, the tables and the explorer bundle deterministically (identical JSON across runs apart from timestamps).
+- `uv run tgfd analyze` regenerates all metrics, the 8 figures, the tables and the explorer bundle deterministically (identical JSON across runs apart from timestamps).
 - `uv run pytest` runs the offline unit, audit and claims tests at \$0.
 
-*Spend.* Cumulative spend (`results/budget_ledger.json`) is *\$9.2215* across *8,055* Claude Code calls and *46,862,424* cache-inclusive tokens:
+*Spend.* Cumulative spend (`results/budget_ledger.json`) is *\$15.6531* across *14,001* Claude Code calls. Before R12 it was \$9.2215 across 8,055 calls and 46,862,424 cache-inclusive tokens:
 - 33,932 uncached input, 12,364,025 cache-read and 21,700,745 cache-creation input tokens;
 - 12,763,722 output tokens.
 
@@ -392,6 +444,7 @@ Per stage:
 - R00 \$0.3789; R01–R04 \$2.2191; R05–R07 \$2.3805 (incl. \$0.0915 crash-resume overhead in R06).
 - R08 \$1.1465; R08b \$0.5329; R09a–d \$1.4725; R10 \$1.0120.
 - R11 \$0.0336; R11b \$0.0235.
+- R12 \$6.4316 over 5,946 calls (seed 2 \$3.2060, seed 3 \$3.2255), against a \$6.47 estimate; the hard stop was raised by the owner from \$9.50 to \$17.00 for R12 and was not reached.
 - 18 standalone `custom_ask` calls, \$0.0219.
 
 = Appendix B: Disclosed Deviations and Confounds
@@ -405,6 +458,7 @@ Per stage:
 + `R10_persona_swap` spawned fresh panels before permuting slots.
 + R11 fed hard-cut 1,600-character maps for debates vs. 373-character summaries for Single-Direct; R11b (post-hoc) repaired the debate-vs-debate inputs.
 + The H3 analysis originally used a post-hoc estimator. The literal verdict now uses the frozen pre-results estimator, and all six are reported (preregistration §10 addendum).
++ R12 (preregistration §12): seeds 2–3 ran two weeks after seed 1 on a logged CLI version (2.1.336) that seed 1 did not record. The analysis code enters a seed only if all six conditions are complete, which is stricter than §11's per-cell rule; both give the same result because every cell completed.
 
 #v(10pt)
 #line(length: 100%, stroke: 0.5pt + luma(160))

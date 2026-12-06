@@ -812,7 +812,8 @@ def _evaluate_hypotheses(
                 "status": status,
                 "literal_rule_outcome": status if status == "FALSIFIED" else "NOT_FALSIFIED",
                 "validity_note": (
-                    "Single stochastic run per condition; protocols aggregate agent answers differently "
+                    "Seed-1 verdict from one run per condition (the preregistered three-seed replication, R12, is "
+                    "reported under seed_replication); protocols aggregate agent answers differently "
                     "(synthesizer vs. majority vote; see audit_06.common_aggregator); SC-Matched is call-matched "
                     "(15 vs. 17-18 calls/item), not token-matched (see audit_06.token_accounting)."
                 ),
@@ -992,7 +993,8 @@ def _evaluate_hypotheses(
                 if gfd_ta.get("credence_granularity") and adv_ta.get("credence_granularity")
                 else ""
             )
-            + "No estimator shows a significant difference."
+            + "No estimator shows a significant difference. These are seed-1 values; the preregistered three-seed "
+            "replication (R12) is reported under seed_replication."
         )
 
         ece_l_txt = (

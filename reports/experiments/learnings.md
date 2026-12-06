@@ -1,7 +1,7 @@
 # Cumulative Research & Engineering Learnings
 
 **Author:** Libor "Burny" Burian  
-**Last Updated:** 2026-12-06 *(updated after independent audit [`review_06`](../reviews/review_06_independent_audit.md); see Section 4)*
+**Last Updated:** 2026-12-07 *(updated after the R12 seed replication and [`review_07`](../reviews/review_07_seed_replication_audit.md); see Section 5)*
 
 ---
 
@@ -38,3 +38,11 @@
 - **A validated instrument is not a validated treatment.** The blind ITT separated real from decoy steelmen for random personas and a homogeneous panel as well as for GFD.
 - **A failed manipulation check voids the clause it supports.** R08 confederates gave the planted answer in 1–2/15 items, so the planted-fallacy clause cannot falsify, or support, H2.
 - **Generate every number.** Tables are now rendered from `results/summary_metrics.json` and spliced into README, summary and paper, and `tests/test_claims.py` fails on drift. Before this, review_05's "length-matched" and token-ratio claims had survived several audits as hand-typed text.
+
+## 5. From the R12 Seed Replication (2026-12-07; details in [exp07_seeds/learnings.md](exp07_seeds/learnings.md))
+- **Replicate before arguing about estimators.** Seed 1's H3 direction flipped with the ECE bin convention. Pooled over three seeds, all six estimators agree, while one condition's ECE moved from 0.064 to 0.150 between seeds. Run-to-run noise was the larger problem.
+- **Prove the replication code on the old data first.** Copying seed 1 into fake seeds 2 and 3 must reproduce the preregistered seed-1 numbers exactly, with zero variance (`tests/test_seeds.py`).
+- **"Same configuration" includes everything the model sees.** A schema field description, which is sent to the model, had been edited after seed 1; it was restored and all schemas were compared byte for byte.
+- **Project costs from completed runs.** An early per-call cost spike (+28% after 27 items) vanished by the end of the run (+4%).
+- **Replicates weeks apart include drift.** Log the CLI version with every run; seeds 2–3 produced 0.6–6.6% longer outputs than seed 1.
+- **More seeds do not add power across items.** With 45 items, R12 shows that verdicts are stable, not that the protocols are equivalent. The next step is more items.

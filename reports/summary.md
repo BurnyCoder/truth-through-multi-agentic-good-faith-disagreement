@@ -1,8 +1,8 @@
 # Executive Summary: Truth Through Good-Faith Disagreement (TGFD)
 
-**Author:** Libor "Burny" Burian (Hypercurious Lab) · **Date:** 2026-11-23, revised 2026-12-06 after the independent audit [review_06](reviews/review_06_independent_audit.md)
+**Author:** Libor "Burny" Burian (Hypercurious Lab) · **Date:** 2026-11-23, revised 2026-12-06 after the independent audit [review_06](reviews/review_06_independent_audit.md), and 2026-12-07 after the preregistered 3-seed replication R12 ([review_07](reviews/review_07_seed_replication_audit.md))
 **Runtime:** Claude Code CLI (`claude -p --bare`) + Claude Haiku 5.5 (`claude-haiku-5-5`, Anthropic API)
-**Scale and spend:** **$9.2215** of a $9.50 hard stop, **8,055 ledger calls** ([`results/budget_ledger.json`](../results/budget_ledger.json)). This includes the post-hoc R11b re-judging run ($0.0235, 64 calls).
+**Scale and spend:** **$15.6531** of a $17.00 hard stop (raised from $9.50 by the owner for R12), **14,001 ledger calls** ([`results/budget_ledger.json`](../results/budget_ledger.json)). This includes the post-hoc R11b re-judging run ($0.0235, 64 calls) and the R12 seed replication ($6.4316, 5,946 calls).
 
 ---
 
@@ -22,14 +22,40 @@
 
 **Aggregation confound.** GFD's consensus-free synthesizer overrode its own agents' final-round majority on 2/45 items, both from right to wrong. Under a common majority rule GFD would have scored 86.7%, but with worse calibration.
 
+**Three seeds (R12, preregistered §11).** Seeds 2 and 3 re-ran the six core conditions on the same 45 items with identical prompts.
+- **H1:** falsified again, pooled over seeds and in every seed alone. Pooled accuracy: GFD-Full 81.5%, Vanilla-MAD 82.2%, Adversarial-ZeroSum 79.3%, SC-Matched 80.7%; no Holm-adjusted difference.
+- **H3:** falsified under all six ECE estimators, so it no longer depends on the estimator. The differences are not significant, and seed 3 alone would not falsify it.
+- **Run-to-run noise:** 1–5 of 45 items changed correctness between seeds in every condition, so single-run protocol rankings on 45 items are unreliable.
+
+<!-- BEGIN:seed_verdicts -->
+| Rule | Pooled over seeds (§11) | Seed 1 alone | Seed 2 alone | Seed 3 alone |
+| :--- | :---: | :---: | :---: | :---: |
+| H1 / RH1 (GFD beats Vanilla-MAD, not worse than SC-Matched) | FALSIFIED | FALSIFIED | FALSIFIED | FALSIFIED |
+| H3 / RH3 (frozen ECE and Δp_wrong below Adversarial) | FALSIFIED (GFD ECE lower under 0/6 estimators; estimator-robust) | FALSIFIED (0.1084 vs 0.0640) | FALSIFIED (0.0869 vs 0.0656) | NOT_FALSIFIED (0.1002 vs 0.1502) |
+<!-- END:seed_verdicts -->
+
+<!-- BEGIN:seed_tests -->
+| Comparator | Metric | GFD-Full | Comparator value | Diff (GFD − other) | Item-cluster 95% CI | Scenario-cluster 95% CI | p | Holm p (m=6) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Vanilla-MAD | accuracy (per-item mean, Wilcoxon) | 81.5% | 82.2% | -0.0074 | [-0.0370, 0.0148] | [-0.0309, 0.0163] | 0.564 | 1.000 |
+| Vanilla-MAD | brier (per-item mean, Wilcoxon) | 0.1485 | 0.1354 | 0.0131 | [-0.0076, 0.0334] | [-0.0080, 0.0346] | 0.048 | 0.285 |
+| Adversarial-ZeroSum | accuracy (per-item mean, Wilcoxon) | 81.5% | 79.3% | 0.0222 | [-0.0148, 0.0667] | [-0.0145, 0.0629] | 0.257 | 0.771 |
+| Adversarial-ZeroSum | brier (per-item mean, Wilcoxon) | 0.1485 | 0.1452 | 0.0033 | [-0.0175, 0.0217] | [-0.0167, 0.0226] | 0.131 | 0.525 |
+| SC-Matched | accuracy (per-item mean, Wilcoxon) | 81.5% | 80.7% | 0.0074 | [-0.0148, 0.0296] | [-0.0163, 0.0303] | 1.000 | 1.000 |
+| SC-Matched | brier (per-item mean, Wilcoxon) | 0.1485 | 0.1503 | -0.0018 | [-0.0460, 0.0384] | [-0.0482, 0.0417] | 0.105 | 0.523 |
+| Adversarial-ZeroSum | ECE, frozen estimator (pooled; binding) | 0.0769 | 0.0629 | 0.0140 | [-0.0841, 0.0727] | — | 0.995 | — |
+| Adversarial-ZeroSum | ECE, Guo right-closed (pooled) | 0.0932 | 0.0630 | 0.0301 | [-0.0456, 0.0867] | — | 0.519 | — |
+| Adversarial-ZeroSum | Δp_wrong (pooled wrong runs, n=25 vs 28) | -0.0286 | 0.0028 | -0.0314 | [-0.0844, 0.0132] | — | 0.186 | — |
+<!-- END:seed_tests -->
+
 ## Generated Hypothesis Scorecard (literal rule and caveat)
 
 <!-- BEGIN:hypothesis_scorecard -->
 | H | Verdict | Literal §2 rule | Why the literal outcome needs a caveat |
 | :--- | :---: | :---: | :---: |
-| H1 | FALSIFIED | FALSIFIED | Single stochastic run per condition; protocols aggregate agent answers differently (synthesizer vs. majority vote; see audit_06.common_aggregator); SC-Matched is call-matched (15 vs. 17-18 calls/item), not token-matched (see audit_06.token_accounting). |
+| H1 | FALSIFIED | FALSIFIED | Seed-1 verdict from one run per condition (the preregistered three-seed replication, R12, is reported under seed_replication); protocols aggregate agent answers differently (synthesizer vs. majority vote; see audit_06.common_aggregator); SC-Matched is call-matched (15 vs. 17-18 calls/item), not token-matched (see audit_06.token_accounting). |
 | H2 | FALSIFIED | FALSIFIED | Literal falsification comes only from the R08 planted-fallacy clause, and R08 failed its manipulation check (Track A confederate Round-0 answer = planted wrong option: adversarial 2/15, gfd 1/15, vanilla 1/15; Track B confederates refused in free text), so that clause has no construct validity. The NCR clause passed the preregistered bootstrap test but rests on 4/45 nonzero items (post-hoc exact sign p=0.125). |
-| H3 | FALSIFIED | FALSIFIED | ECE direction is estimator-dependent: the ECE clause is met under 5/6 estimators. The pre-results estimator gives GFD 0.1084 vs Adversarial 0.0640; the right-closed estimator adopted post hoc (review_04) gives 0.1067 vs 0.1204. 20/45 GFD vs 16/45 Adversarial credences sit exactly on a 0.1 bin edge, which is why bin-closure conventions disagree. No estimator shows a significant difference. |
+| H3 | FALSIFIED | FALSIFIED | ECE direction is estimator-dependent: the ECE clause is met under 5/6 estimators. The pre-results estimator gives GFD 0.1084 vs Adversarial 0.0640; the right-closed estimator adopted post hoc (review_04) gives 0.1067 vs 0.1204. 20/45 GFD vs 16/45 Adversarial credences sit exactly on a 0.1 bin edge, which is why bin-closure conventions disagree. No estimator shows a significant difference. These are seed-1 values; the preregistered three-seed replication (R12) is reported under seed_replication. |
 | H4 | CONFOUNDED_NOT_SUPPORTED | NOT_FALSIFIED | ITT arm confounded: 80/80 R09a Round-1 steelman fields were the literal placeholder 'omitted in ablation', so the ITT drop measures the placeholder, not the gate. N=12 paired Track A items. |
 | H5 | FALSIFIED | FALSIFIED | Low power: N_A=18/12 paired Track A items and Track B N=6/4; 'matches within 95% CIs' is a CI-overlap rule, not a preregistered equivalence test (TOST), so the falsification reflects absence of evidence for a difference rather than evidence of equivalence. |
 | H6 | INCONCLUSIVE_UNTESTABLE | NOT_FALSIFIED | Top-1 Brier (preregistered) favours GFD-Full (0.0558 vs 0.0674) but not significantly (N=12); Minority-Truth Survival is untestable here. Across all 45 Track A items the GFD-Full synthesizer overrode its agents' final-round majority on 2 items (2 right->wrong, 0 wrong->right; audit_06.common_aggregator). |
@@ -87,6 +113,7 @@ What the R11 judge saw:
 
 ## Key Artifacts
 - **Paper:** [reports/paper.pdf](paper.pdf)
+- **R12 seed-replication audit (`review_07`):** [reports/reviews/review_07_seed_replication_audit.md](reviews/review_07_seed_replication_audit.md), with an independent re-derivation script [review_07_independent_check.py](reviews/review_07_independent_check.py)
 - **Independent audit (`review_06`):** [reports/reviews/review_06_independent_audit.md](reviews/review_06_independent_audit.md); earlier audits are in [reports/reviews/](reviews/)
 - **Interactive GitHub Pages explorer:** https://burnycoder.github.io/truth-through-multi-agentic-good-faith-disagreement/
 - **GitHub repository:** https://github.com/BurnyCoder/truth-through-multi-agentic-good-faith-disagreement

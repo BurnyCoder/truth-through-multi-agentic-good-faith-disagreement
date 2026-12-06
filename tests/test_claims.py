@@ -84,5 +84,27 @@ def test_prose_headline_numbers_match_results(doc: str) -> None:
     assert f"{frozen['gfd']:.4f}" in text and f"{frozen['adv']:.4f}" in text, f"{doc}: frozen-estimator ECE values missing or stale"
     legacy = b["audit_06"]["r11_composition"]["legacy"]["GFD-Full"]
     assert f"{legacy['sections_surviving']['Cruxes']}/{legacy['sections_present']['Cruxes']}" in text, f"{doc}: R11 Cruxes-survival count missing"
-    spent = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))["spent_usd"]
-    assert f"{spent:.4f}" in text, f"{doc}: total ledger spend ${spent:.4f} missing or stale"
+    ledger = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
+    assert f"{ledger['spent_usd']:.4f}" in text, f"{doc}: total ledger spend ${ledger['spent_usd']:.4f} missing or stale"
+    r12_usd = sum(v for k, v in ledger["by_run_usd"].items() if k.startswith("R12_"))
+    if r12_usd:
+        assert f"{r12_usd:.4f}" in text, f"{doc}: R12 spend ${r12_usd:.4f} missing or stale"
+
+
+@pytest.mark.parametrize("doc", list(DOCS))
+def test_r12_prose_numbers_match_results(doc: str) -> None:
+    """R12 numbers quoted in running text (pooled accuracies, override and mobility counts, ECE) must match the bundle."""
+    sr = _bundle().get("seed_replication") or {}
+    if "per_seed" not in sr:
+        pytest.skip("R12 replicates not analysed yet")
+    text, pooled = _text(doc), sr["pooled"]
+    for name in ("gfd_full", "vanilla_mad", "adversarial_zerosum", "sc_matched"):
+        assert f"{100 * pooled[name]['accuracy']:.1f}%" in text, f"{doc}: pooled R12 accuracy of {name} missing or stale"
+    if doc == "summary.md":
+        return  # The summary quotes only the pooled accuracies; the rest is in its generated tables.
+    o, rm = sr["ra1"]["overrides"], sr["rm1"]["pooled"]
+    assert f"{o['r_to_w']}–{o['w_to_r']}" in text, f"{doc}: R12 override count missing or stale"
+    for name in ("gfd_full", "vanilla_mad"):
+        assert f"{rm[name]['any_change']}/{rm[name]['pairs']}" in text, f"{doc}: R12 answer-change count of {name} missing or stale"
+    e = sr["rh3"]["ece_frozen"]
+    assert f"{e['ece_a']:.4f}" in text and f"{e['ece_b']:.4f}" in text, f"{doc}: pooled frozen ECE missing or stale"
