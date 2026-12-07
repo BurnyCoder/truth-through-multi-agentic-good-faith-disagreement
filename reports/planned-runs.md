@@ -4,7 +4,7 @@
 **Date:** 2026-11-22  
 **Runtime:** Claude Code CLI (`claude -p --bare --tools "" --no-session-persistence --output-format json --json-schema ...`)  
 **Primary Model:** `claude-haiku-5-5` (Anthropic API via `ANTHROPIC_API_KEY`, default `--effort low`; fallback `claude-haiku-4-5` with proportional $N$ scaling if needed)  
-**Budget Ceiling:** Hard stop **\$9.50 USD** (strict cap **\$10.00 USD** across ALL runs `R00`–`R11`)
+**Budget Ceiling:** Hard stop **\$9.50 USD** (strict cap **\$10.00 USD** across ALL runs `R00`–`R11`); raised by the owner to **\$17.00** for `R12` (2026-12-06)
 
 ---
 
@@ -26,9 +26,8 @@
 | **R09c** | Batch 4 | `Ablation-Homogeneous` | Ablation | `haiku-5-5` / `low` | 5 | 2 | **Homogeneous (No Beliefs)** | Yes | Yes | Consensus-Free Synth | 30A + 6B | 16 | 576 | \$0.32 / \$0.50 |
 | **R09d** | Batch 4 | `Ablation-ForcedConsensus` | Ablation | `haiku-5-5` / `low` | 5 | 2 | Dynamic Belief-Diverse | Yes | Yes | **Forced Consensus Vote** | 30A + 6B | 17 | 612 | \$0.35 / \$0.55 |
 | **R10** | Batch 5 | `Sensitivity-Sweep` | Robustness & Counterfactual | `haiku-5-5` / `low` & `medium` | 3, 5, 7 | 1, 2, 3 | Swapped Personas / Multi-Seed | Yes | Yes | Consensus-Free Synth | Stratified $N=15$A | var | ~1,050 | \$0.65 / \$1.00 |
-| **R11** | Batch 5 | `TrackB-SwapAudit` | Secondary Debiased Audit | `haiku-5-5` / `low` | 1 Judge × 2 orders | 0 | Blind Swap Judge `[A,B]` & `[B,A]` | N/A | N/A | Pairwise Swap-Consistent Win Rate | 24B × 3 pairs × 2 | 144 | \$0.08 / \$0.15 |
-
-| **R11b** | Post-hoc (review_06) | `TrackB-SwapAudit-Balanced` | Post-hoc audit repair | `haiku-5-5` / `low` | 1 Judge × 2 orders | 0 | Same as R11, balanced per-section 1,600-char inputs | N/A | N/A | Pairwise Swap-Consistent Win Rate | 16B × 2 pairs × 2 | 64 | \$0.0235 (actual) |
+| **R11** | Batch 5 | `TrackB-SwapAudit` | Secondary Debiased Audit | `haiku-5-5` / `low` | 1 Judge × 2 orders | 0 | Blind Swap Judge `[A,B]` & `[B,A]` | N/A | N/A | Pairwise Swap-Consistent Win Rate | 24B × 3 pairs × 2 | 6 | 144 | \$0.08 / \$0.15 |
+| **R11b** | Post-hoc (review_06) | `TrackB-SwapAudit-Balanced` | Post-hoc audit repair | `haiku-5-5` / `low` | 1 Judge × 2 orders | 0 | Same as R11, balanced per-section 1,600-char inputs | N/A | N/A | Pairwise Swap-Consistent Win Rate | 16B × 2 pairs × 2 | 4 | 64 | \$0.0235 (actual) |
 | **R12** | Seed replication (prereg §11, 2026-12-06) | `R12_s{2,3}_*` replicates of R01–R06 | Replicates (seeds 2, 3; seed 1 = R01–R06) | `haiku-5-5` / `low` | as R01–R06 | as R01–R06 | as R01–R06 | as R01–R06 | as R01–R06 | as R01–R06 | 45A (frozen test) × 6 conditions × 2 seeds | as R01–R06 (67.1/item summed) | ≈ 6,036 (actual 5,946) | \$6.47 estimate (2 × seed-1 Track A cost \$3.2375 from `budget_events.jsonl`); actual in `results/budget_ledger.json` (`R12_*` keys) / hard stop raised to \$17.00, never reached |
 
 **Total Expected Spend (`claude-haiku-5-5`):** **~\$7.45 USD** for R00–R11 (well inside \$8.50 soft target and \$9.50 hard runtime kill-switch). Actual through R11b: \$9.2215. R12 (owner-approved budget raise, 2026-12-06): estimate +≈ \$6.47, actual +\$6.4316 (5,946 calls), ledger \$15.6531 of the \$17.00 hard stop.  

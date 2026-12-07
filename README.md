@@ -465,18 +465,20 @@ flowchart TD
     R1 --> ITT["Blind Opponent ITT Fidelity Verification (1-5 Score + Secret Decoy Strawman Control)"]
     ITT --> R2["Round 2: Evidence-Gated Anti-Sycophancy Belief Update p_i(0) -> p_i(2)"]
     R2 --> SYN["Consensus-Free Epistemic Synthesizer"]
-    SYN --> LOG["Resumable JSONL Telemetry + Atomic USD Budget Ledger (Hard Stop <= $9.50)"]
+    SYN --> LOG["Resumable JSONL Telemetry + Atomic USD Budget Ledger (Hard Stop $17.00, was $9.50 for R00-R11b)"]
     LOG --> DASH["Real-Time Monitoring Dashboard (localhost:8765)"]
     LOG --> STATS["Statistics (Top-1 & Imputed Multiclass Brier, 6 ECE estimators, permutation, McNemar, Wilcoxon, Fisher, Holm)"]
+    STATS --> SEED["seed_replication (R12): per-item means over 3 seeds, Wilcoxon + Holm, item-cluster bootstrap"]
+    SEED --> TAB
     STATS --> AUD["audit_06 re-analyses (common aggregator, mobility, R11 composition, tokens, clusters)"]
     AUD --> TAB["Generated tables (reports/generated/*.md, tables.typ) spliced into README / summary / paper"]
-    STATS --> PAGES["GitHub Pages Explorer + 7 Figures + Typst paper.pdf"]
+    STATS --> PAGES["GitHub Pages Explorer + 8 Figures + Typst paper.pdf"]
 ```
 
 ### What Happens When You Run It
 1. **Budget and split setup.**
    - Loads `ANTHROPIC_API_KEY` from the gitignored `.env`.
-   - Initializes the crash-safe spend ledger (`results/budget_ledger.json`, hard cap $9.50, cache-inclusive tokens).
+   - Initializes the crash-safe spend ledger (`results/budget_ledger.json`, cache-inclusive tokens). The hard cap is $17.00 since the owner raised it for R12; R00–R11b ran under $9.50.
    - Loads the SHA-256-frozen dev/test splits (`data/splits/`).
 2. **Isolated Claude Code turns.**
    - Every agent turn is a separate `claude -p --bare --model claude-haiku-5-5 --tools "" --no-session-persistence --output-format json --json-schema <schema>` subprocess that reads its prompt from stdin.
@@ -484,9 +486,11 @@ flowchart TD
 3. **Crash-safe resumability.**
    - Every turn appends to `results/runs/<run_id>/turns.jsonl`, and every finished item to `items.jsonl`.
    - Interrupted runs resume from the next incomplete item. Re-executed turns are visible in `budget_events.jsonl`.
+   - R12 seed replicates go to `results/runs_seeds/<run_id>/`, so the seed-1 logs stay untouched; `results/runs_seeds/environment.jsonl` records the Claude CLI version of each run.
    - The 170 decoy-strawman calls made before the engine patch were billed but their texts were not archived.
 4. **Analysis.** `tgfd analyze` computes all metrics, preregistered tests and `audit_06` re-analyses. It also:
-   - regenerates the 7 figures;
+   - runs the R12 seed-replication analysis (`seed_replication`: per-item means over seeds, Wilcoxon and Holm, item-cluster bootstrap);
+   - regenerates the 8 figures;
    - writes `docs/data/bundle.json` and `results/summary_metrics.json`;
    - renders all tables to `reports/generated/` and splices them into README.md and `reports/summary.md`.
 
@@ -508,6 +512,27 @@ flowchart TD
   - Literal preregistered verdicts with validity notes.
   - Script-generated tables guarded by claims tests.
 - **Visualization and publishing:** Matplotlib (Okabe-Ito palette), a FastAPI dashboard, a zero-backend GitHub Pages explorer (`docs/`), Typst (`paper.typ` → `paper.pdf`), and a Hugging Face dataset archive.
+
+---
+
+## Run Matrix
+Each run's model, panel size, rounds, protocol flags, aggregation rule, split size, calls and cost are in [reports/planned-runs.md](reports/planned-runs.md). Measured results per run are in [reports/experiments/experiments.md](reports/experiments/experiments.md).
+
+| Run | Stage | Condition(s) | Role |
+|---|---|---|---|
+| R00 | Pilot | Pilot-Calibration | Smoke test and dev-split calibration |
+| R01 | Batch 1 | Single-Direct | Baseline: one direct answer |
+| R02 | Batch 1 | Single-SelfSteelman | Baseline: one model steelmans both sides itself |
+| R03 | Batch 1 | SC-Matched | Baseline: call-matched self-consistency (majority vote) |
+| R04 | Batch 1 | **GFD-Full** | Main method |
+| R05 | Batch 2 | Vanilla-MAD | Baseline: standard multi-agent debate |
+| R06 | Batch 2 | Adversarial-ZeroSum | Baseline: win-oriented debate with a judge |
+| R07 | Batch 2 | Control-RandomPersona | Control: irrelevant random personas |
+| R08 / R08b | Batch 3 | Planted-fallacy confederate (LLM / synthetic) | Causal stress test of GFD, Vanilla-MAD and Adversarial |
+| R09a–d | Batch 4 | NoSteelman, NoCrux, Homogeneous, ForcedConsensus | Ablations |
+| R10 | Batch 5 | Effort, panel size, rounds, persona swap, repeat runs | Sensitivity sweeps |
+| R11 / R11b | Batch 5 / post-hoc | Track B swap-controlled judge audit (legacy cut / balanced inputs) | Secondary audit |
+| R12 | Stage 13 | Seeds 2 and 3 of R01–R06 | Preregistered seed replication |
 
 ---
 
