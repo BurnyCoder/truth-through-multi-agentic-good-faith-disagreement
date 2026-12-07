@@ -58,6 +58,7 @@ All LLM calls executed through **Claude Code (`claude -p --bare`)** using **Clau
   - All 12 cells complete (45/45 items); prompt hashes identical to seed 1; the \$17.00 hard stop was not reached.
   - Results: H1 falsified pooled and in every seed; H3 falsified under all six estimators (not significant); seed-to-seed variation as large as protocol differences.
 - [ ] **Next (needs new spend):**
+  - Scale the core comparison to N ≥ 150 items (R12 shows that 45 items cannot resolve differences below ≈ 9 pp in accuracy).
   - A common-aggregator design.
   - A cross-family or human Track B judge.
   - Clean single-flag ablations at N ≥ 100.
